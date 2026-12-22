@@ -1,0 +1,92 @@
+import './styles/main.css';
+import { loadSave } from './systems/save.js';
+import { createSoundSystem } from './systems/audio.js';
+import { bindModalGlobalEvents } from './systems/modals.js';
+import { collectUI, createGameState, el, setActionUI, updateHud } from './game/state.js';
+import { updateGame } from './game/fishing.js';
+import { createUIController } from './game/ui.js';
+import { renderFrame } from './render/scene.js';
+
+function showErrorBanner(msg) {
+  const banner = el('error-banner');
+  const text = el('error-banner-text');
+  if (banner && text) {
+    text.textContent = `Ошибка игры: ${msg}`;
+    banner.classList.remove('hidden');
+  }
+}
+
+const errClose = el('error-banner-close');
+if (errClose) {
+  errClose.addEventListener('click', () => {
+    el('error-banner')?.classList.add('hidden');
+  });
+}
+
+window.onerror = (message, _source, lineno) => {
+  showErrorBanner(`${String(message)}${lineno ? ` (строка ${lineno})` : ''}`);
+  return false;
+};
+
+function init() {
+  const save = loadSave();
+  const ui = collectUI();
+  const sound = createSoundSystem(() => save.soundOn);
+  const game = createGameState(save, ui, sound);
+  const ctx = ui.canvas.getContext('2d');
+
+  function resizeCanvas() {
+    const rect = ui.canvas.getBoundingClientRect();
+    game.W = Math.max(240, rect.width || window.innerWidth || 390);
+    game.H = Math.max(320, rect.height || window.innerHeight || 720);
+    game.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    ui.canvas.width = Math.round(game.W * game.dpr);
+    ui.canvas.height = Math.round(game.H * game.dpr);
+    ctx.setTransform(game.dpr, 0, 0, game.dpr, 0, 0);
+  }
+
+  resizeCanvas();
+  window.addEventListener('resize', resizeCanvas);
+  if (window.ResizeObserver) {
+    try {
+      new ResizeObserver(resizeCanvas).observe(ui.canvas);
+    } catch {
+      // Ignore ResizeObserver errors
+    }
+  }
+
+  bindModalGlobalEvents();
+  const controller = createUIController(game, showErrorBanner);
+  controller.bindEvents();
+
+  function loop() {
+    const now = Date.now();
+    const dt = Math.min(0.05, (now - game.lastTs) / 1000);
+    game.lastTs = now;
+    try {
+      updateGame(game, dt, controller.openTrophyModal);
+      ctx.clearRect(0, 0, game.W, game.H);
+      renderFrame(ctx, game);
+    } catch (err) {
+      showErrorBanner(err?.message || String(err));
+    }
+    requestAnimationFrame(loop);
+  }
+
+  updateHud(game);
+  setActionUI(game);
+  renderFrame(ctx, game);
+  requestAnimationFrame(loop);
+
+  if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    });
+  }
+}
+
+try {
+  init();
+} catch (err) {
+  showErrorBanner(err?.message || String(err));
+}

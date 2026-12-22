@@ -1,0 +1,693 @@
+import {
+  BAITS,
+  BAIT_ORDER,
+  BASE_BAITS,
+  CHALLENGE_POOL,
+  DRAG_LEVELS,
+  FISH_SPECIES,
+  LOCATIONS,
+  MORPHS,
+  QUEST_POOL,
+  RARITY,
+  SEASONS,
+  SHOP_BAITS,
+  TACKLES,
+  getTackleById,
+} from '../data/config.js';
+import { drawRealisticFish, drawTrophyStage, exportShareCard } from '../render/fish.js';
+import { closeModal, isAnyModalOpen, openModal } from '../systems/modals.js';
+import { exportSaveJson, parseImportedSave, persistSave, resetSaveStorage } from '../systems/save.js';
+import {
+  addRipple,
+  addSplash,
+  executeCastToPoint,
+  hookFish,
+  onCatchSuccess,
+  resolvePendingCatch,
+} from './fishing.js';
+import {
+  el,
+  getHorizonY,
+  getNearWaterY,
+  isWinterSeason,
+  resetToIdle,
+  setActionUI,
+  showToast,
+  updateHud,
+} from './state.js';
+
+export function createUIController(game, showErrorBanner) {
+  const { ui } = game;
+  let resetConfirmArmed = false;
+
+  function openTrophyModal(entry, isFromBag) {
+    game.lastCaughtFish = entry;
+    const tackleObj = getTackleById(entry.tackleId);
+    const morph = MORPHS[entry.morph || 'normal'] || MORPHS.normal;
+    const needsChoice = !isFromBag && !entry.isSpecial && !!game.pendingCatch;
+
+    ui.catchHeaderTitle.textContent = isFromBag
+      ? 'Карточка из садка'
+      : (entry.isNewRecord ? 'Новый рекорд!' : (entry.isSpecial ? 'Находка на крючке!' : 'Вы поймали рыбу!'));
+
+    const baitObjForIcon = BAITS[entry.baitId] || null;
+    ui.catchGearIcon.innerHTML = baitObjForIcon ? baitObjForIcon.icon : tackleObj.icon;
+    ui.catchGearText.textContent = `${entry.tackleName} • ${entry.baitName}`;
+    ui.catchRarity.textContent = entry.isSpecial ? 'Находка' : (RARITY[entry.rarity]?.label || 'Обычная');
+
+    if (morph.label) {
+      ui.catchMorphBadge.textContent = morph.label;
+      ui.catchMorphBadge.classList.remove('hidden');
+    } else {
+      ui.catchMorphBadge.classList.add('hidden');
+    }
+
+    ui.catchPlate.textContent = `${entry.name} : ${entry.weight.toFixed(2)} кг`;
+    ui.catchCompare.textContent = entry.compareText || `${entry.locName} • ${entry.seasonName}`;
+    ui.catchPrice.textContent = entry.released ? 'Отпущено 🌊' : `+${entry.price} 🪙`;
+    ui.catchXp.textContent = `+${entry.xp} XP`;
+
+    ui.catchFod.classList.toggle('hidden', !entry.isFod);
+    ui.catchNpcBonus.classList.toggle('hidden', !entry.isNpcOrder);
+    ui.catchTrophy.classList.toggle('hidden', !entry.isTrophy);
+    ui.catchNewRecord.classList.toggle('hidden', !entry.isNewRecord);
+
+    if (ui.btnCatchSell && ui.btnCatchRelease) {
+      ui.btnCatchSell.classList.toggle('hidden', !needsChoice);
+      ui.btnCatchRelease.classList.toggle('hidden', !needsChoice);
+      if (needsChoice) {
+        ui.btnCatchSell.textContent = `💰 Продать (+${entry.price} 🪙)`;
+        ui.btnCatchRelease.textContent = `🌊 Отпустить (+${entry.releaseXp} XP)`;
+      }
+    }
+    if (ui.btnCatchClose) {
+      ui.btnCatchClose.classList.toggle('hidden', needsChoice);
+      ui.btnCatchClose.textContent = isFromBag ? 'Закрыть' : 'Забрать';
+    }
+
+    drawTrophyStage(
+      ui.catchCanvas.getContext('2d'),
+      ui.catchCanvas.width,
+      ui.catchCanvas.height,
+      entry.id,
+      1.48,
+      entry.morph || 'normal',
+      false
+    );
+    openModal(ui.catchModal);
+  }
+
+  function flushPendingCatchIfClosed() {
+    if (game.pendingCatch && ui.catchModal.classList.contains('hidden')) {
+      resolvePendingCatch(game, 'sell');
+    }
+  }
+
+  function onActionDown(e) {
+    if (e && e.preventDefault) e.preventDefault();
+    if (isAnyModalOpen()) return;
+    const isWinter = isWinterSeason(game);
+    const tackle = TACKLES[game.save.tackleIndex] || TACKLES[0];
+
+    if (game.state === 'idle') {
+      if (isWinter) {
+        executeCastToPoint(game, game.W * (0.42 + Math.random() * 0.16), game.H * (0.56 + Math.random() * 0.12));
+        return;
+      }
+      game.state = 'charging';
+      game.chargePower = 0.2;
+      game.chargeDir = 1;
+      setActionUI(game);
+    } else if (game.state === 'waiting') {
+      if (!isWinter && tackle.id === 'spinning') {
+        game.isRetrieving = true;
+      } else {
+        resetToIdle(game, 'Снасть вымотана');
+      }
+    } else if (game.state === 'bite') {
+      hookFish(game);
+    } else if (game.state === 'fighting') {
+      game.isReeling = true;
+    }
+  }
+
+  function onActionUp() {
+    if (game.state === 'charging') {
+      const hY = getHorizonY(game) + 18;
+      const nY = getNearWaterY(game) - 16;
+      const ty = nY - game.chargePower * (nY - hY);
+      const tx = game.W * (0.38 + Math.random() * 0.28);
+      executeCastToPoint(game, tx, ty);
+    }
+    game.isReeling = false;
+    game.isRetrieving = false;
+  }
+
+  function renderLocationsModal() {
+    const { save } = game;
+    let html = '';
+    for (let i = 0; i < LOCATIONS.length; i++) {
+      const loc = LOCATIONS[i];
+      const unlocked = save.unlockedLocations.includes(i);
+      const selected = save.selectedLocation === i;
+      const actionHtml = selected
+        ? '<span class="badge" style="border-color:rgba(52,211,153,0.6);color:#6ee7b7;">Выбрано</span>'
+        : (unlocked
+          ? `<button type="button" class="btn btn-emerald" data-select-loc="${i}">Выбрать</button>`
+          : `<button type="button" class="btn btn-amber" data-unlock-loc="${i}">${loc.cost} 🪙</button>`);
+      html += `<div class="list-item"><div><div style="font-weight:800;">${loc.name} <span class="badge">×${loc.mult.toFixed(2)}</span></div><div style="font-size:10px;color:#94a3b8;margin-top:2px;">${loc.bonus}</div></div>${actionHtml}</div>`;
+    }
+    ui.locList.innerHTML = html;
+
+    ui.locList.querySelectorAll('[data-select-loc]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const idx = Number(btn.getAttribute('data-select-loc'));
+        if (!save.unlockedLocations.includes(idx)) return;
+        save.selectedLocation = idx;
+        game.iceHole = null;
+        persistSave(save);
+        updateHud(game);
+        closeModal(ui.locModal);
+        showToast(game, `Локация: ${LOCATIONS[idx].name}`);
+      });
+    });
+
+    ui.locList.querySelectorAll('[data-unlock-loc]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const idx = Number(btn.getAttribute('data-unlock-loc'));
+        const loc = LOCATIONS[idx];
+        if (!loc || save.unlockedLocations.includes(idx)) return;
+        if (save.coins < loc.cost) {
+          showToast(game, 'Недостаточно монет');
+          return;
+        }
+        save.coins -= loc.cost;
+        save.unlockedLocations.push(idx);
+        save.selectedLocation = idx;
+        game.iceHole = null;
+        persistSave(save);
+        updateHud(game);
+        renderLocationsModal();
+        showToast(game, `Открыта локация: ${loc.name}!`);
+      });
+    });
+  }
+
+  function setShopTab(tab) {
+    ui.tabShopBaits.classList.toggle('active', tab === 'baits');
+    ui.tabShopGear.classList.toggle('active', tab === 'gear');
+    ui.tabShopRepair.classList.toggle('active', tab === 'repair');
+    ui.shopBaitsList.classList.toggle('hidden', tab !== 'baits');
+    ui.shopGearList.classList.toggle('hidden', tab !== 'gear');
+    ui.shopRepairList.classList.toggle('hidden', tab !== 'repair');
+  }
+
+  function renderShopBaits() {
+    const { save } = game;
+    let html = '';
+    for (const id of SHOP_BAITS) {
+      const b = BAITS[id];
+      const ownedCount = Math.max(0, save.baitCounts[id] || 0);
+      html += `<div class="list-item"><div style="display:flex;align-items:center;gap:10px;"><span class="trophy-caught-icon" style="width:36px;height:36px;flex-shrink:0;">${b.icon}</span><div><div style="font-weight:800;">${b.name}</div><div style="font-size:10px;color:#94a3b8;line-height:1.25;">${b.desc}</div><div style="font-size:10px;color:#6ee7b7;font-weight:700;margin-top:2px;">В наличии: ${ownedCount} шт.</div></div></div><button type="button" class="btn btn-amber" style="white-space:nowrap;font-size:11px;padding:7px 9px;" data-buy-bait="${id}">+${b.pack} шт. (${b.cost} 🪙)</button></div>`;
+    }
+    ui.shopBaitsList.innerHTML = html;
+
+    ui.shopBaitsList.querySelectorAll('[data-buy-bait]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        try {
+          const bid = btn.getAttribute('data-buy-bait');
+          const bait = BAITS[bid];
+          if (!bait) return;
+          if (save.coins < bait.cost) {
+            showToast(game, 'Недостаточно монет');
+            return;
+          }
+          save.coins -= bait.cost;
+          if (!save.unlockedBaits.includes(bid)) save.unlockedBaits.push(bid);
+          save.baitCounts[bid] = (save.baitCounts[bid] || 0) + (bait.pack || 1);
+          save.selectedBait = bid;
+          persistSave(save);
+          updateHud(game);
+          renderShopBaits();
+          showToast(game, `Куплено: ${bait.name} +${bait.pack} шт. (всего ${save.baitCounts[bid]})`);
+        } catch (err) {
+          showErrorBanner(`Ошибка покупки: ${err?.message || String(err)}`);
+        }
+      });
+    });
+  }
+
+  function renderShopGearAndRepair() {
+    const { save } = game;
+    const rodCost = 80 * save.rodPower;
+    const reelCost = 70 * (save.reelPower || 1);
+    const lineCost = 65 * (save.linePower || 1);
+    const repairCost = Math.max(10, Math.round((100 - save.durability) * 0.6));
+
+    ui.shopGearList.innerHTML =
+      `<div class="list-item"><div><div style="font-weight:800;">Усиление удилища (ур. ${save.rodPower})</div><div style="font-size:11px;color:#94a3b8;">+18% к скорости вываживания</div></div><button type="button" id="buy-rod" class="btn btn-amber">${rodCost} 🪙</button></div>` +
+      `<div class="list-item"><div><div style="font-weight:800;">Усиление катушки (ур. ${save.reelPower || 1})</div><div style="font-size:11px;color:#94a3b8;">+12% к тяге при подмотке</div></div><button type="button" id="buy-reel" class="btn btn-amber">${reelCost} 🪙</button></div>` +
+      `<div class="list-item"><div><div style="font-weight:800;">Прочная леска (ур. ${save.linePower || 1})</div><div style="font-size:11px;color:#94a3b8;">-12% к росту натяжения до обрыва</div></div><button type="button" id="buy-line" class="btn btn-amber">${lineCost} 🪙</button></div>`;
+
+    ui.shopRepairList.innerHTML =
+      `<div class="list-item"><div><div style="font-weight:800;">Ремонт снасти (${save.durability}%)</div><div style="font-size:11px;color:#94a3b8;">Восстановить прочность до 100%</div></div><button type="button" id="buy-repair" class="btn btn-emerald">${repairCost} 🪙</button></div>` +
+      `<div class="list-item"><div><div style="font-weight:800;">Деревянные мостки</div><div style="font-size:11px;color:#94a3b8;">Уютный настил у берега</div></div>${save.hasPier ? '<span class="badge">Куплено</span>' : '<button type="button" id="buy-pier" class="btn btn-amber">120 🪙</button>'}</div>` +
+      `<div class="list-item"><div><div style="font-weight:800;">Рыбацкая лодка</div><div style="font-size:11px;color:#94a3b8;">Визуальный апгрейд на воде</div></div>${save.hasBoat ? '<span class="badge">Куплено</span>' : '<button type="button" id="buy-boat" class="btn btn-amber">260 🪙</button>'}</div>`;
+
+    el('buy-rod').addEventListener('click', () => {
+      if (save.coins < rodCost) { showToast(game, 'Недостаточно монет'); return; }
+      save.coins -= rodCost;
+      save.rodPower += 1;
+      persistSave(save);
+      updateHud(game);
+      renderShopGearAndRepair();
+      showToast(game, 'Удилище усилено!');
+    });
+
+    el('buy-reel').addEventListener('click', () => {
+      if (save.coins < reelCost) { showToast(game, 'Недостаточно монет'); return; }
+      save.coins -= reelCost;
+      save.reelPower = (save.reelPower || 1) + 1;
+      persistSave(save);
+      updateHud(game);
+      renderShopGearAndRepair();
+      showToast(game, 'Катушка усилена!');
+    });
+
+    el('buy-line').addEventListener('click', () => {
+      if (save.coins < lineCost) { showToast(game, 'Недостаточно монет'); return; }
+      save.coins -= lineCost;
+      save.linePower = (save.linePower || 1) + 1;
+      persistSave(save);
+      updateHud(game);
+      renderShopGearAndRepair();
+      showToast(game, 'Леска усилена!');
+    });
+
+    el('buy-repair').addEventListener('click', () => {
+      if (save.durability >= 100) { showToast(game, 'Снасть в идеале'); return; }
+      if (save.coins < repairCost) { showToast(game, 'Недостаточно монет'); return; }
+      save.coins -= repairCost;
+      save.durability = 100;
+      persistSave(save);
+      updateHud(game);
+      renderShopGearAndRepair();
+      showToast(game, 'Снасть отремонтирована!');
+    });
+
+    const bp = el('buy-pier');
+    if (bp) {
+      bp.addEventListener('click', () => {
+        if (save.coins < 120) { showToast(game, 'Недостаточно монет'); return; }
+        save.coins -= 120;
+        save.hasPier = true;
+        persistSave(save);
+        updateHud(game);
+        renderShopGearAndRepair();
+        showToast(game, 'Мостки построены!');
+      });
+    }
+
+    const bb = el('buy-boat');
+    if (bb) {
+      bb.addEventListener('click', () => {
+        if (save.coins < 260) { showToast(game, 'Недостаточно монет'); return; }
+        save.coins -= 260;
+        save.hasBoat = true;
+        persistSave(save);
+        updateHud(game);
+        renderShopGearAndRepair();
+        showToast(game, 'Лодка куплена!');
+      });
+    }
+  }
+
+  function renderBagModal() {
+    const { save } = game;
+    const totalSpecies = FISH_SPECIES.length;
+    const openedCount = FISH_SPECIES.filter((sp) => !!save.encyclopedia[sp.id]).length;
+    ui.tabBagAlbum.textContent = `Альбом (${openedCount}/${totalSpecies})`;
+
+    ui.bagStats.innerHTML =
+      `<div class="stat-box"><span class="hud-lbl">Улов</span><div class="hud-val">${save.caughtCount}</div></div>` +
+      `<div class="stat-box"><span class="hud-lbl">Износ</span><div class="hud-val" style="color:${save.durability < 30 ? '#ef4444' : '#34d399'};">${save.durability}%</div></div>` +
+      `<div class="stat-box"><span class="hud-lbl">Репутация</span><div class="hud-val" style="color:#38bdf8;">${save.npcRep}</div></div>`;
+
+    if (!save.bagHistory.length) {
+      ui.bagList.innerHTML = '<div class="list-item" style="justify-content:center;color:#94a3b8;font-size:12px;">Садок пока пуст — поймайте первую рыбу!</div>';
+    } else {
+      ui.bagList.innerHTML = save.bagHistory
+        .map((item, i) => {
+          const morphLbl = MORPHS[item.morph]?.label ? ` • ${MORPHS[item.morph].label}` : '';
+          const relLbl = item.released ? ' • 🌊' : '';
+          return `<div class="list-item clickable" data-bag-idx="${i}"><div><div style="font-weight:800;">${item.name} — ${item.weight.toFixed(2)} кг${relLbl}</div><div style="font-size:10px;color:#94a3b8;">${item.locName} • ${item.seasonName} • ${item.tackleName}${morphLbl}</div></div><span class="badge">Карточка</span></div>`;
+        })
+        .join('');
+
+      ui.bagList.querySelectorAll('[data-bag-idx]').forEach((row) => {
+        row.addEventListener('click', () => {
+          const idx = Number(row.getAttribute('data-bag-idx'));
+          const entry = save.bagHistory[idx];
+          if (entry) openTrophyModal(entry, true);
+        });
+      });
+    }
+
+    ui.bagAlbum.innerHTML = '';
+    for (const sp of FISH_SPECIES) {
+      const enc = save.encyclopedia[sp.id];
+      const cell = document.createElement('div');
+      cell.className = `album-cell${enc ? ' caught' : ''}`;
+
+      const cv = document.createElement('canvas');
+      cv.width = 96;
+      cv.height = 54;
+      cv.style.width = '100%';
+      cv.style.height = 'auto';
+      cv.style.display = 'block';
+      drawRealisticFish(cv.getContext('2d'), sp.id, 48, 27, 0.72, false, 0, enc ? enc.morph : 'normal', !enc);
+
+      const lbl = document.createElement('div');
+      lbl.style.fontWeight = '700';
+      lbl.style.marginTop = '3px';
+      lbl.style.color = enc ? '#f8fafc' : '#64748b';
+      lbl.textContent = enc ? sp.name : '???';
+
+      cell.appendChild(cv);
+      cell.appendChild(lbl);
+
+      if (enc) {
+        cell.addEventListener('click', () => {
+          openTrophyModal(
+            {
+              id: sp.id,
+              name: sp.name,
+              rarity: sp.rarity,
+              morph: enc.morph || 'normal',
+              weight: enc.maxW,
+              price: sp.basePrice,
+              xp: RARITY[sp.rarity].xp,
+              tackleId: 'float',
+              tackleName: 'Рекорд вида',
+              baitId: 'worm',
+              baitName: 'Альбом',
+              locName: 'Все локации',
+              seasonName: 'Макс вес',
+              compareText: `Поймано всего: ${enc.count} шт.`,
+              isTrophy: enc.trophy,
+            },
+            true
+          );
+        });
+      }
+
+      ui.bagAlbum.appendChild(cell);
+    }
+  }
+
+  function bindEvents() {
+    ui.canvas.addEventListener('pointerdown', (e) => {
+      if (isAnyModalOpen()) return;
+      if (game.state !== 'idle' && game.state !== 'waiting') return;
+      const rect = ui.canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      if (y >= getHorizonY(game) - 10 && y <= getNearWaterY(game) + 10) {
+        executeCastToPoint(game, x, y);
+      }
+    });
+
+    ui.btnAction.addEventListener('pointerdown', onActionDown);
+    window.addEventListener('pointerup', onActionUp);
+    window.addEventListener('pointercancel', onActionUp);
+    window.addEventListener('blur', onActionUp);
+
+    document.addEventListener('keydown', (e) => {
+      if (e.code === 'Escape') {
+        setTimeout(flushPendingCatchIfClosed, 0);
+        return;
+      }
+      if (e.code !== 'Space' || isAnyModalOpen()) return;
+      e.preventDefault();
+      if (e.repeat) return;
+      onActionDown();
+    });
+
+    document.addEventListener('keyup', (e) => {
+      if (e.code !== 'Space') return;
+      e.preventDefault();
+      onActionUp();
+    });
+
+    document.addEventListener('click', () => {
+      setTimeout(flushPendingCatchIfClosed, 0);
+    });
+
+    if (ui.btnCatchSell) {
+      ui.btnCatchSell.addEventListener('click', () => {
+        resolvePendingCatch(game, 'sell');
+        closeModal(ui.catchModal);
+      });
+    }
+
+    if (ui.btnCatchRelease) {
+      ui.btnCatchRelease.addEventListener('click', () => {
+        resolvePendingCatch(game, 'release');
+        closeModal(ui.catchModal);
+      });
+    }
+
+    if (ui.btnTutorialClose) {
+      ui.btnTutorialClose.addEventListener('click', () => {
+        game.save.tutorialDone = true;
+        persistSave(game.save);
+        updateHud(game);
+      });
+    }
+
+    ui.btnNet.addEventListener('click', () => {
+      if (game.state === 'fighting' && game.currentFish) {
+        onCatchSuccess(game, true, openTrophyModal);
+      }
+    });
+
+    ui.btnTempo.addEventListener('click', () => {
+      game.save.spinTempo = game.save.spinTempo === 'jerk' ? 'steady' : 'jerk';
+      persistSave(game.save);
+      updateHud(game);
+      showToast(game, game.save.spinTempo === 'jerk' ? 'Проводка: Рывки (хищник активнее)' : 'Проводка: Ровная');
+    });
+
+    ui.btnSound.addEventListener('click', () => {
+      game.save.soundOn = !game.save.soundOn;
+      if (!game.save.soundOn) game.sound.stopAllAmbient();
+      persistSave(game.save);
+      updateHud(game);
+      showToast(game, game.save.soundOn ? 'Звук включён' : 'Звук выключен');
+    });
+
+    if (ui.btnSettings) {
+      ui.btnSettings.addEventListener('click', () => {
+        resetConfirmArmed = false;
+        if (ui.btnResetSave) ui.btnResetSave.textContent = 'Сбросить';
+        openModal(ui.settingsModal);
+      });
+    }
+
+    if (ui.btnExportSave) {
+      ui.btnExportSave.addEventListener('click', () => {
+        try {
+          const json = exportSaveJson(game.save);
+          const blob = new Blob([json], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'tikhiy-zaton-save.json';
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          showToast(game, 'Сохранение скачано!');
+        } catch {
+          showToast(game, 'Не удалось экспортировать сохранение');
+        }
+      });
+    }
+
+    if (ui.btnImportSave && ui.importSaveInput) {
+      ui.btnImportSave.addEventListener('click', () => {
+        ui.importSaveInput.value = '';
+        ui.importSaveInput.click();
+      });
+      ui.importSaveInput.addEventListener('change', () => {
+        const file = ui.importSaveInput.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const imported = parseImportedSave(String(reader.result || ''));
+            Object.assign(game.save, imported);
+            persistSave(game.save);
+            resetToIdle(game, 'Сохранение загружено!');
+            closeModal(ui.settingsModal);
+          } catch (err) {
+            showToast(game, err?.message || 'Ошибка чтения файла');
+          }
+        };
+        reader.readAsText(file);
+      });
+    }
+
+    if (ui.btnResetSave) {
+      ui.btnResetSave.addEventListener('click', () => {
+        if (!resetConfirmArmed) {
+          resetConfirmArmed = true;
+          ui.btnResetSave.textContent = 'Точно сбросить?';
+          return;
+        }
+        const fresh = resetSaveStorage();
+        Object.assign(game.save, fresh);
+        game.iceHole = null;
+        game.pendingCatch = null;
+        resetConfirmArmed = false;
+        ui.btnResetSave.textContent = 'Сбросить';
+        resetToIdle(game, 'Прогресс сброшен!');
+        closeModal(ui.settingsModal);
+      });
+    }
+
+    ui.btnLeftToggle.addEventListener('click', () => {
+      const collapsed = ui.leftWrap.classList.toggle('collapsed');
+      ui.btnLeftToggle.textContent = collapsed ? '›' : '‹';
+    });
+
+    ui.btnRightToggle.addEventListener('click', () => {
+      const collapsed = ui.rightWrap.classList.toggle('collapsed');
+      ui.btnRightToggle.textContent = collapsed ? '‹' : '›';
+    });
+
+    ui.btnBait.addEventListener('click', () => {
+      const { save } = game;
+      let avail = BAIT_ORDER.filter((id) => BASE_BAITS.includes(id) || (save.baitCounts[id] || 0) > 0);
+      if (!avail.length) avail = BASE_BAITS.slice();
+      const curIdx = avail.indexOf(save.selectedBait);
+      save.selectedBait = avail[curIdx >= 0 ? (curIdx + 1) % avail.length : 0];
+      persistSave(save);
+      updateHud(game);
+      const curBait = BAITS[save.selectedBait];
+      const qtyTxt = BASE_BAITS.includes(curBait.id) ? '∞' : `${save.baitCounts[curBait.id] || 0} шт.`;
+      showToast(game, `Наживка: ${curBait.name} (${qtyTxt})`);
+    });
+
+    ui.btnTackle.addEventListener('click', () => {
+      if (isWinterSeason(game)) {
+        showToast(game, 'Зимой используется зимняя удочка для лунки');
+        return;
+      }
+      game.save.tackleIndex = (game.save.tackleIndex + 1) % TACKLES.length;
+      persistSave(game.save);
+      updateHud(game);
+      setActionUI(game);
+      showToast(game, `Снасть: ${TACKLES[game.save.tackleIndex].name}`);
+    });
+
+    ui.btnDrag.addEventListener('click', () => {
+      game.save.dragIndex = (game.save.dragIndex + 1) % DRAG_LEVELS.length;
+      persistSave(game.save);
+      updateHud(game);
+      const d = DRAG_LEVELS[game.save.dragIndex];
+      showToast(game, `Фрикцион: ${d.name} (${d.pct}%)`);
+    });
+
+    ui.btnChum.addEventListener('click', () => {
+      const { save } = game;
+      if (save.coins < 25) {
+        showToast(game, 'Нужно 25 монет для прикормки');
+        return;
+      }
+      save.coins -= 25;
+      const sx = game.state === 'waiting' ? game.bobberX / game.W : 0.35 + Math.random() * 0.3;
+      const sy = game.state === 'waiting' ? game.bobberY / game.H : 0.52 + Math.random() * 0.18;
+      game.chumSpots.push({ x: sx, y: sy, timer: 45, maxTimer: 45 });
+      addSplash(game, sx * game.W, sy * game.H, 8);
+      persistSave(save);
+      updateHud(game);
+      showToast(game, 'Прикормка заброшена (пятно на 45 с)');
+    });
+
+    ui.btnSeason.addEventListener('click', () => {
+      game.save.seasonIndex = (game.save.seasonIndex + 1) % SEASONS.length;
+      game.iceHole = null;
+      if (game.state !== 'idle') resetToIdle(game);
+      persistSave(game.save);
+      updateHud(game);
+      setActionUI(game);
+      showToast(game, `Сезон: ${SEASONS[game.save.seasonIndex].name}`);
+    });
+
+    ui.btnLoc.addEventListener('click', () => {
+      renderLocationsModal();
+      openModal(ui.locModal);
+    });
+
+    ui.tabShopBaits.addEventListener('click', () => { setShopTab('baits'); renderShopBaits(); });
+    ui.tabShopGear.addEventListener('click', () => { setShopTab('gear'); renderShopGearAndRepair(); });
+    ui.tabShopRepair.addEventListener('click', () => { setShopTab('repair'); renderShopGearAndRepair(); });
+
+    ui.btnShop.addEventListener('click', () => {
+      renderShopBaits();
+      renderShopGearAndRepair();
+      setShopTab('baits');
+      openModal(ui.shopModal);
+    });
+
+    ui.btnQuests.addEventListener('click', () => {
+      const { save } = game;
+      const q = QUEST_POOL[save.questIndex % QUEST_POOL.length];
+      const ch = CHALLENGE_POOL[save.challengeIndex % CHALLENGE_POOL.length];
+      const fod = FISH_SPECIES.find((item) => item.id === save.fishOfDay) || FISH_SPECIES[0];
+      const ord = save.npcOrder;
+      ui.questsContent.innerHTML =
+        `<div class="list-item"><div><div style="font-weight:800;color:#fbbf24;">${q.title}</div><div style="font-size:11px;color:#cbd5e1;">Прогресс: ${save.questProgress}/${q.target}</div></div><span class="badge">+${q.reward} 🪙</span></div>` +
+        `<div class="list-item"><div><div style="font-weight:800;color:#38bdf8;">🤝 Челлендж соседа: ${ch.title}</div><div style="font-size:11px;color:#cbd5e1;">Прогресс: ${save.challengeProgress}/${ch.target} • Репутация: ${save.npcRep}</div></div><span class="badge">+${ch.reward} 🪙</span></div>` +
+        `<div class="list-item"><div><div style="font-weight:800;">⭐ Рыба дня: ${fod.name}</div><div style="font-size:11px;color:#94a3b8;">Двойная цена продажи</div></div><span class="badge">×2</span></div>` +
+        `<div class="list-item"><div><div style="font-weight:800;">👴 Заказ соседа: ${ord.name}</div><div style="font-size:11px;color:#94a3b8;">Вес от ${ord.minW.toFixed(1)} кг</div></div><span class="badge">×2</span></div>`;
+      openModal(ui.questsModal);
+    });
+
+    ui.btnOpenAlbumFromQuests.addEventListener('click', () => {
+      closeModal(ui.questsModal);
+      renderBagModal();
+      ui.tabBagAlbum.classList.add('active');
+      ui.tabBagList.classList.remove('active');
+      ui.bagAlbum.classList.remove('hidden');
+      ui.bagList.classList.add('hidden');
+      openModal(ui.bagModal);
+    });
+
+    ui.tabBagList.addEventListener('click', () => {
+      ui.tabBagList.classList.add('active');
+      ui.tabBagAlbum.classList.remove('active');
+      ui.bagList.classList.remove('hidden');
+      ui.bagAlbum.classList.add('hidden');
+    });
+
+    ui.tabBagAlbum.addEventListener('click', () => {
+      ui.tabBagAlbum.classList.add('active');
+      ui.tabBagList.classList.remove('active');
+      ui.bagAlbum.classList.remove('hidden');
+      ui.bagList.classList.add('hidden');
+    });
+
+    ui.btnBag.addEventListener('click', () => {
+      renderBagModal();
+      openModal(ui.bagModal);
+    });
+
+    ui.btnShareCard.addEventListener('click', () => {
+      exportShareCard(ui.shareCardCanvas, game.lastCaughtFish, () => {
+        showToast(game, 'Карточка улова сохранена!');
+      });
+    });
+  }
+
+  return { openTrophyModal, bindEvents };
+}

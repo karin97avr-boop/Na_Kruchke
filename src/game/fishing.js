@@ -1,0 +1,693 @@
+import {
+  BAITS,
+  BASE_BAITS,
+  CHALLENGE_POOL,
+  DRAG_LEVELS,
+  FISH_SPECIES,
+  LOCATIONS,
+  MORPHS,
+  PREDATOR_IDS,
+  QUEST_POOL,
+  RARITY,
+  SEASONS,
+  TACKLES,
+} from '../data/config.js';
+import { safeVibrate } from '../systems/audio.js';
+import { ensureNpcOrder, persistSave } from '../systems/save.js';
+import {
+  addFloatingText,
+  addXp,
+  getHorizonY,
+  getNearWaterY,
+  getRodBaseAndTip,
+  isWinterSeason,
+  npcSay,
+  resetToIdle,
+  setActionUI,
+  showToast,
+  triggerShake,
+  updateHud,
+} from './state.js';
+
+export function addRipple(game, x, y, r = 4) {
+  game.ripples.push({ x, y, r, maxR: 28 + Math.random() * 16, a: 0.75 });
+}
+
+export function addSplash(game, x, y, count = 8, color = '#bae6fd') {
+  for (let i = 0; i < count; i++) {
+    const ang = -Math.PI * Math.random();
+    const sp = 40 + Math.random() * 90;
+    game.particles.push({
+      x,
+      y,
+      vx: Math.cos(ang) * sp,
+      vy: Math.sin(ang) * sp - 30,
+      life: 0.45 + Math.random() * 0.25,
+      c: color,
+    });
+  }
+}
+
+function hasChumNear(game, x, y) {
+  return game.chumSpots.some((cs) => Math.hypot(x - cs.x * game.W, y - cs.y * game.H) < 58);
+}
+
+function consumeSelectedBait(game) {
+  const { save } = game;
+  const usedBaitId = save.selectedBait;
+  if (!BASE_BAITS.includes(usedBaitId)) {
+    const left = Math.max(0, (save.baitCounts[usedBaitId] || 0) - 1);
+    save.baitCounts[usedBaitId] = left;
+    if (left <= 0) {
+      const depletedName = BAITS[usedBaitId]?.name || usedBaitId;
+      save.selectedBait = 'worm';
+      showToast(game, `Закончилась ${depletedName} — переключено на Червь`);
+    }
+    persistSave(save);
+    updateHud(game);
+  }
+}
+
+export function executeCastToPoint(game, tx, ty) {
+  const { save, W, H } = game;
+  if (!save.tutorialDone) {
+    save.tutorialDone = true;
+    persistSave(save);
+    updateHud(game);
+  }
+
+  const hY = getHorizonY(game) + 18;
+  const nY = getNearWaterY(game) - 14;
+  const cx = Math.max(W * 0.14, Math.min(W * 0.86, tx));
+  const cy = Math.max(hY, Math.min(nY, ty));
+
+  // Зимняя рыбалка: бурим лунку и сразу опускаем снасть в неё
+  if (isWinterSeason(game)) {
+    game.iceHole = { x: cx / W, y: cy / H };
+    game.castTargetX = cx;
+    game.castTargetY = cy;
+    game.bobberX = cx;
+    game.bobberY = cy;
+    game.maxDist = 6.5;
+    game.fishDist = 6.5;
+    game.state = 'waiting';
+    game.isReeling = false;
+    game.isRetrieving = false;
+    game.waitTimer = 2.0 + Math.random() * 2.8;
+    game.sound.playIceDrill();
+    addSplash(game, cx, cy, 12, '#f8fafc');
+    addFloatingText(game, 'ЛУНКА!', cx, cy - 18, '#bae6fd');
+    consumeSelectedBait(game);
+    setActionUI(game);
+    return;
+  }
+
+  const depthRatio = Math.max(0, Math.min(1, (nY - cy) / Math.max(1, nY - hY)));
+  game.maxDist = Number((1.5 + depthRatio * 22.5).toFixed(1));
+  game.fishDist = game.maxDist;
+
+  const rod = getRodBaseAndTip(game);
+  game.castStartX = rod.tipX;
+  game.castStartY = rod.tipY;
+  game.castTargetX = cx;
+  game.castTargetY = cy;
+  game.castAnim = 0;
+  game.state = 'casting';
+  game.isReeling = false;
+  game.isRetrieving = false;
+  game.sound.playCast();
+
+  consumeSelectedBait(game);
+  setActionUI(game);
+}
+
+export function hookFish(game) {
+  if (game.state !== 'bite') return;
+  const { save } = game;
+  const loc = LOCATIONS[save.selectedLocation] || LOCATIONS[0];
+  const tackle = TACKLES[save.tackleIndex] || TACKLES[0];
+  const baitId = save.selectedBait;
+  const isNight = loc.id === 'nightpond' || game.timeCycle > 0.72 || game.timeCycle < 0.14;
+  const isRain = game.rainIntensity > 0.2;
+  const isJerkSpinning = !isWinterSeason(game) && tackle.id === 'spinning' && save.spinTempo === 'jerk';
+
+  const rollSpecial = Math.random();
+  if (rollSpecial < 0.04) {
+    game.currentFish = {
+      id: 'boot',
+      name: 'Старый сапог',
+      rarity: 'common',
+      morph: 'normal',
+      weight: 1.2,
+      price: 5,
+      str: 0.45,
+      isSpecial: true,
+      isTrophy: false,
+    };
+  } else if (rollSpecial < 0.075) {
+    game.currentFish = {
+      id: 'chest',
+      name: 'Сундучок',
+      rarity: 'rare',
+      morph: 'normal',
+      weight: 2.8,
+      price: 95,
+      str: 0.85,
+      isSpecial: true,
+      isTrophy: false,
+    };
+  } else {
+    const pool = [];
+    for (const sp of FISH_SPECIES) {
+      let w = sp.locs.includes(loc.id) ? 3.5 : 0.7;
+      if (sp.baits.includes(baitId)) w *= 2.8;
+      if (baitId === 'nightcrawler' && (sp.id === 'catfish' || sp.id === 'eel') && (isNight || isRain)) w *= 2.5;
+      if (baitId === 'boilie' && (sp.id === 'carp' || sp.id === 'bream')) w *= 2.4;
+      if (baitId === 'wobbler' && PREDATOR_IDS.includes(sp.id)) w *= 2.2;
+      if (baitId === 'twister' && (sp.id === 'zander' || sp.id === 'pike' || sp.id === 'catfish' || sp.id === 'trout')) w *= 2.2;
+      if (isJerkSpinning && PREDATOR_IDS.includes(sp.id)) w *= 1.65;
+      if (isNight && (sp.id === 'catfish' || sp.id === 'eel')) w *= 2.0;
+      for (let c = 0; c < Math.max(1, Math.round(w)); c++) pool.push(sp);
+    }
+
+    const chosen = pool[Math.floor(Math.random() * pool.length)] || FISH_SPECIES[0];
+    const sizeExp = baitId === 'wobbler' || baitId === 'nightcrawler'
+      ? 1.05
+      : (isJerkSpinning && PREDATOR_IDS.includes(chosen.id) ? 1.15 : 1.35);
+    const wRatio = Math.pow(Math.random(), sizeExp);
+    const weight = Number((chosen.minW + (chosen.maxW - chosen.minW) * wRatio).toFixed(2));
+    const isTrophy = weight >= chosen.minW + (chosen.maxW - chosen.minW) * 0.78;
+
+    const morphChance = baitId === 'boilie' ? 0.22 : 0.1;
+    let morph = 'normal';
+    if (Math.random() < morphChance) {
+      const mr = Math.random();
+      morph = mr < 0.35 ? 'albino' : (mr < 0.7 ? 'golden' : 'scar');
+    }
+
+    const mObj = MORPHS[morph] || MORPHS.normal;
+    const price = Math.round(chosen.basePrice * (0.7 + weight * 0.55) * loc.mult * mObj.mult * (isTrophy ? 1.45 : 1));
+    game.currentFish = {
+      id: chosen.id,
+      name: chosen.name,
+      rarity: chosen.rarity,
+      morph,
+      weight,
+      price,
+      str: chosen.str * (0.85 + wRatio * 0.55),
+      isSpecial: false,
+      isTrophy,
+    };
+  }
+
+  game.state = 'fighting';
+  game.fishDist = Math.max(2.5, game.fishDist || game.maxDist);
+  game.maxDist = Math.max(game.maxDist, game.fishDist);
+  game.tension = 18;
+  game.isReeling = false;
+  game.isRetrieving = false;
+  game.sound.playSplash();
+  addSplash(game, game.bobberX, game.bobberY, 10);
+  triggerShake(game, game.currentFish.isTrophy ? 7 : 3.5, game.currentFish.isTrophy ? 0.32 : 0.18);
+  addFloatingText(
+    game,
+    game.currentFish.isTrophy ? 'ТРОФЕЙ!' : 'ПОДСЕЧКА!',
+    game.bobberX,
+    game.bobberY - 22,
+    game.currentFish.isTrophy ? '#fbbf24' : '#34d399'
+  );
+  setActionUI(game);
+  updateHud(game);
+}
+
+export function onCatchSuccess(game, usedNet, openTrophyModal) {
+  if (!game.currentFish) {
+    resetToIdle(game);
+    return;
+  }
+
+  const { save } = game;
+  const fish = game.currentFish;
+  const loc = LOCATIONS[save.selectedLocation] || LOCATIONS[0];
+  const season = SEASONS[save.seasonIndex] || SEASONS[1];
+  const tackleObj = TACKLES[save.tackleIndex] || TACKLES[0];
+  const baitObj = BAITS[save.selectedBait] || BAITS.worm;
+
+  let price = fish.price;
+  let isFod = false;
+  let isNpcOrder = false;
+  let isNewRecord = false;
+  const baseXp = fish.isSpecial ? 10 : ((RARITY[fish.rarity]?.xp || 14) + (fish.isTrophy ? 20 : 0));
+  let compareText = `${loc.name} • ${season.name}`;
+
+  if (!fish.isSpecial) {
+    if (fish.id === save.fishOfDay) {
+      price *= 2;
+      isFod = true;
+    }
+    if (save.npcOrder && fish.id === save.npcOrder.speciesId && fish.weight >= save.npcOrder.minW) {
+      price *= 2;
+      isNpcOrder = true;
+      npcSay(game, 'Вот это рыбина! Держи двойную награду!', 5);
+      save.npcOrder = null;
+      ensureNpcOrder(save);
+    }
+
+    const prevLocRec = save.locRecords[loc.id] || 0;
+    if (fish.weight > prevLocRec) {
+      save.locRecords[loc.id] = fish.weight;
+      compareText = `Новый рекорд локации: ${loc.name}!`;
+    } else {
+      compareText = `-${(prevLocRec - fish.weight).toFixed(2)} кг до рекорда (${loc.name})`;
+    }
+
+    if (!save.record || fish.weight > save.record.weight) {
+      save.record = { id: fish.id, name: fish.name, weight: fish.weight };
+      isNewRecord = true;
+    }
+
+    const enc = save.encyclopedia[fish.id] || { count: 0, maxW: 0, trophy: false, morph: 'normal' };
+    enc.count += 1;
+    if (fish.weight > enc.maxW) {
+      enc.maxW = fish.weight;
+      enc.morph = fish.morph || 'normal';
+    }
+    if (fish.isTrophy) enc.trophy = true;
+    save.encyclopedia[fish.id] = enc;
+    save.caughtCount += 1;
+
+    const q = QUEST_POOL[save.questIndex % QUEST_POOL.length];
+    if (q.check(fish)) {
+      save.questProgress += 1;
+      if (save.questProgress >= q.target) {
+        save.coins += q.reward;
+        showToast(game, `Задание выполнено! +${q.reward} 🪙`);
+        save.questIndex += 1;
+        save.questProgress = 0;
+      }
+    }
+
+    const ch = CHALLENGE_POOL[save.challengeIndex % CHALLENGE_POOL.length];
+    if (ch.check(fish, { tackleId: tackleObj.id, usedNet: !!usedNet, tempo: save.spinTempo })) {
+      save.challengeProgress += 1;
+      if (save.challengeProgress >= ch.target) {
+        save.coins += ch.reward;
+        save.npcRep += 1;
+        showToast(game, `Челлендж соседа! +${ch.reward} 🪙 и +1 репутация`);
+        save.challengeIndex += 1;
+        save.challengeProgress = 0;
+      }
+    }
+
+    save.durability = Math.max(0, save.durability - (fish.isTrophy ? 6 : 2));
+  }
+
+  const entry = {
+    id: fish.id,
+    name: fish.name,
+    rarity: fish.rarity,
+    morph: fish.morph || 'normal',
+    weight: fish.weight,
+    price,
+    xp: baseXp,
+    releaseXp: Math.round(baseXp * 1.8),
+    tackleId: tackleObj.id,
+    tackleName: isWinterSeason(game) ? 'Зимняя удочка' : tackleObj.name,
+    baitId: baitObj.id,
+    baitName: baitObj.name,
+    locName: loc.name,
+    seasonName: season.name,
+    compareText,
+    isSpecial: !!fish.isSpecial,
+    isTrophy: !!fish.isTrophy,
+    isFod,
+    isNpcOrder,
+    isNewRecord,
+    released: false,
+  };
+
+  if (fish.isSpecial) {
+    save.coins += price;
+    addXp(game, baseXp);
+    save.bagHistory.unshift(entry);
+    if (save.bagHistory.length > 24) save.bagHistory.pop();
+    game.pendingCatch = null;
+    addFloatingText(game, `+${price} 🪙`, game.W * 0.5, game.H * 0.45, '#fbbf24');
+  } else {
+    game.pendingCatch = entry;
+  }
+
+  persistSave(save);
+  game.sound.playCatch();
+  safeVibrate([60, 40, 80]);
+  openTrophyModal(entry, false);
+  resetToIdle(game);
+}
+
+export function resolvePendingCatch(game, action) {
+  const entry = game.pendingCatch;
+  if (!entry) return;
+  game.pendingCatch = null;
+  const { save } = game;
+
+  if (action === 'release') {
+    entry.released = true;
+    entry.xp = entry.releaseXp || Math.round(entry.xp * 1.8);
+    save.releasedCount = (save.releasedCount || 0) + 1;
+    save.npcRep += 1;
+    addXp(game, entry.xp);
+    game.sound.playRelease();
+    addSplash(game, game.W * 0.5, game.H * 0.62, 10);
+    addFloatingText(game, `+${entry.xp} XP • +1 реп.`, game.W * 0.5, game.H * 0.46, '#34d399');
+    showToast(game, `Отпущено на волю: +${entry.xp} XP и +1 репутация!`);
+  } else {
+    save.coins += entry.price;
+    addXp(game, entry.xp);
+    addFloatingText(game, `+${entry.price} 🪙  +${entry.xp} XP`, game.W * 0.5, game.H * 0.46, '#fbbf24');
+    showToast(game, `Продано: ${entry.name} (+${entry.price} 🪙)`);
+  }
+
+  save.bagHistory.unshift(entry);
+  if (save.bagHistory.length > 24) save.bagHistory.pop();
+  persistSave(save);
+  updateHud(game);
+}
+
+export function updateGame(game, dt, openTrophyModal) {
+  const { save, ui } = game;
+  const loc = LOCATIONS[save.selectedLocation] || LOCATIONS[0];
+  const isWinter = isWinterSeason(game);
+  const isNight = loc.id === 'nightpond' || game.timeCycle > 0.72 || game.timeCycle < 0.14;
+
+  game.elapsed += dt;
+  game.timeCycle = (game.timeCycle + dt / 100) % 1;
+
+  if (game.shakeTime > 0) {
+    game.shakeTime = Math.max(0, game.shakeTime - dt);
+    if (game.shakeTime <= 0) game.shakeAmp = 0;
+  }
+
+  for (let fi = game.floatingTexts.length - 1; fi >= 0; fi--) {
+    const ft = game.floatingTexts[fi];
+    ft.y += ft.vy * dt;
+    ft.life -= dt;
+    if (ft.life <= 0) game.floatingTexts.splice(fi, 1);
+  }
+
+  game.weatherTimer -= dt;
+  if (game.weatherTimer <= 0) {
+    game.weatherTimer = 25 + Math.random() * 30;
+    const wr = Math.random();
+    if (wr < 0.52) {
+      game.weatherState = 'clear';
+      game.targetRain = 0;
+    } else if (wr < 0.78) {
+      game.weatherState = 'drizzle';
+      game.targetRain = 0.42;
+    } else {
+      game.weatherState = 'rain';
+      game.targetRain = 0.95;
+    }
+  }
+
+  const targetWind = game.weatherState === 'rain' ? 0.85 : (game.weatherState === 'drizzle' ? 0.52 : 0.25);
+  game.windStrength += (targetWind + 0.2 * Math.sin(game.elapsed * 0.28) - game.windStrength) * Math.min(1, dt * 0.8);
+  game.rainIntensity += (game.targetRain - game.rainIntensity) * Math.min(1, dt * 0.45);
+  game.sound.updateRain(game.rainIntensity);
+  game.sound.updateAmbient(dt, { isNight, isWinter, rainIntensity: game.rainIntensity });
+
+  if (game.toastTimer > 0) {
+    game.toastTimer -= dt;
+    if (game.toastTimer <= 0) ui.toast.classList.add('hidden');
+  }
+  if (game.npcBubbleTimer > 0) game.npcBubbleTimer -= dt;
+
+  for (let ci = game.chumSpots.length - 1; ci >= 0; ci--) {
+    game.chumSpots[ci].timer -= dt;
+    if (game.chumSpots[ci].timer <= 0) game.chumSpots.splice(ci, 1);
+  }
+
+  if (game.chaseSwirl) {
+    game.chaseSwirl.timer -= dt;
+    if (game.chaseSwirl.timer <= 0) game.chaseSwirl = null;
+  }
+
+  if (game.guest) {
+    game.guest.x += game.guest.vx * dt;
+    game.guest.life -= dt;
+    if (game.guest.life <= 0 || game.guest.x < -0.1 || game.guest.x > 1.1) game.guest = null;
+  } else if (!isWinter) {
+    game.nextGuestIn -= dt;
+    if (game.nextGuestIn <= 0) {
+      game.nextGuestIn = 55 + Math.random() * 35;
+      const types = ['otter', 'beaver', 'heron'];
+      const gt = types[Math.floor(Math.random() * types.length)];
+      game.guest = {
+        type: gt,
+        x: -0.05,
+        y: gt === 'heron' ? 0.37 : 0.48 + Math.random() * 0.14,
+        vx: 0.045,
+        life: 24,
+      };
+    }
+  }
+
+  if (game.zhorTimer > 0) {
+    game.zhorTimer -= dt;
+    if (game.zhorTimer <= 0) {
+      game.zhorTimer = 0;
+      updateHud(game);
+    }
+  } else {
+    game.nextZhorIn -= dt;
+    if (game.nextZhorIn <= 0) {
+      game.nextZhorIn = 95;
+      game.zhorTimer = 30;
+      showToast(game, '🔥 Начался ЖОР! Клёв x2');
+      updateHud(game);
+    }
+  }
+
+  game.school.timer -= dt;
+  if (game.school.timer <= 0) {
+    game.school.timer = 26;
+    game.school.x = 0.25 + Math.random() * 0.5;
+    game.school.y = 0.48 + Math.random() * 0.22;
+  }
+
+  for (let i = game.ripples.length - 1; i >= 0; i--) {
+    const rp = game.ripples[i];
+    rp.r += dt * 28;
+    rp.a -= dt * 0.45;
+    if (rp.a <= 0 || rp.r >= rp.maxR) game.ripples.splice(i, 1);
+  }
+
+  for (let j = game.particles.length - 1; j >= 0; j--) {
+    const pt = game.particles[j];
+    pt.x += pt.vx * dt;
+    pt.y += pt.vy * dt;
+    pt.vy += 220 * dt;
+    pt.life -= dt;
+    if (pt.life <= 0) game.particles.splice(j, 1);
+  }
+
+  if (game.rainIntensity > 0.02) {
+    for (const rd of game.rainDrops) {
+      rd.y += dt * (isWinter ? 0.22 + rd.s * 0.14 : 0.75 + rd.s * 0.45);
+      rd.x -= dt * (isWinter ? 0.02 : 0.06 + game.windStrength * 0.08);
+      if (rd.y > 1) {
+        rd.y = -0.05;
+        rd.x = Math.random();
+      }
+    }
+  }
+
+  if ((SEASONS[save.seasonIndex] || SEASONS[1]).id === 'autumn') {
+    for (const lf of game.leaves) {
+      lf.x += (lf.vx + game.windStrength * 0.03) * dt;
+      lf.y += lf.vy * dt;
+      lf.rot += dt * 1.4;
+      if (lf.y > 1) {
+        lf.y = -0.04;
+        lf.x = Math.random();
+      }
+    }
+  }
+
+  const tackle = TACKLES[save.tackleIndex] || TACKLES[0];
+
+  if (game.state === 'charging') {
+    game.chargePower += game.chargeDir * dt * 1.25;
+    if (game.chargePower >= 1) {
+      game.chargePower = 1;
+      game.chargeDir = -1;
+    }
+    if (game.chargePower <= 0.12) {
+      game.chargePower = 0.12;
+      game.chargeDir = 1;
+    }
+  } else if (game.state === 'casting') {
+    game.castAnim += dt * 2.1;
+    const t = Math.min(1, game.castAnim);
+    game.bobberX = game.castStartX + (game.castTargetX - game.castStartX) * t;
+    game.bobberY = game.castStartY + (game.castTargetY - game.castStartY) * t - Math.sin(t * Math.PI) * 95;
+    if (t >= 1) {
+      game.state = 'waiting';
+      const inSchool = Math.hypot(game.castTargetX - game.school.x * game.W, game.castTargetY - game.school.y * game.H) < 58;
+      const inChum = hasChumNear(game, game.castTargetX, game.castTargetY);
+      const inChase = game.chaseSwirl && Math.hypot(game.castTargetX - game.chaseSwirl.x * game.W, game.castTargetY - game.chaseSwirl.y * game.H) < 58;
+      const cornSpeed = save.selectedBait === 'corn' ? 1.35 : 1.0;
+
+      game.waitTimer =
+        (2.2 + Math.random() * 3.4) /
+        (tackle.biteBonus * cornSpeed * (inSchool ? 1.45 : 1) * (game.zhorTimer > 0 ? 1.7 : 1) * (inChum ? 1.3 : 1) * (inChase ? 1.65 : 1));
+      game.sound.playSplash();
+      addRipple(game, game.bobberX, game.bobberY, 6);
+      addSplash(game, game.bobberX, game.bobberY, 6);
+      setActionUI(game);
+    }
+  } else if (game.state === 'waiting') {
+    // Активная проводка на спиннинге (летом/весной/осенью)
+    if (!isWinter && tackle.id === 'spinning') {
+      const rod = getRodBaseAndTip(game);
+      if (game.isRetrieving) {
+        const isJerk = save.spinTempo === 'jerk';
+        const jerkPulse = isJerk ? (Math.sin(game.elapsed * 9) > -0.15 ? 1.45 : 0.2) : 1.0;
+        const retrieveSpeed = 3.1 * jerkPulse;
+        game.fishDist = Math.max(0, game.fishDist - retrieveSpeed * dt);
+        const prog = 1 - game.fishDist / Math.max(0.1, game.maxDist);
+        const sway = isJerk ? Math.sin(game.elapsed * 16) * 5 : Math.sin(game.elapsed * 6) * 2;
+        game.bobberX = game.castTargetX + (rod.tipX - game.castTargetX) * prog + sway;
+        game.bobberY = game.castTargetY + (rod.tipY + 28 - game.castTargetY) * prog;
+        game.rodBend = Math.min(0.35, game.rodBend + dt * 2.5);
+
+        if (Math.random() < dt * 4.5) addRipple(game, game.bobberX, game.bobberY, 2.5);
+        ui.hintPill.textContent = `Проводка (${isJerk ? 'Рывки' : 'Ровная'}): ${game.fishDist.toFixed(1)} м`;
+
+        const inSchool = Math.hypot(game.bobberX - game.school.x * game.W, game.bobberY - game.school.y * game.H) < 62;
+        const inChum = hasChumNear(game, game.bobberX, game.bobberY);
+        const inChase = game.chaseSwirl && Math.hypot(game.bobberX - game.chaseSwirl.x * game.W, game.bobberY - game.chaseSwirl.y * game.H) < 62;
+        const strikeRate =
+          0.32 *
+          (isJerk ? 1.32 : 1.0) *
+          (inSchool ? 1.5 : 1) *
+          (game.zhorTimer > 0 ? 1.7 : 1) *
+          (inChum ? 1.25 : 1) *
+          (inChase ? 1.75 : 1);
+
+        if (Math.random() < strikeRate * dt) {
+          game.isRetrieving = false;
+          game.state = 'bite';
+          game.biteTimer = 3.2;
+          game.sound.playBite();
+          safeVibrate([70, 40, 70]);
+          addRipple(game, game.bobberX, game.bobberY, 9);
+          setActionUI(game);
+          return;
+        }
+
+        if (game.fishDist <= 0.4) {
+          if (Math.random() < 0.35) {
+            game.chaseSwirl = { x: game.bobberX / game.W, y: game.bobberY / game.H, timer: 14 };
+            addRipple(game, game.bobberX, game.bobberY, 10);
+            resetToIdle(game, 'Бурун у берега! Рыба шла вдогон — кидайте туда же!');
+          } else {
+            resetToIdle(game, 'Проводка завершена');
+          }
+          return;
+        }
+      } else {
+        game.rodBend = Math.max(0, game.rodBend - dt * 3);
+        // Небольшой шанс атаки на паузе
+        if (Math.random() < 0.08 * dt) {
+          game.state = 'bite';
+          game.biteTimer = 3.2;
+          game.sound.playBite();
+          safeVibrate([70, 40, 70]);
+          addRipple(game, game.bobberX, game.bobberY, 8);
+          setActionUI(game);
+        }
+      }
+    } else {
+      game.waitTimer -= dt;
+      if (Math.random() < dt * 0.6) addRipple(game, game.bobberX, game.bobberY, 3);
+      if (game.waitTimer <= 0) {
+        game.state = 'bite';
+        game.biteTimer = 3.2;
+        game.sound.playBite();
+        safeVibrate([70, 40, 70]);
+        addRipple(game, game.bobberX, game.bobberY, 8);
+        setActionUI(game);
+      }
+    }
+  } else if (game.state === 'bite') {
+    game.biteTimer -= dt;
+    if (Math.random() < dt * 3.5) addRipple(game, game.bobberX, game.bobberY, 4);
+    if (game.biteTimer <= 0) {
+      resetToIdle(game, 'Рыба сорвалась — подсекайте быстрее!');
+    }
+  } else if (game.state === 'fighting' && game.currentFish) {
+    const drag = DRAG_LEVELS[save.dragIndex] || DRAG_LEVELS[1];
+    const fishPull = game.currentFish.str * (0.7 + 0.5 * Math.sin(game.elapsed * 3.2));
+    const durMult = save.durability > 0 ? 1.0 : 0.72;
+    const rodPowerMult = 1 + (save.rodPower - 1) * 0.18 + ((save.reelPower || 1) - 1) * 0.12;
+    const lineResist = Math.max(0.45, 1 - ((save.linePower || 1) - 1) * 0.12);
+
+    if (game.isReeling) {
+      const reelSpeed = 3.2 * drag.pullMult * tackle.speedMult * rodPowerMult * durMult;
+      game.fishDist = Math.max(0, game.fishDist - reelSpeed * dt);
+      game.tension += 28 * drag.tensionRate * lineResist * fishPull * dt;
+      game.rodBend = Math.min(1, game.rodBend + dt * 5);
+      if (game.tension >= drag.slipAt) {
+        game.sound.playDragClick();
+        game.fishDist = Math.min(game.maxDist, game.fishDist + fishPull * 0.9 * dt);
+        ui.fightStatus.textContent = '● ТРЕЩОТКА / ФРИКЦИОН ТРАВИТ';
+        ui.fightStatus.style.color = '#fbbf24';
+        ui.fightStatus.classList.add('blink-slip');
+      } else {
+        ui.fightStatus.textContent = '● Тяните!';
+        ui.fightStatus.style.color = '#34d399';
+        ui.fightStatus.classList.remove('blink-slip');
+      }
+    } else {
+      game.tension -= 42 * dt;
+      game.rodBend = Math.max(0.2, game.rodBend - dt * 3);
+      game.fishDist = Math.min(game.maxDist, game.fishDist + fishPull * 1.15 * dt);
+      ui.fightStatus.textContent = '● Ослабьте, рыба тянет';
+      ui.fightStatus.style.color = '#38bdf8';
+      ui.fightStatus.classList.remove('blink-slip');
+    }
+
+    game.tension = Math.max(0, Math.min(100, game.tension));
+    if (game.tension >= 100) {
+      game.sound.playSnap();
+      triggerShake(game, 8, 0.3);
+      addFloatingText(game, 'ОБРЫВ!', game.bobberX, game.bobberY - 20, '#ef4444');
+      save.durability = Math.max(0, save.durability - 8);
+      persistSave(save);
+      resetToIdle(game, 'Обрыв! Ослабьте фрикцион или усильте леску.');
+      return;
+    }
+
+    const rod = getRodBaseAndTip(game);
+    const progress = 1 - game.fishDist / Math.max(0.1, game.maxDist);
+    if (isWinter && game.iceHole) {
+      game.bobberX = game.iceHole.x * game.W + Math.sin(game.elapsed * 12) * 5 * (1 - progress);
+      game.bobberY = game.iceHole.y * game.H - progress * 14;
+    } else {
+      game.bobberX = game.castTargetX + (rod.tipX - game.castTargetX) * progress + Math.sin(game.elapsed * 9) * 8 * (1 - progress);
+      game.bobberY = game.castTargetY + (rod.tipY + 24 - game.castTargetY) * progress;
+    }
+
+    ui.fightDist.textContent = `${game.fishDist.toFixed(1)} м`;
+    ui.tensionFill.style.width = `${game.tension}%`;
+    ui.fightSub.textContent = `Фрикцион ${drag.name} (${drag.pct}%): ${drag.desc}`;
+    ui.btnNet.classList.toggle('hidden', !(game.maxDist > 0 && game.fishDist / game.maxDist <= 0.22));
+
+    if (game.fishDist <= 0.15) {
+      onCatchSuccess(game, false, openTrophyModal);
+    }
+  } else {
+    game.rodBend = Math.max(0, game.rodBend - dt * 4);
+  }
+}

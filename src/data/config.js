@@ -1,0 +1,99 @@
+import { SVG_ICONS } from './icons.js';
+
+export const BAITS = {
+  worm: { id: 'worm', name: 'Червь', icon: SVG_ICONS.worm, cost: 0, pack: 0, desc: 'Базовая универсальная наживка' },
+  bread: { id: 'bread', name: 'Хлеб', icon: SVG_ICONS.bread, cost: 0, pack: 0, desc: 'Базовая насадка для мирной рыбы' },
+  lure: { id: 'lure', name: 'Блесна', icon: SVG_ICONS.lure, cost: 0, pack: 0, desc: 'Базовая приманка для хищника' },
+  corn: { id: 'corn', name: 'Кукуруза', icon: SVG_ICONS.corn, cost: 45, pack: 15, desc: 'Ускоряет клёв карася, плотвы, леща и карпа' },
+  wobbler: { id: 'wobbler', name: 'Воблер', icon: SVG_ICONS.wobbler, cost: 80, pack: 3, desc: 'Спиннинг: щука, окунь, судак, форель (+15% вес)' },
+  nightcrawler: { id: 'nightcrawler', name: 'Выползок', icon: SVG_ICONS.nightcrawler, cost: 95, pack: 10, desc: 'Буст к сому, угрю и трофеям ночью и в дождь' },
+  boilie: { id: 'boilie', name: 'Бойл', icon: SVG_ICONS.boilie, cost: 120, pack: 12, desc: 'Карп и лещ, выше шанс редкого окраса' },
+  twister: { id: 'twister', name: 'Силикон (Твистер)', icon: SVG_ICONS.twister, cost: 150, pack: 5, desc: 'Глубина и течение: судак, щука, сом, форель' },
+};
+
+export const BASE_BAITS = ['worm', 'bread', 'lure'];
+export const SHOP_BAITS = ['corn', 'wobbler', 'nightcrawler', 'boilie', 'twister'];
+export const BAIT_ORDER = ['worm', 'bread', 'lure', 'corn', 'wobbler', 'nightcrawler', 'boilie', 'twister'];
+
+export const TACKLES = [
+  { id: 'float', name: 'Поплавок', icon: SVG_ICONS.float, biteBonus: 1.0, speedMult: 1.0 },
+  { id: 'spinning', name: 'Спиннинг', icon: SVG_ICONS.spinning, biteBonus: 1.12, speedMult: 1.15 },
+  { id: 'feeder', name: 'Донка', icon: SVG_ICONS.feeder, biteBonus: 1.05, speedMult: 1.08 },
+];
+
+export function getTackleById(id) {
+  return TACKLES.find((t) => t.id === id) || TACKLES[0];
+}
+
+export const DRAG_LEVELS = [
+  { name: 'Слабо', pct: 35, color: '#34d399', pullMult: 0.72, tensionRate: 0.58, slipAt: 42, desc: 'бережно, почти без риска обрыва' },
+  { name: 'Норм', pct: 65, color: '#fbbf24', pullMult: 1.0, tensionRate: 1.0, slipAt: 68, desc: 'баланс скорости и безопасности' },
+  { name: 'Жёстко', pct: 95, color: '#ef4444', pullMult: 1.32, tensionRate: 1.48, slipAt: 90, desc: 'быстро, но следите за натяжением' },
+];
+
+export const SEASONS = [
+  { id: 'spring', name: 'Весна', icon: '🌸', foliage: '#4ade80', foliageDark: '#15803d', waterTop: '#1d4f6e', waterBot: '#0f2d45' },
+  { id: 'summer', name: 'Лето', icon: '☀️', foliage: '#16a34a', foliageDark: '#14532d', waterTop: '#1a4b6b', waterBot: '#0c233a' },
+  { id: 'autumn', name: 'Осень', icon: '🍂', foliage: '#f59e0b', foliageDark: '#92400e', waterTop: '#244760', waterBot: '#0e2236' },
+  { id: 'winter', name: 'Зима', icon: '❄️', foliage: '#e2e8f0', foliageDark: '#64748b', waterTop: '#bae6fd', waterBot: '#38bdf8' },
+];
+
+export const LOCATIONS = [
+  { id: 'bay', name: 'Тихий затон', cost: 0, bonus: 'Карась, Окунь, Плотва', mult: 1.0 },
+  { id: 'river', name: 'Лесная река', cost: 180, bonus: 'Щука, Судак, Голавль', mult: 1.25 },
+  { id: 'lake', name: 'Глубокое озеро', cost: 420, bonus: 'Карп, Лещ, Сом', mult: 1.55 },
+  { id: 'mountain', name: 'Горная река', cost: 680, bonus: 'Форель, Хариус, Голавль', mult: 1.85 },
+  { id: 'nightpond', name: 'Ночной пруд', cost: 950, bonus: 'Угорь, Сом, Карп', mult: 2.1 },
+];
+
+export const RARITY = {
+  common: { label: 'Обычная', color: '#cbd5e1', xp: 14 },
+  rare: { label: 'Редкая', color: '#38bdf8', xp: 28 },
+  epic: { label: 'Трофейная', color: '#fbbf24', xp: 45 },
+};
+
+export const MORPHS = {
+  normal: { id: 'normal', label: '', mult: 1.0 },
+  albino: { id: 'albino', label: 'Альбинос', mult: 1.65 },
+  golden: { id: 'golden', label: 'Золотой отлив', mult: 1.9 },
+  scar: { id: 'scar', label: 'Шрам', mult: 1.45 },
+};
+
+export const PREDATOR_IDS = ['pike', 'zander', 'perch', 'trout', 'grayling'];
+
+export const FISH_SPECIES = [
+  { id: 'crucian', name: 'Карась', rarity: 'common', minW: 0.25, maxW: 1.6, basePrice: 18, baits: ['worm', 'bread', 'corn'], locs: ['bay', 'lake', 'nightpond'], body: '#d4a359', belly: '#f6e7c1', fin: '#a16207', str: 0.7 },
+  { id: 'roach', name: 'Плотва', rarity: 'common', minW: 0.15, maxW: 0.9, basePrice: 16, baits: ['worm', 'bread', 'corn'], locs: ['bay', 'river'], body: '#cbd5e1', belly: '#f8fafc', fin: '#ef4444', str: 0.6 },
+  { id: 'perch', name: 'Окунь', rarity: 'common', minW: 0.2, maxW: 1.4, basePrice: 22, baits: ['worm', 'lure', 'wobbler', 'twister'], locs: ['bay', 'river', 'lake'], body: '#4d7c0f', belly: '#fef08a', fin: '#ea580c', str: 0.85 },
+  { id: 'chub', name: 'Голавль', rarity: 'rare', minW: 0.5, maxW: 2.8, basePrice: 36, baits: ['lure', 'worm', 'bread', 'corn', 'wobbler'], locs: ['river', 'mountain'], body: '#64748b', belly: '#e2e8f0', fin: '#dc2626', str: 1.0 },
+  { id: 'bream', name: 'Лещ', rarity: 'common', minW: 0.6, maxW: 3.2, basePrice: 30, baits: ['worm', 'bread', 'corn', 'boilie'], locs: ['bay', 'lake', 'nightpond'], body: '#94a3b8', belly: '#f1f5f9', fin: '#475569', str: 0.85 },
+  { id: 'pike', name: 'Щука', rarity: 'rare', minW: 0.9, maxW: 6.5, basePrice: 52, baits: ['lure', 'wobbler', 'twister'], locs: ['bay', 'river', 'lake'], body: '#3f6212', belly: '#ecfccb', fin: '#b45309', str: 1.28 },
+  { id: 'zander', name: 'Судак', rarity: 'rare', minW: 0.8, maxW: 5.4, basePrice: 58, baits: ['lure', 'wobbler', 'twister'], locs: ['river', 'lake'], body: '#475569', belly: '#f1f5f9', fin: '#334155', str: 1.2 },
+  { id: 'carp', name: 'Карп', rarity: 'epic', minW: 1.5, maxW: 9.8, basePrice: 68, baits: ['bread', 'worm', 'corn', 'boilie'], locs: ['bay', 'lake', 'nightpond'], body: '#b45309', belly: '#fde68a', fin: '#d97706', str: 1.38 },
+  { id: 'catfish', name: 'Сом', rarity: 'epic', minW: 2.2, maxW: 14.5, basePrice: 88, baits: ['worm', 'bread', 'lure', 'nightcrawler', 'twister'], locs: ['river', 'lake', 'nightpond'], body: '#334155', belly: '#94a3b8', fin: '#1e293b', str: 1.55 },
+  { id: 'trout', name: 'Форель', rarity: 'rare', minW: 0.6, maxW: 4.2, basePrice: 66, baits: ['lure', 'wobbler', 'twister', 'worm'], locs: ['mountain'], body: '#0f766e', belly: '#fbcfe8', fin: '#f43f5e', str: 1.25 },
+  { id: 'grayling', name: 'Хариус', rarity: 'rare', minW: 0.4, maxW: 2.4, basePrice: 60, baits: ['lure', 'wobbler', 'worm'], locs: ['mountain'], body: '#6366f1', belly: '#e0e7ff', fin: '#a855f7', str: 1.05 },
+  { id: 'eel', name: 'Угорь', rarity: 'epic', minW: 0.7, maxW: 4.8, basePrice: 96, baits: ['nightcrawler', 'worm', 'twister'], locs: ['nightpond', 'lake'], body: '#1e293b', belly: '#94a3b8', fin: '#475569', str: 1.42 },
+];
+
+export const QUEST_POOL = [
+  { title: 'Поймать 3 рыбы', target: 3, reward: 60, check: (f) => !f.isSpecial },
+  { title: 'Поймать рыбу от 1 кг', target: 1, reward: 75, check: (f) => !f.isSpecial && f.weight >= 1.0 },
+  { title: 'Поймать хищника (Щука/Судак/Окунь/Форель)', target: 2, reward: 95, check: (f) => PREDATOR_IDS.includes(f.id) },
+  { title: 'Поймать трофейную рыбу', target: 1, reward: 140, check: (f) => !!f.isTrophy },
+];
+
+export const CHALLENGE_POOL = [
+  { title: 'Поймать 2 рыбы на донку', target: 2, reward: 90, check: (f, ctx) => !f.isSpecial && ctx.tackleId === 'feeder' },
+  { title: 'Поймать трофей без подсака', target: 1, reward: 130, check: (f, ctx) => !!f.isTrophy && !ctx.usedNet },
+  { title: 'Поймать хищника на рывках', target: 1, reward: 110, check: (f, ctx) => PREDATOR_IDS.includes(f.id) && ctx.tackleId === 'spinning' && ctx.tempo === 'jerk' },
+];
+
+export const NPC_LINES = [
+  'Попробуй закинуть в стайку!',
+  'На хлеб карп идёт отлично!',
+  'Ночью сом и угорь активнее клюют!',
+  'На спиннинге веди приманку удержанием!',
+  'Зимой бури лунку тапом по льду!',
+  'Отпустишь рыбу — получишь больше опыта!',
+];

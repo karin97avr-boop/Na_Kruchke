@@ -1,0 +1,19 @@
+{
+  "name": "Тихий Затон — Игра о рыбалке",
+  "short_name": "Тихий Затон",
+  "description": "Атмосферная вертикальная веб-игра о рыбалке на HTML5 Canvas",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b1324",
+  "theme_color": "#0b1324",
+  "icons": [
+    {
+      "src": "./favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

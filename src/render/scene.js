@@ -1,0 +1,866 @@
+import { LOCATIONS, SEASONS, TACKLES } from '../data/config.js';
+import { getHorizonY, getRodBaseAndTip, isWinterSeason } from '../game/state.js';
+import { drawRealisticFish } from './fish.js';
+
+function drawReedCluster(ctx, game, x, y, count, hBase, flip) {
+  const gust = game.windStrength * 5;
+  for (let i = 0; i < count; i++) {
+    const ox = (i - count / 2) * 7;
+    const sway = Math.sin(game.elapsed * (1.3 + game.windStrength) + i * 0.9 + x * 0.02) * (3.5 + gust);
+    const h = hBase * (0.72 + (i % 3) * 0.16);
+    ctx.strokeStyle = i % 2 === 0 ? '#166534' : '#3f6212';
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.moveTo(x + ox, y);
+    ctx.quadraticCurveTo(x + ox + sway * 0.5, y - h * 0.5, x + ox + sway + (flip ? -3 : 3), y - h);
+    ctx.stroke();
+    if (i % 2 === 0) {
+      ctx.fillStyle = '#713f12';
+      ctx.beginPath();
+      ctx.ellipse(x + ox + sway * 0.9 + (flip ? -2 : 2), y - h * 0.86, 3.2, 8.5, sway * 0.03, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+}
+
+function drawPineTree(ctx, x, baseY, h, colDark, colLight) {
+  ctx.fillStyle = '#451a03';
+  ctx.fillRect(x - 3, baseY - 12, 6, 14);
+  for (let tier = 0; tier < 3; tier++) {
+    const ty = baseY - 10 - tier * (h * 0.24);
+    const tw = (22 - tier * 5) * (h / 54);
+    const th = h * 0.36;
+    ctx.fillStyle = tier % 2 === 0 ? colDark : colLight;
+    ctx.beginPath();
+    ctx.moveTo(x, ty - th);
+    ctx.lineTo(x - tw, ty);
+    ctx.lineTo(x + tw, ty);
+    ctx.closePath();
+    ctx.fill();
+  }
+}
+
+function drawLocationBackdrop(ctx, game, locId, season, hY, isNight) {
+  const { W, H, elapsed, timeCycle } = game;
+
+  if (locId === 'river') {
+    const pineDark = season.id === 'winter' ? '#475569' : '#064e3b';
+    const pineLight = season.id === 'winter' ? '#94a3b8' : '#0f766e';
+    for (let px = 8; px < W + 24; px += 28) {
+      drawPineTree(ctx, px, hY + 2, 46 + (px % 22), pineDark, pineLight);
+    }
+    ctx.fillStyle = season.id === 'winter' ? '#cbd5e1' : '#14532d';
+    ctx.beginPath();
+    ctx.moveTo(0, hY - 2);
+    ctx.quadraticCurveTo(W * 0.16, hY + 18, W * 0.06, H * 0.72);
+    ctx.lineTo(0, H * 0.72);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.moveTo(W, hY - 2);
+    ctx.quadraticCurveTo(W * 0.84, hY + 18, W * 0.94, H * 0.72);
+    ctx.lineTo(W, H * 0.72);
+    ctx.closePath();
+    ctx.fill();
+    return;
+  }
+
+  if (locId === 'mountain') {
+    // Высокие скалистые пики со снежными шапками
+    ctx.fillStyle = isNight ? '#0f172a' : '#334155';
+    ctx.beginPath();
+    ctx.moveTo(0, hY + 2);
+    ctx.lineTo(W * 0.22, hY - 78);
+    ctx.lineTo(W * 0.44, hY - 24);
+    ctx.lineTo(W * 0.68, hY - 92);
+    ctx.lineTo(W * 0.88, hY - 40);
+    ctx.lineTo(W, hY - 62);
+    ctx.lineTo(W, hY + 2);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = isNight ? 'rgba(226,232,240,0.38)' : 'rgba(248,250,252,0.85)';
+    ctx.beginPath();
+    ctx.moveTo(W * 0.22, hY - 78);
+    ctx.lineTo(W * 0.15, hY - 52);
+    ctx.lineTo(W * 0.22, hY - 56);
+    ctx.lineTo(W * 0.29, hY - 50);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.moveTo(W * 0.68, hY - 92);
+    ctx.lineTo(W * 0.59, hY - 60);
+    ctx.lineTo(W * 0.67, hY - 65);
+    ctx.lineTo(W * 0.75, hY - 58);
+    ctx.closePath();
+    ctx.fill();
+
+    const pineDark = season.id === 'winter' ? '#64748b' : '#065f46';
+    const pineLight = season.id === 'winter' ? '#cbd5e1' : '#0d9488';
+    for (let px = 12; px < W; px += 34) {
+      drawPineTree(ctx, px, hY + 2, 34 + (px % 16), pineDark, pineLight);
+    }
+    return;
+  }
+
+  if (locId === 'nightpond') {
+    // Силуэты ив и тёплый береговой фонарь
+    ctx.fillStyle = '#0f172a';
+    for (let wx = -6; wx < W + 30; wx += 44) {
+      ctx.beginPath();
+      ctx.arc(wx, hY - 12, 26 + (wx % 12), 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // Фонарь на столбе слева
+    const lx = W * 0.18;
+    const ly = hY - 2;
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(lx - 2, ly - 38, 4, 38);
+    ctx.fillRect(lx - 2, ly - 38, 12, 3);
+    const glow = ctx.createRadialGradient(lx + 10, ly - 32, 2, lx + 10, ly - 32, 34);
+    glow.addColorStop(0, 'rgba(253, 224, 71, 0.85)');
+    glow.addColorStop(0.45, 'rgba(251, 191, 36, 0.25)');
+    glow.addColorStop(1, 'rgba(251, 191, 36, 0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(lx + 10, ly - 32, 34, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#fef08a';
+    ctx.beginPath();
+    ctx.arc(lx + 10, ly - 32, 3.5, 0, Math.PI * 2);
+    ctx.fill();
+    return;
+  }
+
+  if (locId === 'lake') {
+    ctx.fillStyle = isNight ? '#0f172a' : (season.id === 'winter' ? '#64748b' : '#334155');
+    ctx.beginPath();
+    ctx.moveTo(0, hY + 2);
+    ctx.lineTo(W * 0.18, hY - 46);
+    ctx.lineTo(W * 0.36, hY - 12);
+    ctx.lineTo(W * 0.56, hY - 58);
+    ctx.lineTo(W * 0.78, hY - 18);
+    ctx.lineTo(W * 0.92, hY - 42);
+    ctx.lineTo(W, hY - 8);
+    ctx.lineTo(W, hY + 2);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = isNight ? 'rgba(203,213,225,0.28)' : 'rgba(248,250,252,0.72)';
+    ctx.beginPath();
+    ctx.moveTo(W * 0.56, hY - 58);
+    ctx.lineTo(W * 0.51, hY - 41);
+    ctx.lineTo(W * 0.55, hY - 44);
+    ctx.lineTo(W * 0.60, hY - 40);
+    ctx.closePath();
+    ctx.fill();
+
+    const lx = W * 0.16;
+    const ly = hY - 2;
+    ctx.fillStyle = '#475569';
+    ctx.fillRect(lx - 14, ly - 5, 28, 7);
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillRect(lx - 4, ly - 32, 8, 27);
+    ctx.fillStyle = '#ef4444';
+    ctx.fillRect(lx - 4, ly - 24, 8, 6);
+    ctx.fillRect(lx - 5, ly - 35, 10, 4);
+
+    if (isNight || (timeCycle >= 0.62 && timeCycle <= 0.78)) {
+      ctx.fillStyle = 'rgba(253, 224, 71, 0.25)';
+      ctx.beginPath();
+      ctx.moveTo(lx, ly - 31);
+      ctx.lineTo(lx + 90 + Math.sin(elapsed * 1.4) * 20, ly - 48);
+      ctx.lineTo(lx + 90 + Math.sin(elapsed * 1.4) * 20, ly - 16);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(W * 0.66, hY - 3, 28, 4);
+    ctx.beginPath();
+    ctx.moveTo(W * 0.72, hY - 1);
+    ctx.lineTo(W * 0.75, hY - 1);
+    ctx.lineTo(W * 0.735, hY - 14);
+    ctx.closePath();
+    ctx.fill();
+    return;
+  }
+
+  ctx.fillStyle = season.foliageDark;
+  for (let tx = -10; tx < W + 40; tx += 42) {
+    ctx.beginPath();
+    ctx.arc(tx, hY - 8, 26 + (tx % 15), 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.fillStyle = season.foliage;
+  for (let tx2 = 12; tx2 < W + 30; tx2 += 54) {
+    ctx.beginPath();
+    ctx.arc(tx2, hY - 14, 20 + (tx2 % 12), 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function drawWinterIce(ctx, game, hY, isNight) {
+  const { W, H, iceHole } = game;
+  const ice = ctx.createLinearGradient(0, hY, 0, H);
+  if (isNight) {
+    ice.addColorStop(0, '#334155');
+    ice.addColorStop(0.5, '#1e293b');
+    ice.addColorStop(1, '#0f172a');
+  } else {
+    ice.addColorStop(0, '#e0f2fe');
+    ice.addColorStop(0.45, '#bae6fd');
+    ice.addColorStop(1, '#7dd3fc');
+  }
+  ctx.fillStyle = ice;
+  ctx.fillRect(0, hY, W, H - hY);
+
+  // Лёгкие трещины и блики на льду
+  ctx.strokeStyle = isNight ? 'rgba(148, 163, 184, 0.25)' : 'rgba(255, 255, 255, 0.55)';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(W * 0.12, hY + 40);
+  ctx.lineTo(W * 0.36, hY + 95);
+  ctx.lineTo(W * 0.28, hY + 155);
+  ctx.moveTo(W * 0.78, hY + 60);
+  ctx.lineTo(W * 0.62, hY + 135);
+  ctx.lineTo(W * 0.72, hY + 220);
+  ctx.stroke();
+
+  // Сугробы вдоль горизонта
+  ctx.fillStyle = isNight ? 'rgba(203, 213, 225, 0.35)' : 'rgba(248, 250, 252, 0.78)';
+  ctx.beginPath();
+  ctx.ellipse(W * 0.22, hY + 6, 70, 12, 0, 0, Math.PI * 2);
+  ctx.ellipse(W * 0.76, hY + 8, 84, 14, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Пробуренная лунка игрока
+  if (iceHole) {
+    const hx = iceHole.x * W;
+    const hy = iceHole.y * H;
+    // Снежная крошка вокруг лунки
+    ctx.fillStyle = isNight ? 'rgba(203, 213, 225, 0.45)' : 'rgba(248, 250, 252, 0.9)';
+    ctx.beginPath();
+    ctx.ellipse(hx, hy + 2, 34, 14, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // Кромка льда
+    ctx.fillStyle = '#38bdf8';
+    ctx.beginPath();
+    ctx.ellipse(hx, hy, 25, 10, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // Тёмная вода в лунке
+    ctx.fillStyle = '#071426';
+    ctx.beginPath();
+    ctx.ellipse(hx, hy + 1, 22, 8.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function drawGuest(ctx, game) {
+  const { guest, W, H, elapsed } = game;
+  if (!guest || isWinterSeason(game)) return;
+  ctx.save();
+  const gx = guest.x * W;
+  const gy = guest.y * H + Math.sin(elapsed * 5) * 2;
+
+  if (guest.type === 'heron') {
+    ctx.strokeStyle = '#e2e8f0';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(gx, gy);
+    ctx.lineTo(gx, gy - 22);
+    ctx.stroke();
+
+    ctx.fillStyle = '#f8fafc';
+    ctx.beginPath();
+    ctx.ellipse(gx, gy - 24, 10, 6, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#f59e0b';
+    ctx.beginPath();
+    ctx.moveTo(gx + 8, gy - 26);
+    ctx.lineTo(gx + 19, gy - 24);
+    ctx.lineTo(gx + 8, gy - 22);
+    ctx.fill();
+  } else {
+    ctx.fillStyle = guest.type === 'otter' ? '#78350f' : '#57534e';
+    ctx.beginPath();
+    ctx.ellipse(gx, gy, 14, 6, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(gx + (guest.vx > 0 ? 12 : -12), gy - 2, 5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(224,242,254,0.55)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.ellipse(gx - (guest.vx > 0 ? 16 : -16), gy + 2, 10, 3, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawNpc(ctx, game, hY) {
+  const { W, elapsed, npcBubbleTimer, npcLine, ui } = game;
+  const isWinter = isWinterSeason(game);
+  const nx = W * 0.82;
+  const ny = hY - 6;
+
+  ctx.fillStyle = '#1e293b';
+  ctx.beginPath();
+  ctx.ellipse(nx, ny - 6, 13, 18, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#fbbf24';
+  ctx.beginPath();
+  ctx.arc(nx, ny - 26, 8, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#b45309';
+  ctx.beginPath();
+  ctx.ellipse(nx, ny - 31, 12, 3.5, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  const bob = Math.sin(elapsed * 2.2) * (npcBubbleTimer > 0 ? 3 : 1);
+  const rodTipX = nx - (isWinter ? 34 : 74);
+  const rodTipY = ny - (isWinter ? 18 : 26) + bob;
+  ctx.strokeStyle = isWinter ? '#38bdf8' : '#cbd5e1';
+  ctx.lineWidth = 3.2;
+  ctx.beginPath();
+  ctx.moveTo(nx - 6, ny - 10);
+  ctx.quadraticCurveTo(nx - 32, ny - 32, rodTipX, rodTipY);
+  ctx.stroke();
+
+  const floatX = rodTipX - (isWinter ? 2 : 10);
+  const floatY = isWinter ? hY + 26 : hY + 46 + bob * 0.6;
+  ctx.strokeStyle = 'rgba(241, 245, 249, 0.72)';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(rodTipX, rodTipY);
+  ctx.lineTo(floatX, floatY);
+  ctx.stroke();
+
+  if (isWinter) {
+    ctx.fillStyle = '#0f172a';
+    ctx.beginPath();
+    ctx.ellipse(floatX, floatY + 2, 14, 5, 0, 0, Math.PI * 2);
+    ctx.fill();
+  } else {
+    ctx.fillStyle = '#f8fafc';
+    ctx.beginPath();
+    ctx.arc(floatX, floatY, 4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ef4444';
+    ctx.beginPath();
+    ctx.arc(floatX, floatY - 2, 4, Math.PI, 0);
+    ctx.fill();
+  }
+
+  if (npcBubbleTimer > 0) {
+    const rightOffset = ui.rightWrap.classList.contains('collapsed') ? 38 : 98;
+    ctx.font = '600 11px -apple-system, sans-serif';
+    const tw = Math.min(W - rightOffset - 24, ctx.measureText(npcLine).width + 20);
+    const bx = Math.max(12, Math.min(nx - tw + 20, W - rightOffset - tw));
+    const by = ny - 64;
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(bx, by, tw, 24, 10);
+    else ctx.rect(bx, by, tw, 24);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#f1f5f9';
+    ctx.textAlign = 'center';
+    ctx.fillText(npcLine, bx + tw / 2, by + 15.5, tw - 12);
+  }
+}
+
+function drawPlayerRod(ctx, game, rod, isNight) {
+  const { save, W, H, rodBend, state, elapsed } = game;
+  const isWinter = isWinterSeason(game);
+  const tackle = TACKLES[save.tackleIndex] || TACKLES[0];
+  const midX = (rod.baseX + rod.tipX) * 0.5 - 12;
+  const midY = (rod.baseY + rod.tipY) * 0.5 - 10 + rodBend * 14;
+
+  if (!isWinter && tackle.id === 'feeder') {
+    ctx.strokeStyle = '#94a3b8';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(W * 0.24, H * 0.99);
+    ctx.lineTo(midX - 6, midY + 4);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(midX - 13, midY - 2);
+    ctx.lineTo(midX - 6, midY + 4);
+    ctx.lineTo(midX + 1, midY - 2);
+    ctx.stroke();
+  }
+
+  ctx.strokeStyle = isWinter
+    ? '#38bdf8'
+    : (tackle.id === 'float' ? '#9a3412' : (tackle.id === 'spinning' ? '#38bdf8' : '#d97706'));
+  ctx.lineWidth = isWinter ? 3.8 : (tackle.id === 'feeder' ? 5.2 : 4.2);
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(rod.baseX, rod.baseY);
+  ctx.quadraticCurveTo(midX, midY, rod.tipX, rod.tipY);
+  ctx.stroke();
+
+  ctx.strokeStyle = isWinter ? '#f97316' : (tackle.id === 'spinning' ? '#1e293b' : '#d6a36e');
+  ctx.lineWidth = 10;
+  ctx.beginPath();
+  ctx.moveTo(rod.baseX, rod.baseY);
+  ctx.lineTo(rod.baseX + (midX - rod.baseX) * 0.28, rod.baseY + (midY - rod.baseY) * 0.28);
+  ctx.stroke();
+
+  const rx = rod.baseX + (midX - rod.baseX) * 0.24;
+  const ry = rod.baseY + (midY - rod.baseY) * 0.24;
+  ctx.fillStyle = '#0f172a';
+  ctx.strokeStyle = '#fbbf24';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(rx, ry, isWinter ? 8 : 10, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  if (!isWinter) {
+    for (let i = 1; i <= 4; i++) {
+      const t = i / 5;
+      const ix = (1 - t) * (1 - t) * rod.baseX + 2 * (1 - t) * t * midX + t * t * rod.tipX;
+      const iy = (1 - t) * (1 - t) * rod.baseY + 2 * (1 - t) * t * midY + t * t * rod.tipY;
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(ix + 2, iy + 2, 3, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  }
+
+  if (isNight) {
+    ctx.fillStyle = 'rgba(74, 222, 128, 0.35)';
+    ctx.beginPath();
+    ctx.arc(rod.tipX, rod.tipY, 10, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#4ade80';
+    ctx.beginPath();
+    ctx.arc(rod.tipX, rod.tipY, 3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  if (!isWinter && tackle.id === 'feeder') {
+    const ring = state === 'bite' ? Math.sin(elapsed * 32) * 5 : 0;
+    ctx.fillStyle = '#fde047';
+    ctx.beginPath();
+    ctx.arc(rod.tipX + ring, rod.tipY + 7, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+export function renderFrame(ctx, game) {
+  const { save, W, H, elapsed, timeCycle, windStrength, rainIntensity } = game;
+  const season = SEASONS[save.seasonIndex] || SEASONS[1];
+  const loc = LOCATIONS[save.selectedLocation] || LOCATIONS[0];
+  const hY = getHorizonY(game);
+  const isWinter = isWinterSeason(game);
+  const isNight = loc.id === 'nightpond' || timeCycle > 0.72 || timeCycle < 0.14;
+  const isDawnOrDusk = !isNight && ((timeCycle >= 0.12 && timeCycle <= 0.28) || (timeCycle >= 0.62 && timeCycle <= 0.78));
+
+  ctx.save();
+  if (game.shakeTime > 0) {
+    const mag = game.shakeAmp * (game.shakeTime / 0.35);
+    ctx.translate((Math.random() - 0.5) * mag * 2, (Math.random() - 0.5) * mag * 2);
+  }
+
+  const sky = ctx.createLinearGradient(0, 0, 0, hY);
+  if (isNight) {
+    sky.addColorStop(0, '#020617');
+    sky.addColorStop(1, '#1e293b');
+  } else if (isDawnOrDusk) {
+    sky.addColorStop(0, '#1e3a8a');
+    sky.addColorStop(0.55, '#c2410c');
+    sky.addColorStop(1, '#fbbf24');
+  } else {
+    sky.addColorStop(0, '#0c4a6e');
+    sky.addColorStop(1, '#38bdf8');
+  }
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, W, hY + 2);
+
+  if (isNight) {
+    ctx.fillStyle = 'rgba(248, 250, 252, 0.8)';
+    for (let s = 0; s < 28; s++) {
+      ctx.fillRect((s * 97) % W, (s * 53) % (hY * 0.72), 1.8, 1.8);
+    }
+    ctx.fillStyle = '#fef9c3';
+    ctx.beginPath();
+    ctx.arc(W * 0.22, hY * 0.28, 16, 0, Math.PI * 2);
+    ctx.fill();
+  } else {
+    ctx.fillStyle = isDawnOrDusk ? 'rgba(253, 224, 71, 0.9)' : 'rgba(254, 249, 195, 0.92)';
+    ctx.beginPath();
+    ctx.arc(W * 0.56, hY * (isDawnOrDusk ? 0.75 : 0.42), 20, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  drawLocationBackdrop(ctx, game, loc.id, season, hY, isNight);
+
+  if (isDawnOrDusk) {
+    ctx.fillStyle = 'rgba(254, 243, 199, 0.18)';
+    ctx.fillRect(0, hY - 18, W, 36);
+  }
+
+  if (isWinter) {
+    drawWinterIce(ctx, game, hY, isNight);
+  } else {
+    const water = ctx.createLinearGradient(0, hY, 0, H);
+    if (isNight) {
+      water.addColorStop(0, loc.id === 'lake' || loc.id === 'nightpond' ? '#070f24' : '#0f172a');
+      water.addColorStop(1, '#020617');
+    } else if (loc.id === 'river') {
+      water.addColorStop(0, '#0f766e');
+      water.addColorStop(1, '#064e3b');
+    } else if (loc.id === 'mountain') {
+      water.addColorStop(0, '#0284c7');
+      water.addColorStop(1, '#0c4a6e');
+    } else if (loc.id === 'lake') {
+      water.addColorStop(0, '#1e3a8a');
+      water.addColorStop(1, '#091128');
+    } else {
+      water.addColorStop(0, season.waterTop);
+      water.addColorStop(1, season.waterBot);
+    }
+    ctx.fillStyle = water;
+    ctx.fillRect(0, hY, W, H - hY);
+
+    if (loc.id === 'river' || loc.id === 'mountain') {
+      const speedBase = loc.id === 'mountain' ? 88 : 58;
+      ctx.strokeStyle = loc.id === 'mountain' ? 'rgba(224, 242, 254, 0.36)' : 'rgba(224, 242, 254, 0.24)';
+      ctx.lineWidth = loc.id === 'mountain' ? 2 : 1.6;
+      for (let fi = 0; fi < 14; fi++) {
+        const fx = ((elapsed * (speedBase + (fi % 3) * 18) + fi * 92) % (W + 120)) - 60;
+        const fy = hY + 20 + (fi * 31) % Math.max(40, H - hY - 80);
+        ctx.beginPath();
+        ctx.moveTo(fx, fy);
+        ctx.lineTo(fx + 38 + (fi % 3) * 14, fy + Math.sin(elapsed * 2 + fi) * 2);
+        ctx.stroke();
+      }
+    } else if (loc.id === 'lake' || loc.id === 'nightpond') {
+      ctx.fillStyle = loc.id === 'nightpond' ? 'rgba(253, 224, 71, 0.09)' : (isNight ? 'rgba(147, 197, 253, 0.08)' : 'rgba(191, 219, 254, 0.14)');
+      for (let lyw = hY + 18; lyw < H - 40; lyw += 22) {
+        const lw = 48 + (lyw - hY) * 0.22;
+        ctx.fillRect(W * 0.5 - lw / 2 + Math.sin(elapsed * 1.1 + lyw * 0.03) * 10, lyw, lw, 3);
+      }
+    } else {
+      ctx.fillStyle = isNight ? 'rgba(226, 232, 240, 0.08)' : 'rgba(254, 240, 138, 0.12)';
+      for (let wy = hY + 12; wy < H - 40; wy += 16) {
+        const ww = 28 + (wy - hY) * 0.14;
+        ctx.fillRect(W * 0.52 - ww / 2 + Math.sin(elapsed * (2 + windStrength) + wy * 0.05) * (5 + windStrength * 8), wy, ww, 4);
+      }
+    }
+
+    for (const cs of game.chumSpots) {
+      const alpha = Math.max(0.08, cs.timer / cs.maxTimer);
+      const cx = cs.x * W;
+      const cy = cs.y * H;
+      ctx.fillStyle = `rgba(34, 197, 94, ${(alpha * 0.28).toFixed(2)})`;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, 34 * (0.5 + 0.5 * alpha), 15 * (0.5 + 0.5 * alpha), 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = `rgba(134, 239, 172, ${(alpha * 0.5).toFixed(2)})`;
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+    }
+
+    if (game.chaseSwirl) {
+      ctx.strokeStyle = 'rgba(251, 191, 36, 0.65)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(
+        game.chaseSwirl.x * W,
+        game.chaseSwirl.y * H,
+        18 + Math.sin(elapsed * 8) * 5,
+        8 + Math.sin(elapsed * 8) * 2,
+        0,
+        0,
+        Math.PI * 2
+      );
+      ctx.stroke();
+    }
+
+    if (loc.id === 'bay' || loc.id === 'nightpond') {
+      for (const li of game.lilies) {
+        const lx2 = li.x * W;
+        const ly2 = li.y * H;
+        ctx.fillStyle = '#15803d';
+        ctx.beginPath();
+        ctx.arc(lx2, ly2, li.r, 0.25, Math.PI * 1.9);
+        ctx.lineTo(lx2, ly2);
+        ctx.closePath();
+        ctx.fill();
+        if (li.flower) {
+          ctx.fillStyle = '#fef3c7';
+          ctx.beginPath();
+          ctx.arc(lx2 - 2, ly2 - 2, 4, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#f59e0b';
+          ctx.beginPath();
+          ctx.arc(lx2 - 2, ly2 - 2, 2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+
+    const scx = game.school.x * W;
+    const scy = game.school.y * H;
+    ctx.strokeStyle = 'rgba(224, 242, 254, 0.35)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.ellipse(scx, scy, 38, 16, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(224, 242, 254, 0.55)';
+    for (let sf = 0; sf < 5; sf++) {
+      const ang = elapsed * 1.6 + sf * 1.25;
+      ctx.beginPath();
+      ctx.arc(scx + Math.cos(ang) * 18, scy + Math.sin(ang) * 7, 3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  if (loc.id === 'river' || loc.id === 'mountain') {
+    const boulders = [
+      [0.14, hY + 18, 22],
+      [0.27, hY + 8, 16],
+      [0.76, hY + 24, 24],
+      [0.89, hY + 12, 18],
+    ];
+    for (const [rx, by, br] of boulders) {
+      const bx = rx * W;
+      ctx.fillStyle = '#475569';
+      ctx.beginPath();
+      ctx.ellipse(bx, by, br, br * 0.52, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(241, 245, 249, 0.55)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(bx + 2, by + br * 0.28, br * 0.9, br * 0.24, 0, 0.2, Math.PI - 0.2);
+      ctx.stroke();
+    }
+    drawReedCluster(ctx, game, W * 0.05, hY + 12, 5, 36, false);
+    drawReedCluster(ctx, game, W * 0.94, hY + 14, 5, 36, true);
+  } else if (loc.id === 'lake') {
+    ctx.fillStyle = '#334155';
+    ctx.beginPath();
+    ctx.ellipse(W * 0.08, hY + 6, 36, 12, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(W * 0.92, hY + 6, 34, 12, 0, 0, Math.PI * 2);
+    ctx.fill();
+    drawReedCluster(ctx, game, W * 0.06, hY + 10, 4, 32, false);
+  } else {
+    ctx.fillStyle = '#475569';
+    ctx.beginPath();
+    ctx.ellipse(W * 0.33, hY + 2, 16, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(W * 0.65, hY + 2, 12, 6, 0, 0, Math.PI * 2);
+    ctx.fill();
+    drawReedCluster(ctx, game, W * 0.08, hY + 10, 9, 48, false);
+    drawReedCluster(ctx, game, W * 0.2, hY + 8, 7, 42, false);
+    drawReedCluster(ctx, game, W * 0.9, hY + 12, 9, 46, true);
+  }
+
+  if (save.hasPier) {
+    ctx.fillStyle = '#78350f';
+    ctx.fillRect(W * 0.28, H * 0.85, W * 0.44, H * 0.07);
+    ctx.fillStyle = '#92400e';
+    for (let py = 0; py < 4; py++) {
+      ctx.fillRect(W * 0.28, H * 0.855 + py * 10, W * 0.44, 6);
+    }
+  }
+
+  if (save.hasBoat && !isWinter) {
+    const btx = W * 0.26;
+    const bty = hY + 52 + Math.sin(elapsed * 1.5) * 3;
+    ctx.fillStyle = '#7c2d12';
+    ctx.beginPath();
+    ctx.moveTo(btx - 24, bty);
+    ctx.lineTo(btx + 24, bty);
+    ctx.lineTo(btx + 16, bty + 11);
+    ctx.lineTo(btx - 16, bty + 11);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#fef3c7';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+  }
+
+  drawGuest(ctx, game);
+  drawNpc(ctx, game, hY);
+
+  for (const rp of game.ripples) {
+    ctx.strokeStyle = `rgba(224, 242, 254, ${rp.a.toFixed(2)})`;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.ellipse(rp.x, rp.y, rp.r, rp.r * 0.45, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  const rod = getRodBaseAndTip(game);
+  const tackle = TACKLES[save.tackleIndex] || TACKLES[0];
+  if (game.state === 'casting' || game.state === 'waiting' || game.state === 'bite' || game.state === 'fighting') {
+    const dip = game.state === 'bite' ? 6 + Math.sin(elapsed * 28) * 3.5 : Math.sin(elapsed * 3) * 1.1;
+    const bx = game.bobberX;
+    const by = game.bobberY + dip;
+
+    ctx.strokeStyle = 'rgba(241, 245, 249, 0.8)';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(rod.tipX, rod.tipY);
+    ctx.lineTo(bx, by);
+    ctx.stroke();
+
+    if (isNight) {
+      ctx.fillStyle = 'rgba(74, 222, 128, 0.32)';
+      ctx.beginPath();
+      ctx.arc(bx, by - 2, 14, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    if (game.state === 'fighting' && game.currentFish) {
+      drawRealisticFish(
+        ctx,
+        game.currentFish.id,
+        bx,
+        by + 12,
+        0.72,
+        Math.sin(elapsed * 9) > 0,
+        Math.sin(elapsed * 12),
+        game.currentFish.morph || 'normal',
+        false
+      );
+    }
+
+    if (!isWinter && tackle.id === 'spinning' && game.state === 'waiting') {
+      // Блестящая приманка при проводке спиннинга
+      ctx.fillStyle = '#fbbf24';
+      ctx.beginPath();
+      ctx.ellipse(bx, by, 7, 3.2, Math.sin(elapsed * 14) * 0.35, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#fef3c7';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = isNight ? '#4ade80' : '#ef4444';
+      ctx.beginPath();
+      ctx.arc(bx, by - 2, 5.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#f8fafc';
+      ctx.beginPath();
+      ctx.arc(bx, by + 2, 4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  drawPlayerRod(ctx, game, rod, isNight);
+
+  if (loc.id === 'bay' || loc.id === 'nightpond') {
+    drawReedCluster(ctx, game, W * 0.05, H * 0.86, 6, 56, false);
+    drawReedCluster(ctx, game, W * 0.94, H * 0.86, 7, 58, true);
+  } else if (loc.id === 'river' || loc.id === 'mountain') {
+    drawReedCluster(ctx, game, W * 0.04, H * 0.88, 3, 44, false);
+    drawReedCluster(ctx, game, W * 0.95, H * 0.88, 3, 44, true);
+  }
+
+  for (const p of game.particles) {
+    ctx.fillStyle = p.c;
+    ctx.fillRect(p.x, p.y, 3, 3);
+  }
+
+  // Светлячки на Ночном пруду или стрекозы днём
+  if (!isWinter) {
+    for (const dr of game.dragonflies) {
+      const dx = dr.x * W + Math.sin(elapsed * dr.sp + dr.p) * 32;
+      const dy = dr.y * H + Math.cos(elapsed * dr.sp * 1.4 + dr.p) * 10;
+      if (isNight) {
+        ctx.fillStyle = `rgba(253, 224, 71, ${(0.45 + 0.45 * Math.sin(elapsed * 4 + dr.p)).toFixed(2)})`;
+        ctx.beginPath();
+        ctx.arc(dx, dy, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.strokeStyle = 'rgba(224,242,254,0.85)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(dx - 5, dy);
+        ctx.lineTo(dx + 5, dy);
+        ctx.stroke();
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath();
+        ctx.arc(dx, dy, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
+
+  if (rainIntensity > 0.02) {
+    ctx.strokeStyle = isWinter
+      ? `rgba(248, 250, 252, ${(0.75 * rainIntensity).toFixed(2)})`
+      : `rgba(186, 230, 253, ${(0.45 * rainIntensity).toFixed(2)})`;
+    ctx.lineWidth = isWinter ? 2.2 : 1.2;
+    const count = Math.round(game.rainDrops.length * rainIntensity);
+    for (let r = 0; r < count; r++) {
+      const rd = game.rainDrops[r];
+      if (isWinter) {
+        ctx.fillStyle = `rgba(248, 250, 252, ${(0.85 * rainIntensity).toFixed(2)})`;
+        ctx.beginPath();
+        ctx.arc(rd.x * W, rd.y * H, 1.8 + rd.s, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.beginPath();
+        ctx.moveTo(rd.x * W, rd.y * H);
+        ctx.lineTo(rd.x * W - (4 + windStrength * 4), rd.y * H + 12 + rd.s * 6);
+        ctx.stroke();
+      }
+    }
+  }
+
+  if (season.id === 'autumn') {
+    for (const lf of game.leaves) {
+      ctx.save();
+      ctx.translate(lf.x * W, lf.y * H);
+      ctx.rotate(lf.rot);
+      ctx.fillStyle = lf.c;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 5, 2.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  // Всплывающие награды / эффекты
+  for (const ft of game.floatingTexts) {
+    const a = Math.max(0, Math.min(1, ft.life / ft.maxLife));
+    ctx.save();
+    ctx.globalAlpha = a;
+    ctx.font = '800 15px -apple-system, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = 'rgba(2, 6, 23, 0.75)';
+    ctx.fillText(ft.text, ft.x + 1, ft.y + 1);
+    ctx.fillStyle = ft.color;
+    ctx.fillText(ft.text, ft.x, ft.y);
+    ctx.restore();
+  }
+
+  if (game.state === 'charging') {
+    const pw = 140;
+    const ph = 12;
+    const px = W / 2 - pw / 2;
+    const py = H - 188;
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.82)';
+    ctx.fillRect(px, py, pw, ph);
+    ctx.fillStyle = '#fbbf24';
+    ctx.fillRect(px + 2, py + 2, (pw - 4) * game.chargePower, ph - 4);
+  }
+
+  ctx.restore();
+}

@@ -1,0 +1,392 @@
+import {
+  BAITS,
+  BASE_BAITS,
+  DRAG_LEVELS,
+  NPC_LINES,
+  SEASONS,
+  TACKLES,
+} from '../data/config.js';
+import { SVG_ICONS } from '../data/icons.js';
+
+export function el(id) {
+  return document.getElementById(id);
+}
+
+export function collectUI() {
+  return {
+    canvas: el('game-canvas'),
+    hudCoins: el('hud-coins'),
+    hudRecord: el('hud-record'),
+    hudLevel: el('hud-level'),
+    hudXpText: el('hud-xp-text'),
+    hudXpFill: el('hud-xp-fill'),
+    btnSound: el('btn-sound'),
+    btnSettings: el('btn-settings'),
+    fightHud: el('fight-hud'),
+    fightStatus: el('fight-status'),
+    fightDist: el('fight-dist'),
+    tensionFill: el('tension-fill'),
+    fightSub: el('fight-sub'),
+    zhorPill: el('zhor-pill'),
+    toast: el('toast'),
+    tutorialBanner: el('tutorial-banner'),
+    btnTutorialClose: el('btn-tutorial-close'),
+    leftWrap: el('left-wrap'),
+    rightWrap: el('right-wrap'),
+    btnLeftToggle: el('btn-left-toggle'),
+    btnRightToggle: el('btn-right-toggle'),
+    btnBait: el('btn-bait'),
+    baitBadge: el('bait-badge'),
+    baitIcon: el('bait-icon'),
+    baitLabel: el('bait-label'),
+    btnTackle: el('btn-tackle'),
+    tackleIcon: el('tackle-icon'),
+    tackleLabel: el('tackle-label'),
+    btnDrag: el('btn-drag'),
+    dragLabel: el('drag-label'),
+    dragPct: el('drag-pct'),
+    btnChum: el('btn-chum'),
+    chumIcon: el('chum-icon'),
+    btnBag: el('btn-bag'),
+    bagIcon: el('bag-icon'),
+    btnLoc: el('btn-loc'),
+    btnShop: el('btn-shop'),
+    btnQuests: el('btn-quests'),
+    btnSeason: el('btn-season'),
+    seasonIcon: el('season-icon'),
+    seasonLabel: el('season-label'),
+    btnTempo: el('btn-tempo'),
+    hintPill: el('hint-pill'),
+    btnAction: el('btn-action'),
+    actionIcon: el('action-icon'),
+    actionText: el('action-text'),
+    btnNet: el('btn-net'),
+    catchModal: el('catch-modal'),
+    catchCanvas: el('catch-fish-canvas'),
+    catchHeaderTitle: el('catch-header-title'),
+    catchGearIcon: el('catch-gear-icon'),
+    catchGearText: el('catch-gear-text'),
+    catchPlate: el('catch-plate'),
+    catchCompare: el('catch-compare'),
+    catchMorphBadge: el('catch-morph-badge'),
+    catchPrice: el('catch-price'),
+    catchXp: el('catch-xp'),
+    catchRarity: el('catch-rarity'),
+    catchFod: el('catch-fod'),
+    catchNpcBonus: el('catch-npc-bonus'),
+    catchTrophy: el('catch-trophy'),
+    catchNewRecord: el('catch-new-record'),
+    btnShareCard: el('btn-share-card'),
+    btnCatchSell: el('btn-catch-sell'),
+    btnCatchRelease: el('btn-catch-release'),
+    btnCatchClose: el('btn-catch-close'),
+    locModal: el('loc-modal'),
+    locList: el('loc-list'),
+    shopModal: el('shop-modal'),
+    tabShopBaits: el('tab-shop-baits'),
+    tabShopGear: el('tab-shop-gear'),
+    tabShopRepair: el('tab-shop-repair'),
+    shopBaitsList: el('shop-baits-list'),
+    shopGearList: el('shop-gear-list'),
+    shopRepairList: el('shop-repair-list'),
+    questsModal: el('quests-modal'),
+    questsContent: el('quests-content'),
+    btnOpenAlbumFromQuests: el('btn-open-album-from-quests'),
+    bagModal: el('bag-modal'),
+    bagStats: el('bag-stats'),
+    tabBagList: el('tab-bag-list'),
+    tabBagAlbum: el('tab-bag-album'),
+    bagList: el('bag-list'),
+    bagAlbum: el('bag-album'),
+    settingsModal: el('settings-modal'),
+    btnExportSave: el('btn-export-save'),
+    btnImportSave: el('btn-import-save'),
+    importSaveInput: el('import-save-input'),
+    btnResetSave: el('btn-reset-save'),
+    shareCardCanvas: el('share-card-canvas'),
+  };
+}
+
+export function createGameState(save, ui, sound) {
+  const rainDrops = [];
+  for (let i = 0; i < 65; i++) {
+    rainDrops.push({ x: Math.random(), y: Math.random(), s: 0.6 + Math.random() * 0.7 });
+  }
+
+  const leaves = [];
+  for (let j = 0; j < 20; j++) {
+    leaves.push({
+      x: Math.random(),
+      y: Math.random(),
+      vx: 0.02 + Math.random() * 0.03,
+      vy: 0.03 + Math.random() * 0.04,
+      rot: Math.random() * 6.28,
+      c: j % 2 === 0 ? '#f59e0b' : '#ea580c',
+    });
+  }
+
+  const dragonflies = [];
+  for (let d = 0; d < 3; d++) {
+    dragonflies.push({
+      x: 0.2 + Math.random() * 0.6,
+      y: 0.46 + Math.random() * 0.22,
+      p: Math.random() * 6.28,
+      sp: 0.8 + Math.random() * 0.5,
+    });
+  }
+
+  const lilies = [
+    { x: 0.19, y: 0.47, r: 13, flower: true },
+    { x: 0.24, y: 0.50, r: 10, flower: false },
+    { x: 0.78, y: 0.48, r: 12, flower: true },
+    { x: 0.83, y: 0.51, r: 9, flower: false },
+    { x: 0.14, y: 0.64, r: 11, flower: false },
+    { x: 0.87, y: 0.66, r: 12, flower: true },
+  ];
+
+  if (ui.chumIcon) ui.chumIcon.innerHTML = SVG_ICONS.chum;
+  if (ui.bagIcon) ui.bagIcon.innerHTML = SVG_ICONS.bag;
+
+  return {
+    save,
+    ui,
+    sound,
+    W: 390,
+    H: 720,
+    dpr: 1,
+    state: 'idle',
+    timeCycle: 0.28,
+    elapsed: 0,
+    lastTs: Date.now(),
+    chargePower: 0.5,
+    chargeDir: 1,
+    isReeling: false,
+    isRetrieving: false,
+    castStartX: 0,
+    castStartY: 0,
+    castTargetX: 0,
+    castTargetY: 0,
+    castAnim: 0,
+    bobberX: 0,
+    bobberY: 0,
+    waitTimer: 0,
+    biteTimer: 0,
+    currentFish: null,
+    pendingCatch: null,
+    maxDist: 12,
+    fishDist: 12,
+    tension: 0,
+    rodBend: 0,
+    lastCaughtFish: null,
+    iceHole: null,
+    shakeTime: 0,
+    shakeAmp: 0,
+    floatingTexts: [],
+    weatherState: 'clear',
+    targetRain: 0,
+    rainIntensity: 0,
+    weatherTimer: 25 + Math.random() * 30,
+    windStrength: 0.3,
+    chumSpots: [],
+    chaseSwirl: null,
+    guest: null,
+    nextGuestIn: 35,
+    zhorTimer: 0,
+    nextZhorIn: 75,
+    school: { x: 0.42, y: 0.56, timer: 25 },
+    npcLine: NPC_LINES[0],
+    npcBubbleTimer: 5,
+    toastTimer: 0,
+    particles: [],
+    ripples: [],
+    rainDrops,
+    leaves,
+    dragonflies,
+    lilies,
+  };
+}
+
+export function isWinterSeason(game) {
+  return (SEASONS[game.save.seasonIndex] || SEASONS[1]).id === 'winter';
+}
+
+export function getHorizonY(game) {
+  return game.H * 0.36;
+}
+
+export function getNearWaterY(game) {
+  return game.H * 0.9;
+}
+
+export function getRodBaseAndTip(game) {
+  const tackle = TACKLES[game.save.tackleIndex] || TACKLES[0];
+  const baseX = game.W * 0.08;
+  const baseY = game.H * 0.98;
+  if (isWinterSeason(game)) {
+    const tipX = game.iceHole ? game.iceHole.x * game.W : game.W * 0.46;
+    const tipY = (game.iceHole ? game.iceHole.y * game.H - 42 : game.H * 0.68) + game.rodBend * 22;
+    return { baseX, baseY, tipX, tipY };
+  }
+  const lenMult = tackle.id === 'float' ? 1.0 : (tackle.id === 'spinning' ? 0.84 : 0.92);
+  const tipX = game.W * (0.48 * lenMult + 0.06);
+  const tipY = game.H * (0.61 + (1 - lenMult) * 0.08) + game.rodBend * 28;
+  return { baseX, baseY, tipX, tipY };
+}
+
+export function triggerShake(game, amp = 5, duration = 0.25) {
+  game.shakeAmp = Math.max(game.shakeAmp, amp);
+  game.shakeTime = Math.max(game.shakeTime, duration);
+}
+
+export function addFloatingText(game, text, x, y, color = '#fde68a') {
+  game.floatingTexts.push({
+    text,
+    x,
+    y,
+    vy: -36,
+    life: 1.45,
+    maxLife: 1.45,
+    color,
+  });
+}
+
+export function showToast(game, msg) {
+  game.ui.toast.textContent = msg;
+  game.ui.toast.classList.remove('hidden');
+  game.toastTimer = 2.4;
+}
+
+export function npcSay(game, text, dur = 4.5) {
+  game.npcLine = text;
+  game.npcBubbleTimer = dur;
+}
+
+export function xpNeed(lvl) {
+  return 40 + lvl * 20;
+}
+
+export function addXp(game, amount) {
+  const { save } = game;
+  save.xp += amount;
+  while (save.xp >= xpNeed(save.level)) {
+    save.xp -= xpNeed(save.level);
+    save.level += 1;
+    save.coins += 30;
+    showToast(game, `Уровень ${save.level}! +30 🪙`);
+    addFloatingText(game, `LEVEL ${save.level}!`, game.W * 0.5, game.H * 0.34, '#34d399');
+  }
+}
+
+export function updateHud(game) {
+  const { save, ui } = game;
+  ui.hudCoins.textContent = String(save.coins);
+  ui.hudRecord.textContent = save.record ? `${save.record.weight.toFixed(2)} кг` : '—';
+  ui.hudLevel.textContent = `Lv.${save.level}`;
+  const need = xpNeed(save.level);
+  ui.hudXpText.textContent = `${save.xp}/${need}`;
+  ui.hudXpFill.style.width = `${Math.min(100, (save.xp / need) * 100)}%`;
+  ui.btnSound.textContent = save.soundOn ? '🔊' : '🔇';
+
+  const bait = BAITS[save.selectedBait] || BAITS.worm;
+  ui.baitIcon.innerHTML = bait.icon;
+  ui.baitLabel.textContent = bait.name;
+  if (ui.baitBadge) {
+    ui.baitBadge.textContent = BASE_BAITS.includes(bait.id) ? '∞' : String(Math.max(0, save.baitCounts[bait.id] || 0));
+  }
+
+  const tackle = TACKLES[save.tackleIndex] || TACKLES[0];
+  const isWinter = isWinterSeason(game);
+  ui.tackleIcon.innerHTML = tackle.icon;
+  ui.tackleLabel.textContent = isWinter ? 'Зимняя' : tackle.name;
+  if (ui.btnTempo) {
+    ui.btnTempo.classList.toggle('hidden', isWinter || tackle.id !== 'spinning');
+    ui.btnTempo.textContent = save.spinTempo === 'jerk' ? 'Проводка: Рывки' : 'Проводка: Ровная';
+  }
+
+  const drag = DRAG_LEVELS[save.dragIndex] || DRAG_LEVELS[1];
+  ui.dragLabel.innerHTML = `<span class="drag-dot" style="background:${drag.color};"></span>${drag.name}`;
+  ui.dragPct.textContent = `${drag.pct}%`;
+
+  const season = SEASONS[save.seasonIndex] || SEASONS[1];
+  ui.seasonIcon.textContent = season.icon;
+  ui.seasonLabel.textContent = season.name;
+
+  if (ui.zhorPill) {
+    ui.zhorPill.classList.toggle('hidden', game.zhorTimer <= 0);
+  }
+  if (ui.tutorialBanner) {
+    ui.tutorialBanner.classList.toggle('hidden', !!save.tutorialDone);
+  }
+}
+
+export function setActionUI(game) {
+  const { ui, state, maxDist, fishDist, save } = game;
+  if (!ui.btnAction) return;
+  ui.btnAction.classList.remove('bite', 'reel');
+
+  const isWinter = isWinterSeason(game);
+  const tackle = TACKLES[save.tackleIndex] || TACKLES[0];
+
+  if (state === 'idle') {
+    ui.actionIcon.textContent = isWinter ? '🧊' : '🎣';
+    ui.actionText.textContent = isWinter ? 'ЛУНКА' : 'ЗАБРОС';
+    ui.hintPill.textContent = isWinter
+      ? 'Тапните по льду, чтобы пробурить лунку, или жмите «ЛУНКА»'
+      : 'Тапните по воде или удерживайте «ЗАБРОС» / Пробел';
+    ui.fightHud.classList.add('hidden');
+    ui.btnNet.classList.add('hidden');
+  } else if (state === 'charging') {
+    ui.actionIcon.textContent = '⚡';
+    ui.actionText.textContent = 'БРОСОК';
+    ui.hintPill.textContent = 'Отпустите, чтобы забросить';
+    ui.fightHud.classList.add('hidden');
+    ui.btnNet.classList.add('hidden');
+  } else if (state === 'casting') {
+    ui.actionIcon.textContent = '🌊';
+    ui.actionText.textContent = 'ЛЕТИТ';
+    ui.hintPill.textContent = 'Снасть летит в воду...';
+    ui.fightHud.classList.add('hidden');
+    ui.btnNet.classList.add('hidden');
+  } else if (state === 'waiting') {
+    if (!isWinter && tackle.id === 'spinning') {
+      ui.btnAction.classList.add('reel');
+      ui.actionIcon.textContent = '🌀';
+      ui.actionText.textContent = 'ПРОВОДКА';
+      ui.hintPill.textContent = `Удерживайте «ПРОВОДКА» / Пробел (${fishDist.toFixed(1)} м)`;
+    } else {
+      ui.actionIcon.textContent = '⏳';
+      ui.actionText.textContent = 'ВЫМОТАТЬ';
+      ui.hintPill.textContent = isWinter
+        ? 'Мормышка в лунке — ждите поклёвку...'
+        : `Ждите поклёвку... (${maxDist.toFixed(1)} м)`;
+    }
+    ui.fightHud.classList.add('hidden');
+    ui.btnNet.classList.add('hidden');
+  } else if (state === 'bite') {
+    ui.btnAction.classList.add('bite');
+    ui.actionIcon.textContent = '❗';
+    ui.actionText.textContent = 'ПОДСЕЧЬ!';
+    ui.hintPill.textContent = 'Клюёт! Жмите «ПОДСЕЧЬ!» или Пробел';
+    ui.fightHud.classList.add('hidden');
+    ui.btnNet.classList.add('hidden');
+  } else if (state === 'fighting') {
+    ui.btnAction.classList.add('reel');
+    ui.actionIcon.textContent = '💪';
+    ui.actionText.textContent = 'ТЯНУТЬ';
+    ui.hintPill.textContent = 'Удерживайте «ТЯНУТЬ» или Пробел';
+    ui.fightHud.classList.remove('hidden');
+    ui.btnNet.classList.toggle('hidden', !(maxDist > 0 && fishDist / maxDist <= 0.22));
+  }
+}
+
+export function resetToIdle(game, toastMsg) {
+  game.state = 'idle';
+  game.isReeling = false;
+  game.isRetrieving = false;
+  game.currentFish = null;
+  game.tension = 0;
+  game.rodBend = 0;
+  setActionUI(game);
+  updateHud(game);
+  if (toastMsg) showToast(game, toastMsg);
+}
