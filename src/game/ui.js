@@ -385,7 +385,12 @@ export function createUIController(game, showErrorBanner) {
       cv.style.width = '100%';
       cv.style.height = 'auto';
       cv.style.display = 'block';
-      drawRealisticFish(cv.getContext('2d'), sp.id, 48, 27, 0.72, false, 0, enc ? enc.morph : 'normal', !enc);
+      const redrawCell = () => {
+        const c2 = cv.getContext('2d');
+        c2.clearRect(0, 0, cv.width, cv.height);
+        drawRealisticFish(c2, sp.id, 48, 27, 0.56, false, 0, enc ? enc.morph : 'normal', !enc, redrawCell);
+      };
+      redrawCell();
 
       const lbl = document.createElement('div');
       lbl.style.fontWeight = '700';

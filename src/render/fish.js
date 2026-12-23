@@ -62,8 +62,8 @@ export function drawRealisticFish(c, id, x, y, scale, flip, wobble, morphId, sil
     c.translate(x, y);
     c.scale(flip ? -1 : 1, 1);
     c.rotate((wobble || 0) * 0.06);
-    const maxW = 112 * scale;
-    const maxH = 62 * scale;
+    const maxW = 165 * scale;
+    const maxH = 88 * scale;
     const ratio = Math.min(maxW / photo.naturalWidth, maxH / photo.naturalHeight);
     const dw = photo.naturalWidth * ratio;
     const dh = photo.naturalHeight * ratio;

@@ -1,5 +1,6 @@
 node_modules/
 dist/
+raw_fish/
 .DS_Store
 Thumbs.db
 *.log
