@@ -98,14 +98,26 @@ export function createUIController(game, showErrorBanner) {
       ui.btnCatchClose.textContent = isFromBag ? 'Закрыть' : 'Забрать';
     }
 
+    const matchedLoc = LOCATIONS.find((l) => l.name === entry.locName) || LOCATIONS[game.save.selectedLocation] || LOCATIONS[0];
+    const sp = FISH_SPECIES.find((f) => f.id === entry.id);
+    let fishScale = 1.25;
+    if (sp && typeof entry.weight === 'number') {
+      const span = Math.max(0.1, sp.maxW - sp.minW);
+      const rel = Math.max(0, Math.min(1.25, (entry.weight - sp.minW) / span));
+      const absBonus = Math.max(0, Math.min(0.28, Math.log10(Math.max(0.15, entry.weight) / 0.25) * 0.14));
+      fishScale = 0.96 + rel * 0.34 + absBonus + (entry.isTrophy ? 0.16 : 0);
+      if (entry.isTrophy) fishScale = Math.max(fishScale, 1.52);
+      fishScale = Math.max(0.95, Math.min(1.72, fishScale));
+    }
     drawTrophyStage(
       ui.catchCanvas.getContext('2d'),
       ui.catchCanvas.width,
       ui.catchCanvas.height,
       entry.id,
-      1.48,
+      fishScale,
       entry.morph || 'normal',
-      false
+      false,
+      matchedLoc.bgImage
     );
     openModal(ui.catchModal);
   }
