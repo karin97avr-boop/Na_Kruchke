@@ -8,30 +8,33 @@ export const BAIT_CATEGORIES = [
   { id: 'lures', name: 'Воблеры' },
 ];
 
+const baitImg = (id, alt) =>
+  `<img class="bait-photo" src="./baits/${id}.png" alt="${alt}" loading="lazy" />`;
+
 export const BAITS = {
   // Живые наживки
-  worm: { id: 'worm', cat: 'live', name: 'Червь', icon: SVG_ICONS.worm, cost: 0, pack: 0, desc: 'Универсальная живая наживка' },
-  maggot: { id: 'maggot', cat: 'live', name: 'Опарыш', icon: SVG_ICONS.maggot, cost: 30, pack: 20, desc: 'Быстрый клёв плотвы, карася, хариуса и леща' },
-  bloodworm: { id: 'bloodworm', cat: 'live', name: 'Мотыль', icon: SVG_ICONS.bloodworm, cost: 55, pack: 18, desc: 'Топ для зимней лунки, окуня, плотвы и леща' },
-  nightcrawler: { id: 'nightcrawler', cat: 'live', name: 'Выползок', icon: SVG_ICONS.nightcrawler, cost: 95, pack: 10, desc: 'Буст к сому, угрю и трофеям ночью и в дождь' },
-  livebait: { id: 'livebait', cat: 'live', name: 'Живец', icon: SVG_ICONS.livebait, cost: 135, pack: 6, desc: 'Крупная щука, судак и сом (+25% к весу)' },
+  worm: { id: 'worm', cat: 'live', name: 'Червь', icon: baitImg('worm', 'Червь'), cost: 0, pack: 0, desc: 'Универсальная живая наживка' },
+  maggot: { id: 'maggot', cat: 'live', name: 'Опарыш', icon: baitImg('maggot', 'Опарыш'), cost: 30, pack: 20, desc: 'Быстрый клёв плотвы, карася, хариуса и леща' },
+  bloodworm: { id: 'bloodworm', cat: 'live', name: 'Мотыль', icon: baitImg('bloodworm', 'Мотыль'), cost: 55, pack: 18, desc: 'Топ для зимней лунки, окуня, плотвы и леща' },
+  nightcrawler: { id: 'nightcrawler', cat: 'live', name: 'Выползок', icon: baitImg('nightcrawler', 'Выползок'), cost: 95, pack: 10, desc: 'Буст к сому, угрю и трофеям ночью и в дождь' },
+  livebait: { id: 'livebait', cat: 'live', name: 'Живец', icon: baitImg('livebait', 'Живец'), cost: 135, pack: 6, desc: 'Крупная щука, судак и сом (+25% к весу)' },
 
   // Растительные и бойлы
-  bread: { id: 'bread', cat: 'plant', name: 'Хлеб', icon: SVG_ICONS.bread, cost: 0, pack: 0, desc: 'Базовая насадка для мирной рыбы' },
-  corn: { id: 'corn', cat: 'plant', name: 'Кукуруза', icon: SVG_ICONS.corn, cost: 45, pack: 15, desc: 'Ускоряет клёв карася, плотвы, леща и карпа' },
-  dough: { id: 'dough', cat: 'plant', name: 'Мастырка', icon: SVG_ICONS.dough, cost: 65, pack: 14, desc: 'Крупный лещ, карась и карп на донку' },
-  boilie: { id: 'boilie', cat: 'plant', name: 'Бойл', icon: SVG_ICONS.boilie, cost: 120, pack: 12, desc: 'Трофейный карп и лещ, выше шанс редкого окраса' },
+  bread: { id: 'bread', cat: 'plant', name: 'Хлеб', icon: baitImg('bread', 'Хлеб'), cost: 0, pack: 0, desc: 'Базовая насадка для мирной рыбы' },
+  corn: { id: 'corn', cat: 'plant', name: 'Кукуруза', icon: baitImg('corn', 'Кукуруза'), cost: 45, pack: 15, desc: 'Ускоряет клёв карася, плотвы, леща и карпа' },
+  dough: { id: 'dough', cat: 'plant', name: 'Мастырка', icon: baitImg('dough', 'Мастырка'), cost: 65, pack: 14, desc: 'Крупный лещ, карась и карп на донку' },
+  boilie: { id: 'boilie', cat: 'plant', name: 'Бойл', icon: baitImg('boilie', 'Бойл'), cost: 120, pack: 12, desc: 'Трофейный карп и лещ, выше шанс редкого окраса' },
 
   // Блёсны
-  lure: { id: 'lure', cat: 'spoons', name: 'Колебалка', icon: SVG_ICONS.lure, cost: 0, pack: 0, desc: 'Классическая серебряная блесна на хищника' },
-  spinner: { id: 'spinner', cat: 'spoons', name: 'Вертушка №3', icon: SVG_ICONS.spinner, cost: 70, pack: 4, desc: 'Окунь, форель, хариус и голавль на течении' },
-  mormyshka: { id: 'mormyshka', cat: 'spoons', name: 'Мормышка', icon: SVG_ICONS.mormyshka, cost: 85, pack: 6, desc: 'Вольфрам: лучший выбор для зимней рыбалки' },
+  lure: { id: 'lure', cat: 'spoons', name: 'Колебалка', icon: baitImg('lure', 'Колебалка'), cost: 0, pack: 0, desc: 'Классическая серебряная блесна на хищника' },
+  spinner: { id: 'spinner', cat: 'spoons', name: 'Вертушка №3', icon: baitImg('spinner', 'Вертушка №3'), cost: 70, pack: 4, desc: 'Окунь, форель, хариус и голавль на течении' },
+  mormyshka: { id: 'mormyshka', cat: 'spoons', name: 'Мормышка', icon: baitImg('mormyshka', 'Мормышка'), cost: 85, pack: 6, desc: 'Вольфрам: лучший выбор для зимней рыбалки' },
 
   // Воблеры и силикон
-  wobbler: { id: 'wobbler', cat: 'lures', name: 'Воблер Minnow', icon: SVG_ICONS.wobbler, cost: 80, pack: 3, desc: 'Спиннинг: щука, окунь, судак, форель (+15% вес)' },
-  popper: { id: 'popper', cat: 'lures', name: 'Поппер', icon: SVG_ICONS.popper, cost: 110, pack: 3, desc: 'Поверхностные атаки щуки, окуня и голавля на рывках' },
-  twister: { id: 'twister', cat: 'lures', name: 'Твистер', icon: SVG_ICONS.twister, cost: 150, pack: 5, desc: 'Глубина и течение: судак, щука, сом, форель' },
-  crank: { id: 'crank', cat: 'lures', name: 'Крэнк Лосось', icon: SVG_ICONS.crank, cost: 185, pack: 3, desc: 'Топ на Ладожского лосося, форель и крупного судака' },
+  wobbler: { id: 'wobbler', cat: 'lures', name: 'Воблер Minnow', icon: baitImg('wobbler', 'Воблер Minnow'), cost: 80, pack: 3, desc: 'Спиннинг: щука, окунь, судак, форель (+15% вес)' },
+  popper: { id: 'popper', cat: 'lures', name: 'Поппер', icon: baitImg('popper', 'Поппер'), cost: 110, pack: 3, desc: 'Поверхностные атаки щуки, окуня и голавля на рывках' },
+  twister: { id: 'twister', cat: 'lures', name: 'Твистер', icon: baitImg('twister', 'Твистер'), cost: 150, pack: 5, desc: 'Глубина и течение: судак, щука, сом, форель' },
+  crank: { id: 'crank', cat: 'lures', name: 'Крэнк Лосось', icon: baitImg('crank', 'Крэнк Лосось'), cost: 185, pack: 3, desc: 'Топ на Ладожского лосося, форель и крупного судака' },
 };
 
 export const BASE_BAITS = ['worm', 'bread', 'lure'];
