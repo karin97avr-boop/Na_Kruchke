@@ -548,7 +548,7 @@ export function createUIController(game, showErrorBanner) {
 
       const lbl = document.createElement('div');
       lbl.className = enc ? 'album-lbl caught' : 'album-lbl';
-      lbl.textContent = enc ? sp.name : '???';
+      lbl.textContent = sp.name;
 
       cell.appendChild(cv);
       cell.appendChild(lbl);
