@@ -53,10 +53,77 @@ export function createUIController(game, showErrorBanner) {
   let dropBaitCat = 'all';
   let shopGearCat = 'rods';
 
+  function getSpeciesTip(sp) {
+    if (!sp) return '';
+    if (sp.id === 'catfish' || sp.id === 'eel') {
+      return 'Ночной хищник — лучше всего клюёт ночью и в дождь на донку с выползком или живцом.';
+    }
+    if (sp.id === 'omul') {
+      return 'Любит холодную чистую воду Байкала — отлично идёт на мормышку, мотыля и вертушку.';
+    }
+    if (sp.id === 'taimen' || sp.id === 'arapaima') {
+      return 'Крупный трофейный хищник! Берите прочную снасть, фрикцион «Норм/Слабо» и крэнк или живца.';
+    }
+    if (sp.id === 'trout' || sp.id === 'grayling' || sp.id === 'salmon') {
+      return 'Предпочитает течение и прохладу — эффективны вертушка, воблер и крэнк на спиннинге.';
+    }
+    if (sp.id === 'pike' || sp.id === 'zander' || sp.id === 'piranha' || sp.id === 'perch') {
+      return 'Активный хищник — хорошо реагирует на спиннинг (проводка рывками), поппер, воблер или живца.';
+    }
+    return 'Мирная рыба — забрасывайте прикормку и ловите на поплавок или донку.';
+  }
+
+  function openSpeciesGuide(sp) {
+    const { save } = game;
+    const primaryLoc = LOCATIONS.find((l) => l.id === sp.locs[0]) || LOCATIONS[0];
+    const locChips = sp.locs
+      .map((lid) => {
+        const idx = LOCATIONS.findIndex((l) => l.id === lid);
+        const loc = LOCATIONS[idx];
+        if (!loc) return '';
+        const unlocked = save.unlockedLocations.includes(idx);
+        return `<span class="guide-chip${unlocked ? ' ok' : ''}">${loc.name}${unlocked ? '' : ' 🔒'}</span>`;
+      })
+      .join('');
+
+    const baitChips = sp.baits
+      .map((bid) => {
+        const b = BAITS[bid];
+        if (!b) return '';
+        const has = BASE_BAITS.includes(bid) || (save.baitCounts[bid] || 0) > 0;
+        return `<span class="guide-chip${has ? ' warm' : ''}">${b.name}</span>`;
+      })
+      .join('');
+
+    openTrophyModal(
+      {
+        id: sp.id,
+        name: sp.name,
+        rarity: sp.rarity,
+        morph: 'normal',
+        weight: (sp.minW + sp.maxW) * 0.5,
+        isGuide: true,
+        guideWeightText: `Вес: ${sp.minW} – ${sp.maxW} кг`,
+        guideMetaText: 'Ещё не поймана • Справка из альбома',
+        guideHtml:
+          `<div class="guide-sec"><div class="guide-lbl">Где водится</div><div class="guide-chips">${locChips}</div></div>` +
+          `<div class="guide-sec"><div class="guide-lbl">Любимые приманки</div><div class="guide-chips">${baitChips}</div></div>` +
+          `<div class="guide-tip">${getSpeciesTip(sp)}</div>`,
+        locName: primaryLoc.name,
+        tackleName: '',
+        baitName: '',
+        price: 0,
+        xp: 0,
+      },
+      true
+    );
+  }
+
   function openTrophyModal(entry, isFromBag) {
     game.lastCaughtFish = entry;
     const morph = MORPHS[entry.morph || 'normal'] || MORPHS.normal;
-    const needsChoice = !isFromBag && !entry.isSpecial && !!game.pendingCatch;
+    const isGuide = !!entry.isGuide;
+    const needsChoice = !isFromBag && !isGuide && !entry.isSpecial && !!game.pendingCatch;
 
     const rarityKey = entry.isSpecial ? 'rare' : (entry.rarity || 'common');
     const rarityLabel = entry.isSpecial ? 'Находка' : (RARITY[entry.rarity]?.label || 'Обычная');
@@ -67,7 +134,7 @@ export function createUIController(game, showErrorBanner) {
       else ui.catchRarity.textContent = rarityLabel;
     }
 
-    if (morph.label) {
+    if (morph.label && !isGuide) {
       ui.catchMorphBadge.textContent = morph.label;
       ui.catchMorphBadge.classList.remove('hidden');
     } else {
@@ -76,24 +143,42 @@ export function createUIController(game, showErrorBanner) {
 
     if (ui.catchFishName) ui.catchFishName.textContent = entry.name;
     if (ui.catchFishWeight) {
-      ui.catchFishWeight.textContent = entry.isSpecial ? 'Находка' : `${entry.weight.toFixed(2)} кг`;
+      ui.catchFishWeight.textContent = isGuide
+        ? entry.guideWeightText
+        : (entry.isSpecial ? 'Находка' : `${entry.weight.toFixed(2)} кг`);
     }
     if (ui.catchGearText) {
-      ui.catchGearText.textContent = `${entry.tackleName} • ${entry.baitName} • ${entry.locName}`;
+      ui.catchGearText.textContent = isGuide
+        ? entry.guideMetaText
+        : `${entry.tackleName} • ${entry.baitName} • ${entry.locName}`;
     }
     if (ui.catchCompare) {
-      const cmp = entry.compareText || '';
+      const cmp = isGuide ? '' : (entry.compareText || '');
       ui.catchCompare.textContent = cmp;
       ui.catchCompare.classList.toggle('hidden', !cmp);
     }
 
+    const guideBox = el('catch-guide-box');
+    if (guideBox) {
+      if (isGuide && entry.guideHtml) {
+        guideBox.innerHTML = entry.guideHtml;
+        guideBox.classList.remove('hidden');
+      } else {
+        guideBox.innerHTML = '';
+        guideBox.classList.add('hidden');
+      }
+    }
+
+    const rewardsRow = el('catch-rewards-row');
+    if (rewardsRow) rewardsRow.classList.toggle('hidden', isGuide);
+
     ui.catchPrice.textContent = entry.released ? 'Отпущено' : `+${entry.price} 🪙`;
     ui.catchXp.textContent = `+${entry.xp} XP`;
 
-    ui.catchFod.classList.toggle('hidden', !entry.isFod);
-    ui.catchNpcBonus.classList.toggle('hidden', !entry.isNpcOrder);
-    ui.catchTrophy.classList.toggle('hidden', !entry.isTrophy);
-    ui.catchNewRecord.classList.toggle('hidden', !entry.isNewRecord);
+    ui.catchFod.classList.toggle('hidden', isGuide || !entry.isFod);
+    ui.catchNpcBonus.classList.toggle('hidden', isGuide || !entry.isNpcOrder);
+    ui.catchTrophy.classList.toggle('hidden', isGuide || !entry.isTrophy);
+    ui.catchNewRecord.classList.toggle('hidden', isGuide || !entry.isNewRecord);
 
     if (ui.btnCatchSell && ui.btnCatchRelease) {
       ui.btnCatchSell.classList.toggle('hidden', !needsChoice);
@@ -105,13 +190,13 @@ export function createUIController(game, showErrorBanner) {
     }
     if (ui.btnCatchClose) {
       ui.btnCatchClose.classList.toggle('hidden', needsChoice);
-      ui.btnCatchClose.textContent = isFromBag ? 'Закрыть' : 'Забрать';
+      ui.btnCatchClose.textContent = isGuide ? 'Понятно' : (isFromBag ? 'Закрыть' : 'Забрать');
     }
 
     const matchedLoc = LOCATIONS.find((l) => l.name === entry.locName) || LOCATIONS[game.save.selectedLocation] || LOCATIONS[0];
     const sp = FISH_SPECIES.find((f) => f.id === entry.id);
-    let fishScale = 1.25;
-    if (sp && typeof entry.weight === 'number') {
+    let fishScale = 1.24;
+    if (!isGuide && sp && typeof entry.weight === 'number') {
       const span = Math.max(0.1, sp.maxW - sp.minW);
       const rel = Math.max(0, Math.min(1.25, (entry.weight - sp.minW) / span));
       const absBonus = Math.max(0, Math.min(0.28, Math.log10(Math.max(0.15, entry.weight) / 0.25) * 0.14));
@@ -126,7 +211,7 @@ export function createUIController(game, showErrorBanner) {
       entry.id,
       fishScale,
       entry.morph || 'normal',
-      false,
+      isGuide,
       matchedLoc.bgImage
     );
     openModal(ui.catchModal);
@@ -555,6 +640,7 @@ export function createUIController(game, showErrorBanner) {
 
       if (enc) {
         cell.addEventListener('click', () => {
+          const primaryLoc = LOCATIONS.find((l) => l.id === sp.locs[0]) || LOCATIONS[0];
           openTrophyModal(
             {
               id: sp.id,
@@ -568,7 +654,7 @@ export function createUIController(game, showErrorBanner) {
               tackleName: 'Рекорд вида',
               baitId: 'worm',
               baitName: 'Альбом',
-              locName: 'Все локации',
+              locName: primaryLoc.name,
               seasonName: 'Макс вес',
               compareText: `Поймано всего: ${enc.count} шт.`,
               isTrophy: enc.trophy,
@@ -576,6 +662,9 @@ export function createUIController(game, showErrorBanner) {
             true
           );
         });
+      } else {
+        cell.title = 'Открыть справку о рыбе';
+        cell.addEventListener('click', () => openSpeciesGuide(sp));
       }
 
       ui.bagAlbum.appendChild(cell);
