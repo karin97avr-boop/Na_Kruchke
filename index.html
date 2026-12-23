@@ -157,53 +157,45 @@
       </div>
     </div>
 
-    <!-- МОДАЛКА УЛОВА (ТРОФЕЙНАЯ КАРТОЧКА) -->
+    <!-- МОДАЛКА УЛОВА (БИРКА РЫБОЛОВА) -->
     <div id="catch-modal" class="modal-backdrop hidden">
-      <div class="modal-card glass-panel" style="text-align:center;">
-        <div class="modal-head" style="justify-content:center;position:relative;">
-          <div>
-            <div class="hud-lbl" style="font-size:10px;letter-spacing:0.08em;color:#fbbf24;">Трофей выловлен</div>
-            <h2 id="catch-header-title" class="modal-title" style="font-size:18px;">Вы поймали рыбу!</h2>
-          </div>
-          <button id="btn-catch-top-close" type="button" class="close-x" data-close="catch-modal" style="position:absolute;right:0;top:0;">✕</button>
-        </div>
+      <div class="modal-card catch-tag-card">
+        <span class="catch-tag-grommet" aria-hidden="true"></span>
+        <button id="btn-catch-top-close" type="button" class="catch-tag-close" data-close="catch-modal" aria-label="Закрыть">✕</button>
 
-        <div class="trophy-card">
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-            <div class="trophy-caught-with">
-              <span class="hud-lbl" style="font-size:9px;">Чем поймано:</span>
-              <span id="catch-gear-icon" class="trophy-caught-icon"></span>
-              <span id="catch-gear-text" style="font-size:11px;font-weight:700;color:#e2e8f0;">Поплавок • Червь</span>
-            </div>
-            <span id="catch-rarity" class="badge">Обычная</span>
-          </div>
-
-          <div class="trophy-stage">
-            <canvas id="catch-fish-canvas" width="340" height="190" style="width:100%;max-width:320px;height:auto;display:block;margin:0 auto;border-radius:12px;"></canvas>
+        <div class="catch-photo-wrap">
+          <div id="catch-rarity" class="catch-rarity-stamp rarity-common"><span>Обычная</span></div>
+          <div class="catch-photo-frame">
+            <span class="catch-photo-corner" aria-hidden="true"></span>
+            <canvas id="catch-fish-canvas" width="340" height="205"></canvas>
             <span id="catch-morph-badge" class="trophy-morph-badge hidden">Альбинос</span>
           </div>
-
-          <div id="catch-plate" class="trophy-plate">Карась : 0.00 кг</div>
-          <div id="catch-compare" class="trophy-compare">Локация: Тихий затон • Лето</div>
-
-          <div class="trophy-rewards">
-            <span class="hud-lbl" style="font-size:10px;color:#94a3b8;">Награды:</span>
-            <span id="catch-price" class="text-amber">+0 🪙</span>
-            <span id="catch-xp" class="text-emerald">+0 XP</span>
-          </div>
         </div>
 
-        <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:5px;">
-          <span id="catch-fod" class="badge hidden" style="background:rgba(245,158,11,0.22);color:#fcd34d;border-color:rgba(251,191,36,0.4);">⭐ Рыба дня ×2</span>
-          <span id="catch-npc-bonus" class="badge hidden" style="background:rgba(56,189,248,0.22);color:#7dd3fc;border-color:rgba(56,189,248,0.4);">👴 Заказ ×2</span>
-          <span id="catch-trophy" class="badge hidden" style="background:rgba(16,185,129,0.22);color:#6ee7b7;border-color:rgba(52,211,153,0.4);">Трофей!</span>
-          <span id="catch-new-record" class="badge hidden" style="background:rgba(245,158,11,0.25);color:#fde047;border-color:rgba(251,191,36,0.45);">🏆 Новый рекорд!</span>
+        <div class="catch-tag-title-block">
+          <h2 id="catch-fish-name" class="catch-fish-name">Карась</h2>
+          <div id="catch-fish-weight" class="catch-fish-weight">0.00 кг</div>
         </div>
 
-        <div class="btn-row">
-          <button id="btn-catch-sell" type="button" class="btn btn-amber hidden">💰 Продать</button>
-          <button id="btn-catch-release" type="button" class="btn btn-sky hidden">🌊 Отпустить</button>
-          <button id="btn-catch-close" type="button" class="btn btn-emerald" data-close="catch-modal">Забрать</button>
+        <div id="catch-gear-text" class="catch-meta-strip">Поплавок • Червь • Тихий затон</div>
+        <div id="catch-compare" class="catch-tag-compare"></div>
+
+        <div class="catch-tag-badges">
+          <span id="catch-fod" class="tag-pill tag-pill-gold hidden">⭐ Рыба дня ×2</span>
+          <span id="catch-npc-bonus" class="tag-pill tag-pill-blue hidden">👴 Заказ ×2</span>
+          <span id="catch-trophy" class="tag-pill tag-pill-green hidden">Трофей!</span>
+          <span id="catch-new-record" class="tag-pill tag-pill-gold hidden">🏆 Новый рекорд!</span>
+        </div>
+
+        <div class="catch-tag-rewards">
+          <span id="catch-price" class="catch-tag-coins">+0 🪙</span>
+          <span id="catch-xp" class="catch-tag-xp">+0 XP</span>
+        </div>
+
+        <div class="btn-row catch-tag-actions">
+          <button id="btn-catch-sell" type="button" class="btn catch-btn-sell hidden">Продать</button>
+          <button id="btn-catch-release" type="button" class="btn catch-btn-release hidden">Отпустить</button>
+          <button id="btn-catch-close" type="button" class="btn catch-btn-close" data-close="catch-modal">Забрать</button>
         </div>
       </div>
     </div>

@@ -55,18 +55,17 @@ export function createUIController(game, showErrorBanner) {
 
   function openTrophyModal(entry, isFromBag) {
     game.lastCaughtFish = entry;
-    const tackleObj = getTackleById(entry.tackleId);
     const morph = MORPHS[entry.morph || 'normal'] || MORPHS.normal;
     const needsChoice = !isFromBag && !entry.isSpecial && !!game.pendingCatch;
 
-    ui.catchHeaderTitle.textContent = isFromBag
-      ? 'Карточка из садка'
-      : (entry.isNewRecord ? 'Новый рекорд!' : (entry.isSpecial ? 'Находка на крючке!' : 'Вы поймали рыбу!'));
-
-    const baitObjForIcon = BAITS[entry.baitId] || null;
-    ui.catchGearIcon.innerHTML = baitObjForIcon ? baitObjForIcon.icon : tackleObj.icon;
-    ui.catchGearText.textContent = `${entry.tackleName} • ${entry.baitName}`;
-    ui.catchRarity.textContent = entry.isSpecial ? 'Находка' : (RARITY[entry.rarity]?.label || 'Обычная');
+    const rarityKey = entry.isSpecial ? 'rare' : (entry.rarity || 'common');
+    const rarityLabel = entry.isSpecial ? 'Находка' : (RARITY[entry.rarity]?.label || 'Обычная');
+    if (ui.catchRarity) {
+      ui.catchRarity.className = `catch-rarity-stamp rarity-${rarityKey}`;
+      const span = ui.catchRarity.querySelector('span');
+      if (span) span.textContent = rarityLabel;
+      else ui.catchRarity.textContent = rarityLabel;
+    }
 
     if (morph.label) {
       ui.catchMorphBadge.textContent = morph.label;
@@ -75,9 +74,20 @@ export function createUIController(game, showErrorBanner) {
       ui.catchMorphBadge.classList.add('hidden');
     }
 
-    ui.catchPlate.textContent = `${entry.name} : ${entry.weight.toFixed(2)} кг`;
-    ui.catchCompare.textContent = entry.compareText || `${entry.locName} • ${entry.seasonName}`;
-    ui.catchPrice.textContent = entry.released ? 'Отпущено 🌊' : `+${entry.price} 🪙`;
+    if (ui.catchFishName) ui.catchFishName.textContent = entry.name;
+    if (ui.catchFishWeight) {
+      ui.catchFishWeight.textContent = entry.isSpecial ? 'Находка' : `${entry.weight.toFixed(2)} кг`;
+    }
+    if (ui.catchGearText) {
+      ui.catchGearText.textContent = `${entry.tackleName} • ${entry.baitName} • ${entry.locName}`;
+    }
+    if (ui.catchCompare) {
+      const cmp = entry.compareText || '';
+      ui.catchCompare.textContent = cmp;
+      ui.catchCompare.classList.toggle('hidden', !cmp);
+    }
+
+    ui.catchPrice.textContent = entry.released ? 'Отпущено' : `+${entry.price} 🪙`;
     ui.catchXp.textContent = `+${entry.xp} XP`;
 
     ui.catchFod.classList.toggle('hidden', !entry.isFod);
@@ -89,8 +99,8 @@ export function createUIController(game, showErrorBanner) {
       ui.btnCatchSell.classList.toggle('hidden', !needsChoice);
       ui.btnCatchRelease.classList.toggle('hidden', !needsChoice);
       if (needsChoice) {
-        ui.btnCatchSell.textContent = '💰 Продать';
-        ui.btnCatchRelease.textContent = '🌊 Отпустить';
+        ui.btnCatchSell.textContent = 'Продать';
+        ui.btnCatchRelease.textContent = 'Отпустить';
       }
     }
     if (ui.btnCatchClose) {
