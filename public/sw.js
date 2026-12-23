@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tikhiy-zaton-v7';
+const CACHE_NAME = 'tikhiy-zaton-v8';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

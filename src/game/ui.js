@@ -430,8 +430,77 @@ export function createUIController(game, showErrorBanner) {
     }
   }
 
+  function isBaitDropdownOpen() {
+    return ui.baitDropdown && !ui.baitDropdown.classList.contains('hidden');
+  }
+
+  function closeBaitDropdown() {
+    if (ui.baitDropdown) ui.baitDropdown.classList.add('hidden');
+  }
+
+  function renderBaitDropdown() {
+    if (!ui.baitDropdown) return;
+    const { save } = game;
+    const available = [];
+    const empty = [];
+
+    for (const id of BAIT_ORDER) {
+      const isBase = BASE_BAITS.includes(id);
+      const qty = Math.max(0, save.baitCounts[id] || 0);
+      if (isBase || qty > 0) available.push({ id, isBase, qty });
+      else empty.push({ id, isBase: false, qty: 0 });
+    }
+
+    const ordered = [...available, ...empty];
+    const itemsHtml = ordered
+      .map(({ id, isBase, qty }) => {
+        const b = BAITS[id];
+        const isSelected = save.selectedBait === id;
+        const isEmpty = !isBase && qty <= 0;
+        const rightHtml = isEmpty
+          ? `<span class="bait-option-buy" data-buy-redirect="${id}">Купить</span>`
+          : `<span class="bait-option-qty">${isBase ? '∞' : `${qty} шт.`}</span>`;
+        return `<button type="button" class="bait-option${isSelected ? ' selected' : ''}${isEmpty ? ' empty' : ''}" data-pick-bait="${id}" data-empty="${isEmpty ? '1' : '0'}">` +
+          `<span class="bait-option-icon">${b.icon}</span>` +
+          `<span class="bait-option-info"><div class="bait-option-name">${b.name}</div><div class="bait-option-desc">${b.desc}</div></span>` +
+          `${rightHtml}</button>`;
+      })
+      .join('');
+
+    ui.baitDropdown.innerHTML =
+      `<div class="bait-dropdown-head"><span>Выбор наживки</span><span style="color:#94a3b8;font-weight:700;">${available.length}/${BAIT_ORDER.length}</span></div>` +
+      `<div class="bait-dropdown-list">${itemsHtml}</div>`;
+
+    ui.baitDropdown.querySelectorAll('[data-pick-bait]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const bid = btn.getAttribute('data-pick-bait');
+        const isEmpty = btn.getAttribute('data-empty') === '1';
+        if (isEmpty) {
+          closeBaitDropdown();
+          renderShopBaits();
+          renderShopGearAndRepair();
+          setShopTab('baits');
+          openModal(ui.shopModal);
+          return;
+        }
+        save.selectedBait = bid;
+        persistSave(save);
+        updateHud(game);
+        closeBaitDropdown();
+        const curBait = BAITS[bid];
+        const qtyTxt = BASE_BAITS.includes(bid) ? '∞' : `${save.baitCounts[bid] || 0} шт.`;
+        showToast(game, `Наживка: ${curBait.name} (${qtyTxt})`);
+      });
+    });
+  }
+
   function bindEvents() {
     ui.canvas.addEventListener('pointerdown', (e) => {
+      if (isBaitDropdownOpen()) {
+        closeBaitDropdown();
+        return;
+      }
       if (isAnyModalOpen()) return;
       if (game.state !== 'idle' && game.state !== 'waiting') return;
       const rect = ui.canvas.getBoundingClientRect();
@@ -449,10 +518,11 @@ export function createUIController(game, showErrorBanner) {
 
     document.addEventListener('keydown', (e) => {
       if (e.code === 'Escape') {
+        closeBaitDropdown();
         setTimeout(flushPendingCatchIfClosed, 0);
         return;
       }
-      if (e.code !== 'Space' || isAnyModalOpen()) return;
+      if (e.code !== 'Space' || isAnyModalOpen() || isBaitDropdownOpen()) return;
       e.preventDefault();
       if (e.repeat) return;
       onActionDown();
@@ -464,7 +534,13 @@ export function createUIController(game, showErrorBanner) {
       onActionUp();
     });
 
-    document.addEventListener('click', () => {
+    document.addEventListener('click', (e) => {
+      if (isBaitDropdownOpen()) {
+        const t = e.target;
+        if (!ui.baitDropdown.contains(t) && !ui.btnBait.contains(t)) {
+          closeBaitDropdown();
+        }
+      }
       setTimeout(flushPendingCatchIfClosed, 0);
     });
 
@@ -582,6 +658,7 @@ export function createUIController(game, showErrorBanner) {
     ui.btnLeftToggle.addEventListener('click', () => {
       const collapsed = ui.leftWrap.classList.toggle('collapsed');
       ui.btnLeftToggle.textContent = collapsed ? '›' : '‹';
+      if (collapsed) closeBaitDropdown();
     });
 
     ui.btnRightToggle.addEventListener('click', () => {
@@ -589,17 +666,14 @@ export function createUIController(game, showErrorBanner) {
       ui.btnRightToggle.textContent = collapsed ? '‹' : '›';
     });
 
-    ui.btnBait.addEventListener('click', () => {
-      const { save } = game;
-      let avail = BAIT_ORDER.filter((id) => BASE_BAITS.includes(id) || (save.baitCounts[id] || 0) > 0);
-      if (!avail.length) avail = BASE_BAITS.slice();
-      const curIdx = avail.indexOf(save.selectedBait);
-      save.selectedBait = avail[curIdx >= 0 ? (curIdx + 1) % avail.length : 0];
-      persistSave(save);
-      updateHud(game);
-      const curBait = BAITS[save.selectedBait];
-      const qtyTxt = BASE_BAITS.includes(curBait.id) ? '∞' : `${save.baitCounts[curBait.id] || 0} шт.`;
-      showToast(game, `Наживка: ${curBait.name} (${qtyTxt})`);
+    ui.btnBait.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (isBaitDropdownOpen()) {
+        closeBaitDropdown();
+      } else {
+        renderBaitDropdown();
+        ui.baitDropdown.classList.remove('hidden');
+      }
     });
 
     ui.btnTackle.addEventListener('click', () => {

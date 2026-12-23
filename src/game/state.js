@@ -39,6 +39,7 @@ export function collectUI() {
     btnLeftToggle: el('btn-left-toggle'),
     btnRightToggle: el('btn-right-toggle'),
     btnBait: el('btn-bait'),
+    baitDropdown: el('bait-dropdown'),
     baitBadge: el('bait-badge'),
     baitIcon: el('bait-icon'),
     baitLabel: el('bait-label'),
