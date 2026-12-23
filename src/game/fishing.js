@@ -112,19 +112,20 @@ function rollBiteFish(game) {
     let w = sp.locs.includes(loc.id) ? 3.5 : 0.7;
     if (sp.baits.includes(baitId)) w *= 2.8;
     if (baitId === 'nightcrawler' && (sp.id === 'catfish' || sp.id === 'eel') && (isNight || isRain)) w *= 2.5;
-    if (baitId === 'livebait' && (sp.id === 'pike' || sp.id === 'zander' || sp.id === 'catfish')) w *= 2.6;
-    if (baitId === 'bloodworm' && isWinterSeason(game) && (sp.id === 'perch' || sp.id === 'roach' || sp.id === 'bream')) w *= 2.4;
+    if (baitId === 'livebait' && (sp.id === 'pike' || sp.id === 'zander' || sp.id === 'catfish' || sp.id === 'taimen' || sp.id === 'arapaima' || sp.id === 'piranha')) w *= 2.6;
+    if (baitId === 'bloodworm' && isWinterSeason(game) && (sp.id === 'perch' || sp.id === 'roach' || sp.id === 'bream' || sp.id === 'omul')) w *= 2.4;
     if (baitId === 'mormyshka' && isWinterSeason(game)) w *= 2.2;
     if (baitId === 'dough' && tackle.id === 'feeder' && (sp.id === 'carp' || sp.id === 'bream' || sp.id === 'crucian')) w *= 2.3;
     if (baitId === 'boilie' && (sp.id === 'carp' || sp.id === 'bream')) w *= 2.4;
-    if (baitId === 'spinner' && (sp.id === 'trout' || sp.id === 'grayling' || sp.id === 'perch' || sp.id === 'chub')) w *= 2.3;
+    if (baitId === 'spinner' && (sp.id === 'trout' || sp.id === 'grayling' || sp.id === 'perch' || sp.id === 'chub' || sp.id === 'omul')) w *= 2.3;
     if (baitId === 'wobbler' && PREDATOR_IDS.includes(sp.id)) w *= 2.2;
-    if (baitId === 'popper' && isJerkSpinning && (sp.id === 'pike' || sp.id === 'perch' || sp.id === 'chub')) w *= 2.5;
-    if (baitId === 'twister' && (sp.id === 'zander' || sp.id === 'pike' || sp.id === 'catfish' || sp.id === 'trout' || sp.id === 'salmon')) w *= 2.2;
-    if (baitId === 'crank' && (sp.id === 'salmon' || sp.id === 'trout' || sp.id === 'zander')) w *= 2.7;
+    if (baitId === 'popper' && isJerkSpinning && (sp.id === 'pike' || sp.id === 'perch' || sp.id === 'chub' || sp.id === 'piranha' || sp.id === 'arapaima')) w *= 2.5;
+    if (baitId === 'twister' && (sp.id === 'zander' || sp.id === 'pike' || sp.id === 'catfish' || sp.id === 'trout' || sp.id === 'salmon' || sp.id === 'taimen')) w *= 2.2;
+    if (baitId === 'crank' && (sp.id === 'salmon' || sp.id === 'trout' || sp.id === 'zander' || sp.id === 'taimen' || sp.id === 'arapaima')) w *= 2.7;
     if (isJerkSpinning && PREDATOR_IDS.includes(sp.id)) w *= 1.65;
     if (isNight && (sp.id === 'catfish' || sp.id === 'eel')) w *= 2.0;
     if (inHotspot && sp.rarity !== 'common') w *= 1.8;
+    if (save.hasBoat && sp.rarity !== 'common') w *= 1.25;
     for (let c = 0; c < Math.max(1, Math.round(w)); c++) pool.push(sp);
   }
 
@@ -135,6 +136,7 @@ function rollBiteFish(game) {
       ? 1.05
       : (isJerkSpinning && PREDATOR_IDS.includes(chosen.id) ? 1.15 : 1.35));
   if (inHotspot) sizeExp *= 0.74;
+  if (save.hasBoat) sizeExp *= 0.88;
   const wRatio = Math.pow(Math.random(), sizeExp);
   const weight = Number((chosen.minW + (chosen.maxW - chosen.minW) * wRatio).toFixed(2));
   const isTrophy = weight >= chosen.minW + (chosen.maxW - chosen.minW) * 0.78;
@@ -296,7 +298,8 @@ export function executeCastToPoint(game, tx, ty) {
 
   const depthRatio = Math.max(0, Math.min(1, (nY - cy) / Math.max(1, nY - hY)));
   const rodModel = getRodModel(save.selectedRod);
-  game.maxDist = Number((1.5 + depthRatio * (rodModel.maxDist - 1.5)).toFixed(1));
+  const pierMult = save.hasPier ? 1.15 : 1.0;
+  game.maxDist = Number((1.5 + depthRatio * (rodModel.maxDist * pierMult - 1.5)).toFixed(1));
   game.fishDist = game.maxDist;
 
   const rod = getRodBaseAndTip(game);
@@ -406,6 +409,8 @@ export function onCatchSuccess(game, usedNet, openTrophyModal) {
     }
     save.encyclopedia[fish.id] = enc;
     save.caughtCount += 1;
+    save.totalWeight = Number(((save.totalWeight || 0) + fish.weight).toFixed(2));
+    save.baitUsage[baitObj.id] = (save.baitUsage[baitObj.id] || 0) + 1;
 
     // Учёт улова в активном турнире
     if (game.tournament) {

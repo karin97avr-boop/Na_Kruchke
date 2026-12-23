@@ -117,6 +117,8 @@ export const LOCATIONS = [
   { id: 'mountain', name: 'Горная река', cost: 680, bonus: 'Форель, Хариус, Голавль', mult: 1.85, bgImage: './locations/mountain.jpg' },
   { id: 'nightpond', name: 'Ночной пруд', cost: 950, bonus: 'Угорь, Сом, Карп', mult: 2.1, bgImage: './locations/nightpond.jpg' },
   { id: 'karelia', name: 'Карелия (Ладога)', cost: 1200, bonus: 'Лосось, Форель, Щука', mult: 2.35, bgImage: './locations/karelia.jpg' },
+  { id: 'baikal', name: 'Озеро Байкал', cost: 1600, bonus: 'Байкальский омуль, Сибирский таймень, Хариус', mult: 2.7, bgImage: './locations/baikal.jpg' },
+  { id: 'amazon', name: 'Река Амазонка', cost: 2200, bonus: 'Арапайма, Пиранья, Сом', mult: 3.1, bgImage: './locations/amazon.jpg' },
 ];
 
 export const RARITY = {
@@ -132,7 +134,7 @@ export const MORPHS = {
   scar: { id: 'scar', label: 'Шрам', mult: 1.45 },
 };
 
-export const PREDATOR_IDS = ['pike', 'zander', 'perch', 'trout', 'grayling', 'salmon'];
+export const PREDATOR_IDS = ['pike', 'zander', 'perch', 'trout', 'grayling', 'salmon', 'taimen', 'piranha', 'arapaima'];
 
 export const FISH_SPECIES = [
   { id: 'crucian', name: 'Карась', rarity: 'common', minW: 0.25, maxW: 1.6, basePrice: 18, baits: ['worm', 'bread', 'corn', 'maggot', 'dough'], locs: ['bay', 'lake', 'nightpond'], body: '#d4a359', belly: '#f6e7c1', fin: '#a16207', str: 0.7 },
@@ -145,9 +147,13 @@ export const FISH_SPECIES = [
   { id: 'carp', name: 'Карп', rarity: 'epic', minW: 1.5, maxW: 9.8, basePrice: 68, baits: ['bread', 'worm', 'corn', 'boilie', 'dough'], locs: ['bay', 'lake', 'nightpond'], body: '#b45309', belly: '#fde68a', fin: '#d97706', str: 1.38 },
   { id: 'catfish', name: 'Сом', rarity: 'epic', minW: 2.2, maxW: 14.5, basePrice: 88, baits: ['worm', 'bread', 'lure', 'nightcrawler', 'twister', 'livebait'], locs: ['river', 'lake', 'nightpond'], body: '#334155', belly: '#94a3b8', fin: '#1e293b', str: 1.55 },
   { id: 'trout', name: 'Форель', rarity: 'rare', minW: 0.6, maxW: 4.2, basePrice: 66, baits: ['lure', 'wobbler', 'twister', 'worm', 'spinner', 'crank'], locs: ['mountain', 'karelia'], body: '#0f766e', belly: '#fbcfe8', fin: '#f43f5e', str: 1.25 },
-  { id: 'grayling', name: 'Хариус', rarity: 'rare', minW: 0.4, maxW: 2.4, basePrice: 60, baits: ['lure', 'wobbler', 'worm', 'maggot', 'spinner'], locs: ['mountain'], body: '#6366f1', belly: '#e0e7ff', fin: '#a855f7', str: 1.05 },
+  { id: 'grayling', name: 'Хариус', rarity: 'rare', minW: 0.4, maxW: 2.4, basePrice: 60, baits: ['lure', 'wobbler', 'worm', 'maggot', 'spinner'], locs: ['mountain', 'baikal'], body: '#6366f1', belly: '#e0e7ff', fin: '#a855f7', str: 1.05 },
   { id: 'eel', name: 'Угорь', rarity: 'epic', minW: 0.7, maxW: 4.8, basePrice: 96, baits: ['nightcrawler', 'worm', 'twister', 'livebait'], locs: ['nightpond', 'lake'], body: '#1e293b', belly: '#94a3b8', fin: '#475569', str: 1.42 },
   { id: 'salmon', name: 'Ладожский лосось', rarity: 'epic', minW: 1.8, maxW: 11.5, basePrice: 112, baits: ['lure', 'wobbler', 'twister', 'crank', 'spinner'], locs: ['karelia'], body: '#3b82f6', belly: '#f1f5f9', fin: '#e11d48', str: 1.5 },
+  { id: 'omul', name: 'Байкальский омуль', rarity: 'rare', minW: 0.45, maxW: 2.8, basePrice: 88, baits: ['mormyshka', 'spinner', 'bloodworm', 'maggot', 'lure'], locs: ['baikal'], body: '#64748b', belly: '#f8fafc', fin: '#38bdf8', str: 1.1 },
+  { id: 'taimen', name: 'Сибирский таймень', rarity: 'epic', minW: 3.5, maxW: 24.0, basePrice: 165, baits: ['crank', 'wobbler', 'livebait', 'twister', 'lure'], locs: ['baikal'], body: '#475569', belly: '#e2e8f0', fin: '#dc2626', str: 1.72 },
+  { id: 'piranha', name: 'Пиранья', rarity: 'rare', minW: 0.5, maxW: 3.2, basePrice: 98, baits: ['livebait', 'nightcrawler', 'worm', 'popper', 'spinner'], locs: ['amazon'], body: '#475569', belly: '#ef4444', fin: '#b91c1c', str: 1.38 },
+  { id: 'arapaima', name: 'Арапайма', rarity: 'epic', minW: 8.0, maxW: 45.0, basePrice: 240, baits: ['livebait', 'crank', 'popper', 'twister'], locs: ['amazon'], body: '#166534', belly: '#f97316', fin: '#dc2626', str: 1.92 },
 ];
 
 export const QUEST_POOL = [
@@ -169,9 +175,9 @@ export const ACHIEVEMENTS = [
   { id: 'giant_8kg', title: 'Речной гигант', desc: 'Поймать рыбу весом от 8 кг', reward: 180, target: 8, getVal: (s) => Number((s.record?.weight || 0).toFixed(1)) },
   { id: 'morphs_3', title: 'Редкий окрас', desc: 'Поймать 3 рыбы с редким окрасом', reward: 160, target: 3, getVal: (s) => s.morphCount || 0 },
   { id: 'release_5', title: 'Поймал — отпусти', desc: 'Отпустить на волю 5 рыб', reward: 120, target: 5, getVal: (s) => s.releasedCount || 0 },
-  { id: 'all_locs', title: 'Путешественник', desc: 'Открыть все 6 водоёмов', reward: 250, target: 6, getVal: (s) => (s.unlockedLocations || []).length },
+  { id: 'all_locs', title: 'Путешественник', desc: 'Открыть все 8 водоёмов', reward: 320, target: 8, getVal: (s) => (s.unlockedLocations || []).length },
   { id: 'tourney_win', title: 'Чемпион затона', desc: 'Выиграть 1 турнир', reward: 200, target: 1, getVal: (s) => s.tournamentsWon || 0 },
-  { id: 'collector_8', title: 'Ихтиолог', desc: 'Открыть 8 видов в альбоме', reward: 220, target: 8, getVal: (s) => Object.keys(s.encyclopedia || {}).length },
+  { id: 'collector_8', title: 'Ихтиолог', desc: 'Открыть 10 видов в альбоме', reward: 260, target: 10, getVal: (s) => Object.keys(s.encyclopedia || {}).length },
 ];
 
 export const TOURNAMENT_MODES = [

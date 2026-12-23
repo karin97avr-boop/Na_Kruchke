@@ -187,8 +187,8 @@ export function drawRealisticFish(c, id, x, y, scale, flip, wobble, morphId, sil
     return;
   }
 
-  const isTorpedo = id === 'pike' || id === 'zander' || id === 'trout' || id === 'salmon' || id === 'catfish';
-  const isDeep = id === 'bream' || id === 'crucian' || id === 'carp';
+  const isTorpedo = id === 'pike' || id === 'zander' || id === 'trout' || id === 'salmon' || id === 'catfish' || id === 'taimen' || id === 'arapaima';
+  const isDeep = id === 'bream' || id === 'crucian' || id === 'carp' || id === 'piranha';
   const L = isTorpedo ? 52 : 44; // half-length
   const H = isTorpedo ? 13.5 : (isDeep ? 20.5 : 16.5); // half-height
 

@@ -9,9 +9,11 @@ export function createDefaultSave() {
     level: 1,
     caughtCount: 0,
     releasedCount: 0,
+    totalWeight: 0,
     trophyCount: 0,
     morphCount: 0,
     tournamentsWon: 0,
+    baitUsage: {},
     record: null,
     locRecords: {},
     selectedBait: 'worm',
@@ -49,6 +51,8 @@ export function createDefaultSave() {
     lastDailyDate: '',
     dailyStreak: 0,
     soundOn: true,
+    sfxVolume: 0.85,
+    ambientVolume: 0.75,
     tutorialDone: false,
   };
 }
@@ -100,6 +104,10 @@ export function normalizeSave(rawObj) {
   if (!save.ownedReels.includes(save.selectedReel)) save.selectedReel = save.ownedReels[0];
   if (!save.ownedLines.includes(save.selectedLine)) save.selectedLine = save.ownedLines[0];
   if (!Array.isArray(save.claimedAchievements)) save.claimedAchievements = [];
+  if (!save.baitUsage || typeof save.baitUsage !== 'object') save.baitUsage = {};
+  if (typeof save.totalWeight !== 'number') save.totalWeight = 0;
+  if (typeof save.sfxVolume !== 'number') save.sfxVolume = 0.85;
+  if (typeof save.ambientVolume !== 'number') save.ambientVolume = 0.75;
   if (save.caughtCount > 0) save.tutorialDone = true;
 
   ensureNpcOrder(save);

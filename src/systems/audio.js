@@ -1,4 +1,5 @@
-export function createSoundSystem(isSoundOn) {
+export function createSoundSystem(isSoundOn, getVolumes) {
+  const vols = () => (getVolumes ? getVolumes() : { sfx: 0.85, ambient: 0.75 });
   return {
     ctx: null,
     lastDragAt: 0,
@@ -37,7 +38,8 @@ export function createSoundSystem(isSoundOn) {
 
     updateRain(intensity) {
       try {
-        if (!isSoundOn() || intensity <= 0.04) {
+        const amb = vols().ambient;
+        if (!isSoundOn() || intensity <= 0.04 || amb <= 0.01) {
           if (this.rainGain && this.ctx) {
             this.rainGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.25);
           }
@@ -67,7 +69,7 @@ export function createSoundSystem(isSoundOn) {
           this.rainGain.connect(c.destination);
           noise.start();
         }
-        this.rainGain.gain.setTargetAtTime(Math.min(0.06, intensity * 0.055), c.currentTime, 0.35);
+        this.rainGain.gain.setTargetAtTime(Math.min(0.07, intensity * 0.06 * vols().ambient), c.currentTime, 0.35);
       } catch {
         // Ignore audio errors
       }
@@ -101,13 +103,14 @@ export function createSoundSystem(isSoundOn) {
           this.waterGain.connect(this.ctx.destination);
           src.start();
         }
-        const waterTarget = isWinter ? 0 : 0.018;
+        const amb = vols().ambient;
+        const waterTarget = isWinter || amb <= 0.01 ? 0 : 0.022 * amb;
         this.waterGain.gain.setTargetAtTime(waterTarget, this.ctx.currentTime, 0.5);
 
         // Occasional birds (day, dry, non-winter) or crickets (night, dry, non-winter)
         this.ambientTimer -= dt;
         if (this.ambientTimer <= 0) {
-          if (rainIntensity < 0.25 && !isWinter) {
+          if (rainIntensity < 0.25 && !isWinter && amb > 0.05) {
             if (isNight) {
               this.playCricket();
               this.ambientTimer = 2.6 + Math.random() * 3.8;
@@ -137,8 +140,9 @@ export function createSoundSystem(isSoundOn) {
           const t0 = now + i * 0.11;
           o.frequency.setValueAtTime(base, t0);
           o.frequency.exponentialRampToValueAtTime(base * 1.28, t0 + 0.06);
+          const amb = vols().ambient;
           g.gain.setValueAtTime(0.001, t0);
-          g.gain.linearRampToValueAtTime(0.015, t0 + 0.02);
+          g.gain.linearRampToValueAtTime(0.018 * amb, t0 + 0.02);
           g.gain.exponentialRampToValueAtTime(0.0008, t0 + 0.09);
           o.connect(g);
           g.connect(c.destination);
@@ -161,8 +165,9 @@ export function createSoundSystem(isSoundOn) {
           o.type = 'triangle';
           const t0 = now + i * 0.07;
           o.frequency.setValueAtTime(4200 + Math.random() * 200, t0);
+          const amb = vols().ambient;
           g.gain.setValueAtTime(0.001, t0);
-          g.gain.linearRampToValueAtTime(0.01, t0 + 0.015);
+          g.gain.linearRampToValueAtTime(0.012 * amb, t0 + 0.015);
           g.gain.exponentialRampToValueAtTime(0.0005, t0 + 0.055);
           o.connect(g);
           g.connect(c.destination);
@@ -175,6 +180,8 @@ export function createSoundSystem(isSoundOn) {
     },
 
     beep(freq, dur, type = 'sine', vol = 0.08) {
+      const sfx = vols().sfx;
+      if (sfx <= 0.01) return;
       const c = this.ensure();
       if (!c) return;
       try {
@@ -182,7 +189,7 @@ export function createSoundSystem(isSoundOn) {
         const g = c.createGain();
         o.type = type;
         o.frequency.setValueAtTime(freq, c.currentTime);
-        g.gain.setValueAtTime(vol, c.currentTime);
+        g.gain.setValueAtTime(Math.max(0.001, (vol || 0.08) * sfx), c.currentTime);
         g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + dur);
         o.connect(g);
         g.connect(c.destination);

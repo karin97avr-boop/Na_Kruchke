@@ -424,8 +424,8 @@ export function createUIController(game, showErrorBanner) {
 
     ui.shopRepairList.innerHTML =
       `<div class="list-item"><div><div style="font-weight:800;">Ремонт снасти (${save.durability}%)</div><div style="font-size:11px;color:#94a3b8;">Восстановить прочность до 100%</div></div><button type="button" id="buy-repair" class="btn btn-emerald">${repairCost} 🪙</button></div>` +
-      `<div class="list-item"><div><div style="font-weight:800;">Деревянные мостки</div><div style="font-size:11px;color:#94a3b8;">Уютный настил у берега</div></div>${save.hasPier ? '<span class="badge">Куплено</span>' : '<button type="button" id="buy-pier" class="btn btn-amber">120 🪙</button>'}</div>` +
-      `<div class="list-item"><div><div style="font-weight:800;">Рыбацкая лодка</div><div style="font-size:11px;color:#94a3b8;">Визуальный апгрейд на воде</div></div>${save.hasBoat ? '<span class="badge">Куплено</span>' : '<button type="button" id="buy-boat" class="btn btn-amber">260 🪙</button>'}</div>`;
+      `<div class="list-item"><div><div style="font-weight:800;">Деревянные мостки</div><div style="font-size:11px;color:#94a3b8;">Бонус: +15% к максимальной дальности заброса</div></div>${save.hasPier ? '<span class="badge" style="color:#6ee7b7;">Куплено</span>' : '<button type="button" id="buy-pier" class="btn btn-amber">120 🪙</button>'}</div>` +
+      `<div class="list-item"><div><div style="font-weight:800;">Рыбацкая лодка</div><div style="font-size:11px;color:#94a3b8;">Глубокие ямы: +25% к редкой рыбе и крупнее трофеи</div></div>${save.hasBoat ? '<span class="badge" style="color:#6ee7b7;">Куплено</span>' : '<button type="button" id="buy-boat" class="btn btn-amber">260 🪙</button>'}</div>`;
 
     el('buy-repair').addEventListener('click', () => {
       if (save.durability >= 100) { showToast(game, 'Снасть в идеале'); return; }
@@ -550,6 +550,35 @@ export function createUIController(game, showErrorBanner) {
       }
 
       ui.bagAlbum.appendChild(cell);
+    }
+
+    if (ui.bagProfileStats) {
+      let favBaitName = '—';
+      let favCount = 0;
+      for (const [bid, cnt] of Object.entries(save.baitUsage || {})) {
+        if (cnt > favCount && BAITS[bid]) {
+          favCount = cnt;
+          favBaitName = `${BAITS[bid].name} (${cnt})`;
+        }
+      }
+      const totalKg = Number(save.totalWeight || 0).toFixed(1);
+      const locRows = LOCATIONS.map((l) => {
+        const rec = save.locRecords[l.id];
+        return `<div style="display:flex;justify-content:space-between;font-size:11px;padding:3px 0;border-bottom:1px solid rgba(148,163,184,0.12);"><span>${l.name}</span><span style="color:${rec ? '#34d399' : '#64748b'};font-weight:700;">${rec ? `${rec.toFixed(2)} кг` : '—'}</span></div>`;
+      }).join('');
+
+      ui.bagProfileStats.innerHTML =
+        `<div class="list-item" style="flex-direction:column;align-items:stretch;gap:5px;">` +
+        `<div style="font-weight:800;color:#fbbf24;font-size:12px;">Сводка рыболова</div>` +
+        `<div style="display:flex;justify-content:space-between;font-size:11px;"><span style="color:#94a3b8;">Общий выловленный вес</span><strong>${totalKg} кг</strong></div>` +
+        `<div style="display:flex;justify-content:space-between;font-size:11px;"><span style="color:#94a3b8;">Поймано / Отпущено</span><strong>${save.caughtCount} / ${save.releasedCount || 0}</strong></div>` +
+        `<div style="display:flex;justify-content:space-between;font-size:11px;"><span style="color:#94a3b8;">Любимая наживка</span><strong style="color:#fde68a;">${favBaitName}</strong></div>` +
+        `<div style="display:flex;justify-content:space-between;font-size:11px;"><span style="color:#94a3b8;">Побед в турнирах</span><strong style="color:#38bdf8;">${save.tournamentsWon || 0}</strong></div>` +
+        `<div style="display:flex;justify-content:space-between;font-size:11px;"><span style="color:#94a3b8;">Активные бонусы</span><strong style="color:#34d399;">${[save.hasPier ? 'Мостки +15%' : '', save.hasBoat ? 'Лодка (ямы)' : '', save.hasSonar ? 'Эхолот' : ''].filter(Boolean).join(', ') || 'Нет'}</strong></div>` +
+        `</div>` +
+        `<div class="list-item" style="flex-direction:column;align-items:stretch;gap:3px;">` +
+        `<div style="font-weight:800;color:#7dd3fc;font-size:12px;margin-bottom:2px;">Доска почёта (рекорды водоёмов)</div>` +
+        `${locRows}</div>`;
     }
   }
 
@@ -778,7 +807,32 @@ export function createUIController(game, showErrorBanner) {
       ui.btnSettings.addEventListener('click', () => {
         resetConfirmArmed = false;
         if (ui.btnResetSave) ui.btnResetSave.textContent = 'Сбросить';
+        const sfxPct = Math.round((game.save.sfxVolume ?? 0.85) * 100);
+        const ambPct = Math.round((game.save.ambientVolume ?? 0.75) * 100);
+        if (ui.volSfx) ui.volSfx.value = String(sfxPct);
+        if (ui.volSfxVal) ui.volSfxVal.textContent = `${sfxPct}%`;
+        if (ui.volAmbient) ui.volAmbient.value = String(ambPct);
+        if (ui.volAmbientVal) ui.volAmbientVal.textContent = `${ambPct}%`;
         openModal(ui.settingsModal);
+      });
+    }
+
+    if (ui.volSfx) {
+      ui.volSfx.addEventListener('input', () => {
+        const v = Number(ui.volSfx.value);
+        game.save.sfxVolume = v / 100;
+        if (ui.volSfxVal) ui.volSfxVal.textContent = `${v}%`;
+        persistSave(game.save);
+      });
+    }
+
+    if (ui.volAmbient) {
+      ui.volAmbient.addEventListener('input', () => {
+        const v = Number(ui.volAmbient.value);
+        game.save.ambientVolume = v / 100;
+        if (ui.volAmbientVal) ui.volAmbientVal.textContent = `${v}%`;
+        if (v === 0) game.sound.stopAllAmbient();
+        persistSave(game.save);
       });
     }
 
@@ -1047,32 +1101,29 @@ export function createUIController(game, showErrorBanner) {
       openModal(ui.questsModal);
     });
 
+    function setBagTab(tab) {
+      ui.tabBagList.classList.toggle('active', tab === 'list');
+      ui.tabBagAlbum.classList.toggle('active', tab === 'album');
+      if (ui.tabBagStats) ui.tabBagStats.classList.toggle('active', tab === 'stats');
+      ui.bagList.classList.toggle('hidden', tab !== 'list');
+      ui.bagAlbum.classList.toggle('hidden', tab !== 'album');
+      if (ui.bagProfileStats) ui.bagProfileStats.classList.toggle('hidden', tab !== 'stats');
+    }
+
     ui.btnOpenAlbumFromQuests.addEventListener('click', () => {
       closeModal(ui.questsModal);
       renderBagModal();
-      ui.tabBagAlbum.classList.add('active');
-      ui.tabBagList.classList.remove('active');
-      ui.bagAlbum.classList.remove('hidden');
-      ui.bagList.classList.add('hidden');
+      setBagTab('album');
       openModal(ui.bagModal);
     });
 
-    ui.tabBagList.addEventListener('click', () => {
-      ui.tabBagList.classList.add('active');
-      ui.tabBagAlbum.classList.remove('active');
-      ui.bagList.classList.remove('hidden');
-      ui.bagAlbum.classList.add('hidden');
-    });
-
-    ui.tabBagAlbum.addEventListener('click', () => {
-      ui.tabBagAlbum.classList.add('active');
-      ui.tabBagList.classList.remove('active');
-      ui.bagAlbum.classList.remove('hidden');
-      ui.bagList.classList.add('hidden');
-    });
+    ui.tabBagList.addEventListener('click', () => setBagTab('list'));
+    ui.tabBagAlbum.addEventListener('click', () => setBagTab('album'));
+    if (ui.tabBagStats) ui.tabBagStats.addEventListener('click', () => setBagTab('stats'));
 
     ui.btnBag.addEventListener('click', () => {
       renderBagModal();
+      setBagTab('list');
       openModal(ui.bagModal);
     });
 

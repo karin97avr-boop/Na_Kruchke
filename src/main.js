@@ -31,7 +31,10 @@ window.onerror = (message, _source, lineno) => {
 function init() {
   const save = loadSave();
   const ui = collectUI();
-  const sound = createSoundSystem(() => save.soundOn);
+  const sound = createSoundSystem(
+    () => save.soundOn,
+    () => ({ sfx: save.sfxVolume ?? 0.85, ambient: save.ambientVolume ?? 0.75 })
+  );
   const game = createGameState(save, ui, sound);
   const ctx = ui.canvas.getContext('2d');
 

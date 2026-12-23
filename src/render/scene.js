@@ -161,6 +161,47 @@ function drawLocationBackdrop(ctx, game, locId, season, hY, isNight) {
     return;
   }
 
+  if (locId === 'baikal') {
+    // Скалистые берега Байкала (шаман-скала + снежные хребты)
+    ctx.fillStyle = isNight ? '#0f172a' : '#334155';
+    ctx.beginPath();
+    ctx.moveTo(0, hY + 2);
+    ctx.lineTo(W * 0.16, hY - 62);
+    ctx.lineTo(W * 0.34, hY - 26);
+    ctx.lineTo(W * 0.62, hY - 76);
+    ctx.lineTo(W * 0.86, hY - 34);
+    ctx.lineTo(W, hY - 48);
+    ctx.lineTo(W, hY + 2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = isNight ? 'rgba(203,213,225,0.35)' : 'rgba(240,249,255,0.88)';
+    ctx.beginPath();
+    ctx.moveTo(W * 0.62, hY - 76);
+    ctx.lineTo(W * 0.54, hY - 48);
+    ctx.lineTo(W * 0.63, hY - 52);
+    ctx.lineTo(W * 0.71, hY - 46);
+    ctx.closePath();
+    ctx.fill();
+    return;
+  }
+
+  if (locId === 'amazon') {
+    // Густые тропические джунгли Амазонки
+    ctx.fillStyle = isNight ? '#052e16' : '#14532d';
+    for (let tx = -12; tx < W + 40; tx += 34) {
+      ctx.beginPath();
+      ctx.arc(tx, hY - 14, 28 + (tx % 14), 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = isNight ? '#064e3b' : '#16a34a';
+    for (let tx2 = 8; tx2 < W + 30; tx2 += 42) {
+      ctx.beginPath();
+      ctx.arc(tx2, hY - 22, 20 + (tx2 % 12), 0, Math.PI * 2);
+      ctx.fill();
+    }
+    return;
+  }
+
   if (locId === 'lake') {
     ctx.fillStyle = isNight ? '#0f172a' : (season.id === 'winter' ? '#64748b' : '#334155');
     ctx.beginPath();
@@ -830,6 +871,12 @@ export function renderFrame(ctx, game) {
       } else if (loc.id === 'mountain') {
         water.addColorStop(0, '#0284c7');
         water.addColorStop(1, '#0c4a6e');
+      } else if (loc.id === 'baikal') {
+        water.addColorStop(0, '#0369a1');
+        water.addColorStop(1, '#082f49');
+      } else if (loc.id === 'amazon') {
+        water.addColorStop(0, '#115e59');
+        water.addColorStop(1, '#1c1917');
       } else if (loc.id === 'lake') {
         water.addColorStop(0, '#1e3a8a');
         water.addColorStop(1, '#091128');
