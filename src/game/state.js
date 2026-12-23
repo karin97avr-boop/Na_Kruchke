@@ -45,8 +45,8 @@ export function collectUI() {
     tackleIcon: el('tackle-icon'),
     tackleLabel: el('tackle-label'),
     btnDrag: el('btn-drag'),
+    dragIcon: el('drag-icon'),
     dragLabel: el('drag-label'),
-    dragPct: el('drag-pct'),
     btnChum: el('btn-chum'),
     chumIcon: el('chum-icon'),
     btnBag: el('btn-bag'),
@@ -317,8 +317,10 @@ export function updateHud(game) {
   }
 
   const drag = DRAG_LEVELS[save.dragIndex] || DRAG_LEVELS[1];
-  ui.dragLabel.innerHTML = `<span class="drag-dot" style="background:${drag.color};"></span>${drag.name}`;
-  ui.dragPct.textContent = `${drag.pct}%`;
+  const dragSvg = save.dragIndex === 0 ? SVG_ICONS.dragLow : (save.dragIndex === 2 ? SVG_ICONS.dragHigh : SVG_ICONS.dragMid);
+  if (ui.dragIcon) ui.dragIcon.innerHTML = dragSvg;
+  ui.dragLabel.textContent = `${drag.name} ${drag.pct}%`;
+  ui.dragLabel.style.color = drag.color;
 
   const season = SEASONS[save.seasonIndex] || SEASONS[1];
   ui.seasonIcon.innerHTML = SVG_ICONS[season.id] || SVG_ICONS.summer;
