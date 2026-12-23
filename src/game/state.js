@@ -16,7 +16,9 @@ export function collectUI() {
   return {
     canvas: el('game-canvas'),
     hudCoins: el('hud-coins'),
+    hudCoinIcon: el('hud-coin-icon'),
     hudRecord: el('hud-record'),
+    hudTrophyIcon: el('hud-trophy-icon'),
     hudLevel: el('hud-level'),
     hudXpText: el('hud-xp-text'),
     hudXpFill: el('hud-xp-fill'),
@@ -50,8 +52,11 @@ export function collectUI() {
     btnBag: el('btn-bag'),
     bagIcon: el('bag-icon'),
     btnLoc: el('btn-loc'),
+    locIcon: el('loc-icon'),
     btnShop: el('btn-shop'),
+    shopIcon: el('shop-icon'),
     btnQuests: el('btn-quests'),
+    questsIcon: el('quests-icon'),
     btnSeason: el('btn-season'),
     seasonIcon: el('season-icon'),
     seasonLabel: el('season-label'),
@@ -61,6 +66,7 @@ export function collectUI() {
     actionIcon: el('action-icon'),
     actionText: el('action-text'),
     btnNet: el('btn-net'),
+    netIcon: el('net-icon'),
     catchModal: el('catch-modal'),
     catchCanvas: el('catch-fish-canvas'),
     catchHeaderTitle: el('catch-header-title'),
@@ -146,6 +152,13 @@ export function createGameState(save, ui, sound) {
 
   if (ui.chumIcon) ui.chumIcon.innerHTML = SVG_ICONS.chum;
   if (ui.bagIcon) ui.bagIcon.innerHTML = SVG_ICONS.bag;
+  if (ui.hudCoinIcon) ui.hudCoinIcon.innerHTML = SVG_ICONS.coin;
+  if (ui.hudTrophyIcon) ui.hudTrophyIcon.innerHTML = SVG_ICONS.trophy;
+  if (ui.btnSettings) ui.btnSettings.innerHTML = SVG_ICONS.settings;
+  if (ui.locIcon) ui.locIcon.innerHTML = SVG_ICONS.map;
+  if (ui.shopIcon) ui.shopIcon.innerHTML = SVG_ICONS.shop;
+  if (ui.questsIcon) ui.questsIcon.innerHTML = SVG_ICONS.quests;
+  if (ui.netIcon) ui.netIcon.innerHTML = SVG_ICONS.actNet;
 
   return {
     save,
@@ -190,7 +203,7 @@ export function createGameState(save, ui, sound) {
     chumSpots: [],
     chaseSwirl: null,
     guest: null,
-    nextGuestIn: 35,
+    nextGuestIn: 10,
     zhorTimer: 0,
     nextZhorIn: 75,
     school: { x: 0.42, y: 0.56, timer: 25 },
@@ -285,7 +298,7 @@ export function updateHud(game) {
   const need = xpNeed(save.level);
   ui.hudXpText.textContent = `${save.xp}/${need}`;
   ui.hudXpFill.style.width = `${Math.min(100, (save.xp / need) * 100)}%`;
-  ui.btnSound.textContent = save.soundOn ? '🔊' : '🔇';
+  ui.btnSound.innerHTML = save.soundOn ? SVG_ICONS.soundOn : SVG_ICONS.soundOff;
 
   const bait = BAITS[save.selectedBait] || BAITS.worm;
   ui.baitIcon.innerHTML = bait.icon;
@@ -308,7 +321,7 @@ export function updateHud(game) {
   ui.dragPct.textContent = `${drag.pct}%`;
 
   const season = SEASONS[save.seasonIndex] || SEASONS[1];
-  ui.seasonIcon.textContent = season.icon;
+  ui.seasonIcon.innerHTML = SVG_ICONS[season.id] || SVG_ICONS.summer;
   ui.seasonLabel.textContent = season.name;
 
   if (ui.zhorPill) {
@@ -328,7 +341,7 @@ export function setActionUI(game) {
   const tackle = TACKLES[save.tackleIndex] || TACKLES[0];
 
   if (state === 'idle') {
-    ui.actionIcon.textContent = isWinter ? '🧊' : '🎣';
+    ui.actionIcon.innerHTML = isWinter ? SVG_ICONS.actIce : SVG_ICONS.actCast;
     ui.actionText.textContent = isWinter ? 'ЛУНКА' : 'ЗАБРОС';
     ui.hintPill.textContent = isWinter
       ? 'Тапните по льду, чтобы пробурить лунку, или жмите «ЛУНКА»'
@@ -336,13 +349,13 @@ export function setActionUI(game) {
     ui.fightHud.classList.add('hidden');
     ui.btnNet.classList.add('hidden');
   } else if (state === 'charging') {
-    ui.actionIcon.textContent = '⚡';
+    ui.actionIcon.innerHTML = SVG_ICONS.actPower;
     ui.actionText.textContent = 'БРОСОК';
     ui.hintPill.textContent = 'Отпустите, чтобы забросить';
     ui.fightHud.classList.add('hidden');
     ui.btnNet.classList.add('hidden');
   } else if (state === 'casting') {
-    ui.actionIcon.textContent = '🌊';
+    ui.actionIcon.innerHTML = SVG_ICONS.actCast;
     ui.actionText.textContent = 'ЛЕТИТ';
     ui.hintPill.textContent = 'Снасть летит в воду...';
     ui.fightHud.classList.add('hidden');
@@ -350,11 +363,11 @@ export function setActionUI(game) {
   } else if (state === 'waiting') {
     if (!isWinter && tackle.id === 'spinning') {
       ui.btnAction.classList.add('reel');
-      ui.actionIcon.textContent = '🌀';
+      ui.actionIcon.innerHTML = SVG_ICONS.actReel;
       ui.actionText.textContent = 'ПРОВОДКА';
       ui.hintPill.textContent = `Удерживайте «ПРОВОДКА» / Пробел (${fishDist.toFixed(1)} м)`;
     } else {
-      ui.actionIcon.textContent = '⏳';
+      ui.actionIcon.innerHTML = SVG_ICONS.actReel;
       ui.actionText.textContent = 'ВЫМОТАТЬ';
       ui.hintPill.textContent = isWinter
         ? 'Мормышка в лунке — ждите поклёвку...'
@@ -364,14 +377,14 @@ export function setActionUI(game) {
     ui.btnNet.classList.add('hidden');
   } else if (state === 'bite') {
     ui.btnAction.classList.add('bite');
-    ui.actionIcon.textContent = '❗';
+    ui.actionIcon.innerHTML = SVG_ICONS.actBite;
     ui.actionText.textContent = 'ПОДСЕЧЬ!';
     ui.hintPill.textContent = 'Клюёт! Жмите «ПОДСЕЧЬ!» или Пробел';
     ui.fightHud.classList.add('hidden');
     ui.btnNet.classList.add('hidden');
   } else if (state === 'fighting') {
     ui.btnAction.classList.add('reel');
-    ui.actionIcon.textContent = '💪';
+    ui.actionIcon.innerHTML = SVG_ICONS.actReel;
     ui.actionText.textContent = 'ТЯНУТЬ';
     ui.hintPill.textContent = 'Удерживайте «ТЯНУТЬ» или Пробел';
     ui.fightHud.classList.remove('hidden');

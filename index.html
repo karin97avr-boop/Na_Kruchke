@@ -24,14 +24,14 @@
     <div class="top-hud">
       <div class="hud-group">
         <div class="hud-pill glass-panel">
-          <span style="font-size:16px;">🪙</span>
+          <span id="hud-coin-icon" class="hud-svg"></span>
           <div>
             <span class="hud-lbl">Монеты</span>
             <span id="hud-coins" class="hud-val">60</span>
           </div>
         </div>
         <div class="hud-pill glass-panel">
-          <span style="font-size:16px;">🏆</span>
+          <span id="hud-trophy-icon" class="hud-svg"></span>
           <div>
             <span class="hud-lbl">Рекорд</span>
             <span id="hud-record" class="hud-val" style="color:#34d399;">—</span>
@@ -49,8 +49,8 @@
       </div>
 
       <div class="hud-group">
-        <button id="btn-sound" type="button" class="icon-toggle glass-panel" title="Звук">🔊</button>
-        <button id="btn-settings" type="button" class="icon-toggle glass-panel" title="Настройки">⚙️</button>
+        <button id="btn-sound" type="button" class="icon-toggle glass-panel" title="Звук"></button>
+        <button id="btn-settings" type="button" class="icon-toggle glass-panel" title="Настройки"></button>
       </div>
     </div>
 
@@ -112,19 +112,19 @@
       <button id="btn-right-toggle" type="button" class="collapse-tab" title="Скрыть/показать панель">›</button>
       <div class="side-panel glass-panel">
         <button id="btn-loc" type="button" class="side-btn">
-          <span class="side-emoji">🗺️</span>
+          <span id="loc-icon" class="side-svg"></span>
           <span>Места</span>
         </button>
         <button id="btn-shop" type="button" class="side-btn">
-          <span class="side-emoji">🛒</span>
+          <span id="shop-icon" class="side-svg"></span>
           <span>Магазин</span>
         </button>
         <button id="btn-quests" type="button" class="side-btn">
-          <span class="side-emoji">📋</span>
+          <span id="quests-icon" class="side-svg"></span>
           <span>Задания</span>
         </button>
         <button id="btn-season" type="button" class="side-btn">
-          <span id="season-icon" class="side-emoji">☀️</span>
+          <span id="season-icon" class="side-svg"></span>
           <span id="season-label">Лето</span>
         </button>
       </div>
@@ -136,12 +136,13 @@
       <div id="hint-pill" class="hint-pill glass-panel">Тапните по воде или удерживайте «ЗАБРОС»</div>
       <div class="action-row">
         <button id="btn-action" type="button" class="action-circle">
-          <span id="action-icon" style="font-size:20px;">🎣</span>
+          <span class="action-ring"></span>
+          <span id="action-icon" class="action-svg"></span>
           <span id="action-text">ЗАБРОС</span>
         </button>
         <button id="btn-net" type="button" class="net-circle hidden">
-          <span style="font-size:20px;">🥅</span>
-          <span>ПОДСАК!</span>
+          <span id="net-icon" class="action-svg"></span>
+          <span>ПОДСАК</span>
         </button>
       </div>
     </div>

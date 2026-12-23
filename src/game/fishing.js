@@ -435,19 +435,21 @@ export function updateGame(game, dt, openTrophyModal) {
   if (game.guest) {
     game.guest.x += game.guest.vx * dt;
     game.guest.life -= dt;
-    if (game.guest.life <= 0 || game.guest.x < -0.1 || game.guest.x > 1.1) game.guest = null;
+    if (game.guest.life <= 0 || game.guest.x < -0.15 || game.guest.x > 1.15) game.guest = null;
   } else if (!isWinter) {
     game.nextGuestIn -= dt;
     if (game.nextGuestIn <= 0) {
-      game.nextGuestIn = 55 + Math.random() * 35;
-      const types = ['otter', 'beaver', 'heron'];
+      game.nextGuestIn = 26 + Math.random() * 24;
+      const types = ['swan', 'beaver'];
       const gt = types[Math.floor(Math.random() * types.length)];
+      const fromLeft = Math.random() < 0.5;
+      const speed = gt === 'swan' ? 0.028 : 0.036;
       game.guest = {
         type: gt,
-        x: -0.05,
-        y: gt === 'heron' ? 0.37 : 0.48 + Math.random() * 0.14,
-        vx: 0.045,
-        life: 24,
+        x: fromLeft ? -0.08 : 1.08,
+        y: 0.43 + Math.random() * 0.14,
+        vx: fromLeft ? speed : -speed,
+        life: 45,
       };
     }
   }

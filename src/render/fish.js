@@ -1,13 +1,40 @@
 import { FISH_SPECIES, MORPHS } from '../data/config.js';
 
+function drawFinWithRays(c, points, fillColor, strokeColor, rayOrigin, rayTargets) {
+  c.save();
+  c.fillStyle = fillColor;
+  c.strokeStyle = strokeColor;
+  c.lineWidth = 0.9;
+  c.beginPath();
+  c.moveTo(points[0][0], points[0][1]);
+  for (let i = 1; i < points.length; i++) {
+    c.lineTo(points[i][0], points[i][1]);
+  }
+  c.closePath();
+  c.fill();
+  c.stroke();
+
+  if (rayOrigin && rayTargets) {
+    c.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+    c.lineWidth = 0.65;
+    for (const [tx, ty] of rayTargets) {
+      c.beginPath();
+      c.moveTo(rayOrigin[0], rayOrigin[1]);
+      c.lineTo(tx, ty);
+      c.stroke();
+    }
+  }
+  c.restore();
+}
+
 export function drawRealisticFish(c, id, x, y, scale, flip, wobble, morphId, silhouette) {
   c.save();
   c.translate(x, y);
   c.scale(flip ? -scale : scale, scale);
-  c.rotate((wobble || 0) * 0.08);
+  c.rotate((wobble || 0) * 0.06);
 
   if (id === 'boot') {
-    c.fillStyle = silhouette ? '#0f172a' : '#475569';
+    c.fillStyle = silhouette ? '#0f172a' : '#334155';
     c.beginPath();
     c.moveTo(-12, -14);
     c.lineTo(4, -14);
@@ -18,7 +45,7 @@ export function drawRealisticFish(c, id, x, y, scale, flip, wobble, morphId, sil
     c.closePath();
     c.fill();
     c.strokeStyle = silhouette ? 'rgba(148,163,184,0.25)' : '#94a3b8';
-    c.lineWidth = 1.6;
+    c.lineWidth = 1.5;
     c.stroke();
     c.restore();
     return;
@@ -28,7 +55,7 @@ export function drawRealisticFish(c, id, x, y, scale, flip, wobble, morphId, sil
     c.fillStyle = silhouette ? '#0f172a' : '#78350f';
     c.fillRect(-16, -10, 32, 22);
     c.strokeStyle = silhouette ? 'rgba(148,163,184,0.25)' : '#fbbf24';
-    c.lineWidth = 2.5;
+    c.lineWidth = 2.4;
     c.strokeRect(-16, -10, 32, 22);
     if (!silhouette) {
       c.fillStyle = '#fde047';
@@ -39,128 +66,223 @@ export function drawRealisticFish(c, id, x, y, scale, flip, wobble, morphId, sil
   }
 
   const sp = FISH_SPECIES.find((item) => item.id === id) || FISH_SPECIES[0];
-  let bodyCol = sp.body;
+  let backCol = sp.body;
+  let flankCol = sp.body;
   let bellyCol = sp.belly;
   let finCol = sp.fin;
 
   if (silhouette) {
-    bodyCol = '#0f172a';
+    backCol = '#0b1322';
+    flankCol = '#0f172a';
     bellyCol = '#0f172a';
-    finCol = '#0f172a';
+    finCol = '#0b1322';
   } else if (morphId === 'albino') {
-    bodyCol = '#e2e8f0';
+    backCol = '#cbd5e1';
+    flankCol = '#f1f5f9';
     bellyCol = '#ffffff';
     finCol = '#fda4af';
   } else if (morphId === 'golden') {
-    bodyCol = '#f59e0b';
-    bellyCol = '#fef9c3';
+    backCol = '#b45309';
+    flankCol = '#f59e0b';
+    bellyCol = '#fef3c7';
     finCol = '#d97706';
   }
 
-  // Угорь: вытянутое змеевидное тело
+  // Угорь: реалистичное гибкое тело с плавниковой каймой
   if (id === 'eel') {
-    c.strokeStyle = bodyCol;
-    c.lineWidth = 11;
+    c.save();
+    c.strokeStyle = silhouette ? '#0f172a' : 'rgba(148, 163, 184, 0.35)';
+    c.lineWidth = 15;
     c.lineCap = 'round';
     c.beginPath();
-    c.moveTo(-46, 2);
-    c.bezierCurveTo(-24, -10, -4, 10, 18, -4);
-    c.quadraticCurveTo(32, -10, 44, -2);
+    c.moveTo(-48, 2);
+    c.bezierCurveTo(-24, -12, -2, 12, 20, -4);
+    c.quadraticCurveTo(35, -11, 46, -2);
     c.stroke();
 
-    c.strokeStyle = bellyCol;
-    c.lineWidth = 4;
-    c.beginPath();
-    c.moveTo(-40, 4);
-    c.bezierCurveTo(-22, -6, -4, 12, 18, -1);
-    c.quadraticCurveTo(32, -6, 40, 0);
+    c.strokeStyle = backCol;
+    c.lineWidth = 10.5;
     c.stroke();
 
     if (!silhouette) {
-      c.fillStyle = '#f8fafc';
+      c.strokeStyle = bellyCol;
+      c.lineWidth = 3.5;
       c.beginPath();
-      c.arc(38, -4, 2.8, 0, Math.PI * 2);
+      c.moveTo(-42, 4.5);
+      c.bezierCurveTo(-22, -7, -2, 14, 20, -1);
+      c.quadraticCurveTo(34, -7, 42, 0.5);
+      c.stroke();
+
+      c.fillStyle = '#fef08a';
+      c.beginPath();
+      c.arc(40, -4, 2.4, 0, Math.PI * 2);
       c.fill();
-      c.fillStyle = morphId === 'albino' ? '#ef4444' : '#0f172a';
+      c.fillStyle = '#020617';
       c.beginPath();
-      c.arc(39, -4, 1.4, 0, Math.PI * 2);
+      c.arc(40.6, -4, 1.3, 0, Math.PI * 2);
       c.fill();
     }
+    c.restore();
     c.restore();
     return;
   }
 
-  const longBody = id === 'pike' || id === 'zander' || id === 'catfish' || id === 'trout' || id === 'salmon';
-  const bw = longBody ? 46 : 36;
-  const bh = longBody ? 13 : 18;
+  const isTorpedo = id === 'pike' || id === 'zander' || id === 'trout' || id === 'salmon' || id === 'catfish';
+  const isDeep = id === 'bream' || id === 'crucian' || id === 'carp';
+  const L = isTorpedo ? 52 : 44; // half-length
+  const H = isTorpedo ? 13.5 : (isDeep ? 20.5 : 16.5); // half-height
 
-  c.fillStyle = finCol;
+  const finFill = silhouette ? '#0b1322' : `${finCol}bb`;
+  const finStroke = silhouette ? 'rgba(148,163,184,0.2)' : 'rgba(15, 23, 42, 0.45)';
+
+  // 1. Хвостовой плавник (раздвоенный с лучами)
+  const tailX = -L + 6;
+  drawFinWithRays(
+    c,
+    [
+      [tailX, -H * 0.24],
+      [tailX - 19, -H * 0.92],
+      [tailX - 13, 0],
+      [tailX - 19, H * 0.92],
+      [tailX, H * 0.24],
+    ],
+    finFill,
+    finStroke,
+    [tailX, 0],
+    [
+      [tailX - 17, -H * 0.72],
+      [tailX - 15, -H * 0.36],
+      [tailX - 12, 0],
+      [tailX - 15, H * 0.36],
+      [tailX - 17, H * 0.72],
+    ]
+  );
+
+  // 2. Спинной плавник (у хариуса — высокий парусный, у щуки — смещён к хвосту)
+  const dorsalStart = id === 'pike' ? -L * 0.62 : -L * 0.28;
+  const dorsalEnd = id === 'pike' ? -L * 0.16 : L * 0.26;
+  const dorsalPeak = id === 'grayling' ? -H * 1.95 : -H * 1.42;
+  drawFinWithRays(
+    c,
+    [
+      [dorsalStart, -H * 0.62],
+      [(dorsalStart + dorsalEnd) * 0.42, dorsalPeak],
+      [dorsalEnd, -H * 0.78],
+    ],
+    finFill,
+    finStroke,
+    [(dorsalStart + dorsalEnd) * 0.5, -H * 0.7],
+    [
+      [dorsalStart + 4, dorsalPeak * 0.78],
+      [(dorsalStart + dorsalEnd) * 0.42, dorsalPeak * 0.96],
+      [dorsalEnd - 5, dorsalPeak * 0.75],
+    ]
+  );
+
+  // 3. Анальный и брюшной плавники
+  drawFinWithRays(
+    c,
+    [
+      [-L * 0.45, H * 0.62],
+      [-L * 0.56, H * 1.18],
+      [-L * 0.2, H * 0.78],
+    ],
+    finFill,
+    finStroke
+  );
+  drawFinWithRays(
+    c,
+    [
+      [L * 0.05, H * 0.78],
+      [-L * 0.12, H * 1.28],
+      [L * 0.2, H * 0.8],
+    ],
+    finFill,
+    finStroke
+  );
+
+  // 4. Анатомический силуэт тела (сужающийся хвост + естественная голова и нос)
   c.beginPath();
-  c.moveTo(-bw + 2, 0);
-  c.lineTo(-bw - 16, -bh * 0.78);
-  c.lineTo(-bw - 11, 0);
-  c.lineTo(-bw - 16, bh * 0.78);
+  c.moveTo(L, -H * 0.06); // кончик носа
+  c.bezierCurveTo(L * 0.78, -H * 0.72, L * 0.2, -H * 1.08, -L * 0.24, -H * 0.82);
+  c.bezierCurveTo(-L * 0.58, -H * 0.6, -L * 0.78, -H * 0.26, tailX, -H * 0.22);
+  c.lineTo(tailX, H * 0.22);
+  c.bezierCurveTo(-L * 0.78, H * 0.26, -L * 0.55, H * 0.68, -L * 0.16, H * 0.92);
+  c.bezierCurveTo(L * 0.28, H * 1.05, L * 0.76, H * 0.62, L, H * 0.1);
   c.closePath();
-  c.fill();
 
-  // У хариуса высокий парусный спинной плавник
-  const dorsalH = id === 'grayling' ? 1.85 : 1.38;
-  c.beginPath();
-  c.moveTo(-bw * 0.25, -bh * 0.75);
-  c.lineTo(-bw * 0.05, -bh * dorsalH);
-  c.lineTo(bw * 0.28, -bh * 0.75);
-  c.closePath();
+  const bodyGrad = c.createLinearGradient(0, -H, 0, H);
+  bodyGrad.addColorStop(0, backCol);
+  bodyGrad.addColorStop(0.38, flankCol);
+  bodyGrad.addColorStop(0.72, silhouette ? '#0f172a' : 'rgba(226, 232, 240, 0.82)');
+  bodyGrad.addColorStop(1, bellyCol);
+  c.fillStyle = bodyGrad;
   c.fill();
-
-  c.beginPath();
-  c.moveTo(bw * 0.1, bh * 0.6);
-  c.lineTo(-bw * 0.1, bh * 1.15);
-  c.lineTo(-bw * 0.25, bh * 0.6);
-  c.closePath();
-  c.fill();
-
-  const grad = c.createLinearGradient(0, -bh, 0, bh);
-  grad.addColorStop(0, bodyCol);
-  grad.addColorStop(0.55, bodyCol);
-  grad.addColorStop(1, bellyCol);
-  c.fillStyle = grad;
-  c.beginPath();
-  c.ellipse(0, 0, bw, bh, 0, 0, Math.PI * 2);
-  c.fill();
-  c.strokeStyle = silhouette ? 'rgba(148,163,184,0.28)' : 'rgba(15, 23, 42, 0.35)';
-  c.lineWidth = 1.2;
-  c.stroke();
 
   if (!silhouette) {
+    // Внутренняя прорисовка внутри контура тела (clip)
+    c.save();
+    c.clip();
+
+    // Тёмная спинка для объёма
+    const dorsalShadow = c.createLinearGradient(0, -H, 0, -H * 0.15);
+    dorsalShadow.addColorStop(0, 'rgba(2, 6, 23, 0.45)');
+    dorsalShadow.addColorStop(1, 'rgba(2, 6, 23, 0)');
+    c.fillStyle = dorsalShadow;
+    c.fillRect(-L, -H, L * 2, H);
+
+    // Металлический блик по боку
+    const sheen = c.createLinearGradient(0, -H * 0.35, 0, H * 0.35);
+    sheen.addColorStop(0, 'rgba(255, 255, 255, 0)');
+    sheen.addColorStop(0.5, 'rgba(255, 255, 255, 0.22)');
+    sheen.addColorStop(1, 'rgba(255, 255, 255, 0)');
+    c.fillStyle = sheen;
+    c.fillRect(-L, -H * 0.35, L * 2, H * 0.7);
+
+    // Текстура чешуи (кроме сома)
+    if (id !== 'catfish') {
+      c.strokeStyle = 'rgba(15, 23, 42, 0.14)';
+      c.lineWidth = 0.7;
+      for (let sx = -L * 0.68; sx < L * 0.48; sx += 6.5) {
+        for (let sy = -H * 0.6; sy < H * 0.55; sy += 5.5) {
+          const offset = Math.round(sy) % 2 === 0 ? 0 : 3.2;
+          c.beginPath();
+          c.arc(sx + offset, sy, 3.2, -Math.PI * 0.45, Math.PI * 0.45);
+          c.stroke();
+        }
+      }
+    }
+
+    // Видовые окрасы
     if (id === 'perch' || id === 'zander') {
-      c.strokeStyle = 'rgba(15, 23, 42, 0.32)';
-      c.lineWidth = 3;
-      for (let sx = -bw * 0.55; sx < bw * 0.45; sx += 11) {
+      c.strokeStyle = 'rgba(15, 23, 42, 0.42)';
+      c.lineWidth = 3.2;
+      for (let px = -L * 0.58; px < L * 0.42; px += 10.5) {
         c.beginPath();
-        c.moveTo(sx, -bh * 0.75);
-        c.lineTo(sx - 3, bh * 0.25);
+        c.moveTo(px, -H * 0.95);
+        c.quadraticCurveTo(px - 2.5, -H * 0.1, px - 1, H * 0.25);
         c.stroke();
       }
     }
     if (id === 'pike') {
-      c.fillStyle = 'rgba(254, 240, 138, 0.45)';
-      for (let px = -bw * 0.6; px < bw * 0.4; px += 10) {
+      c.fillStyle = 'rgba(254, 240, 138, 0.42)';
+      for (let px = -L * 0.64; px < L * 0.42; px += 8.5) {
         c.beginPath();
-        c.ellipse(px, -2, 3, 2, 0.3, 0, Math.PI * 2);
+        c.ellipse(px, -H * 0.2 + (px % 5), 3.4, 1.7, 0.25, 0, Math.PI * 2);
         c.fill();
       }
     }
     if (id === 'trout' || id === 'salmon') {
-      c.strokeStyle = id === 'salmon' ? 'rgba(251, 113, 133, 0.65)' : 'rgba(244, 63, 94, 0.55)';
-      c.lineWidth = id === 'salmon' ? 3.8 : 3;
+      c.strokeStyle = id === 'salmon' ? 'rgba(251, 113, 133, 0.48)' : 'rgba(244, 63, 94, 0.52)';
+      c.lineWidth = id === 'salmon' ? 4.2 : 3.4;
       c.beginPath();
-      c.moveTo(-bw * 0.65, 1);
-      c.lineTo(bw * 0.45, 0);
+      c.moveTo(-L * 0.72, 0);
+      c.quadraticCurveTo(0, -1.5, L * 0.52, -0.5);
       c.stroke();
-      c.fillStyle = 'rgba(15, 23, 42, 0.55)';
-      for (let tx = -bw * 0.55; tx < bw * 0.45; tx += 9) {
+      c.fillStyle = 'rgba(15, 23, 42, 0.52)';
+      for (let tx = -L * 0.58; tx < L * 0.48; tx += 7.5) {
         c.beginPath();
-        c.arc(tx, -bh * 0.32, 1.5, 0, Math.PI * 2);
+        c.arc(tx, -H * 0.36 + (Math.abs(tx) % 4), 1.35, 0, Math.PI * 2);
         c.fill();
       }
     }
@@ -168,30 +290,102 @@ export function drawRealisticFish(c, id, x, y, scale, flip, wobble, morphId, sil
       c.strokeStyle = '#ef4444';
       c.lineWidth = 2;
       c.beginPath();
-      c.moveTo(bw * 0.12, -bh * 0.45);
-      c.lineTo(bw * 0.28, bh * 0.35);
+      c.moveTo(L * 0.1, -H * 0.45);
+      c.lineTo(L * 0.26, H * 0.35);
       c.stroke();
     }
+
+    // Боковая линия
+    c.strokeStyle = 'rgba(255, 255, 255, 0.24)';
+    c.lineWidth = 0.85;
+    c.beginPath();
+    c.moveTo(-L * 0.72, 0);
+    c.quadraticCurveTo(0, -H * 0.12, L * 0.52, -H * 0.1);
+    c.stroke();
+
+    // Жаберная крышка (operculum)
+    c.strokeStyle = 'rgba(15, 23, 42, 0.52)';
+    c.lineWidth = 1.6;
+    c.beginPath();
+    c.moveTo(L * 0.56, -H * 0.52);
+    c.quadraticCurveTo(L * 0.44, 0, L * 0.54, H * 0.52);
+    c.stroke();
+    c.strokeStyle = 'rgba(255, 255, 255, 0.24)';
+    c.lineWidth = 0.8;
+    c.beginPath();
+    c.moveTo(L * 0.54, -H * 0.48);
+    c.quadraticCurveTo(L * 0.42, 0, L * 0.52, H * 0.48);
+    c.stroke();
+
+    // Линия рта
+    c.strokeStyle = 'rgba(15, 23, 42, 0.55)';
+    c.lineWidth = 1.2;
+    c.beginPath();
+    c.moveTo(L, H * 0.08);
+    c.quadraticCurveTo(L * 0.86, H * 0.16, L * 0.76, H * 0.14);
+    c.stroke();
+
+    c.restore();
+
+    // Контур тела
+    c.strokeStyle = 'rgba(15, 23, 42, 0.42)';
+    c.lineWidth = 1.1;
+    c.stroke();
+
+    // Грудной плавник поверх жабры
+    drawFinWithRays(
+      c,
+      [
+        [L * 0.46, H * 0.22],
+        [L * 0.22, H * 0.62],
+        [L * 0.3, H * 0.14],
+      ],
+      `${finCol}aa`,
+      'rgba(15, 23, 42, 0.35)'
+    );
+
+    // Усы у сома и карпа
     if (id === 'catfish') {
       c.strokeStyle = '#cbd5e1';
-      c.lineWidth = 1.6;
+      c.lineWidth = 1.5;
       c.beginPath();
-      c.moveTo(bw - 4, 2);
-      c.quadraticCurveTo(bw + 10, 8, bw + 14, 15);
+      c.moveTo(L - 3, 2);
+      c.quadraticCurveTo(L + 10, 9, L + 15, 16);
+      c.moveTo(L - 2, -2);
+      c.quadraticCurveTo(L + 10, 0, L + 17, 4);
       c.stroke();
+    } else if (id === 'carp') {
+      c.strokeStyle = '#d97706';
+      c.lineWidth = 1.1;
       c.beginPath();
-      c.moveTo(bw - 2, -2);
-      c.quadraticCurveTo(bw + 10, 0, bw + 16, 4);
+      c.moveTo(L - 2, H * 0.14);
+      c.quadraticCurveTo(L + 3, H * 0.3, L + 2, H * 0.4);
       c.stroke();
     }
-    c.fillStyle = '#f8fafc';
+
+    // Реалистичный многослойный глаз
+    const ex = L * 0.74;
+    const ey = -H * 0.18;
+    c.fillStyle = 'rgba(15, 23, 42, 0.55)';
     c.beginPath();
-    c.arc(bw * 0.68, -bh * 0.24, 3.6, 0, Math.PI * 2);
+    c.arc(ex, ey, 4.1, 0, Math.PI * 2);
     c.fill();
-    c.fillStyle = morphId === 'albino' ? '#ef4444' : '#0f172a';
+    c.fillStyle = morphId === 'albino' ? '#fda4af' : '#e2e8f0';
     c.beginPath();
-    c.arc(bw * 0.72, -bh * 0.24, 1.9, 0, Math.PI * 2);
+    c.arc(ex, ey, 3.3, 0, Math.PI * 2);
     c.fill();
+    c.fillStyle = morphId === 'albino' ? '#dc2626' : '#020617';
+    c.beginPath();
+    c.arc(ex + 0.35, ey, 1.9, 0, Math.PI * 2);
+    c.fill();
+    c.fillStyle = '#ffffff';
+    c.beginPath();
+    c.arc(ex - 0.7, ey - 1.0, 0.9, 0, Math.PI * 2);
+    c.fill();
+  } else {
+    c.strokeStyle = 'rgba(148, 163, 184, 0.22)';
+    c.lineWidth = 1;
+    c.stroke();
   }
 
   c.restore();
@@ -200,30 +394,27 @@ export function drawRealisticFish(c, id, x, y, scale, flip, wobble, morphId, sil
 export function drawTrophyStage(c, cw, ch, fishId, scale, morphId, silhouette) {
   c.clearRect(0, 0, cw, ch);
   const bg = c.createLinearGradient(0, 0, 0, ch);
-  bg.addColorStop(0, '#132a3a');
-  bg.addColorStop(0.55, '#193b36');
-  bg.addColorStop(1, '#0c1829');
+  bg.addColorStop(0, '#0f2233');
+  bg.addColorStop(0.55, '#153136');
+  bg.addColorStop(1, '#091322');
   c.fillStyle = bg;
   c.fillRect(0, 0, cw, ch);
 
-  c.fillStyle = 'rgba(20, 83, 45, 0.36)';
-  for (let gx = 6; gx < cw; gx += 18) {
-    c.beginPath();
-    c.moveTo(gx, ch);
-    c.quadraticCurveTo(gx - 5, ch * 0.5, gx + 4, ch * 0.22);
-    c.quadraticCurveTo(gx + 10, ch * 0.55, gx + 12, ch);
-    c.fill();
-  }
+  // Мягкий студийный свет сверху
+  const spotlight = c.createRadialGradient(cw * 0.5, ch * 0.35, 10, cw * 0.5, ch * 0.48, cw * 0.48);
+  spotlight.addColorStop(0, 'rgba(125, 211, 252, 0.16)');
+  spotlight.addColorStop(1, 'rgba(125, 211, 252, 0)');
+  c.fillStyle = spotlight;
+  c.fillRect(0, 0, cw, ch);
 
+  // Деликатная сетка подсака
   c.save();
   c.translate(cw * 0.5, ch * 0.52);
-  c.strokeStyle = 'rgba(110, 231, 183, 0.26)';
-  c.lineWidth = 1.4;
-  c.beginPath();
-  c.ellipse(0, 0, cw * 0.39, ch * 0.38, -0.05, 0, Math.PI * 2);
-  c.stroke();
   c.strokeStyle = 'rgba(148, 163, 184, 0.16)';
   c.lineWidth = 1;
+  c.beginPath();
+  c.ellipse(0, 0, cw * 0.4, ch * 0.39, -0.04, 0, Math.PI * 2);
+  c.stroke();
   for (let mx = -cw * 0.34; mx <= cw * 0.34; mx += 22) {
     c.beginPath();
     c.moveTo(mx, -ch * 0.32);
@@ -238,11 +429,13 @@ export function drawTrophyStage(c, cw, ch, fishId, scale, morphId, silhouette) {
   }
   c.restore();
 
-  c.fillStyle = 'rgba(2, 6, 23, 0.48)';
+  // Тень под рыбой
+  c.fillStyle = 'rgba(2, 6, 23, 0.55)';
   c.beginPath();
-  c.ellipse(cw * 0.5, ch * 0.63, cw * 0.29, 13, 0, 0, Math.PI * 2);
+  c.ellipse(cw * 0.5, ch * 0.65, cw * 0.31, 12, 0, 0, Math.PI * 2);
   c.fill();
-  drawRealisticFish(c, fishId, cw * 0.5, ch * 0.5, scale || 1.45, false, 0, morphId || 'normal', !!silhouette);
+
+  drawRealisticFish(c, fishId, cw * 0.5, ch * 0.5, scale || 1.48, false, 0, morphId || 'normal', !!silhouette);
 }
 
 export function exportShareCard(shareCardCanvas, entry, onSaved) {

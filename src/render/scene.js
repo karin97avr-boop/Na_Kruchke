@@ -288,43 +288,154 @@ function drawWinterIce(ctx, game, hY, isNight) {
 function drawGuest(ctx, game) {
   const { guest, W, H, elapsed } = game;
   if (!guest || isWinterSeason(game)) return;
-  ctx.save();
+
   const gx = guest.x * W;
-  const gy = guest.y * H + Math.sin(elapsed * 5) * 2;
+  const gy = guest.y * H + Math.sin(elapsed * 3.2) * 1.4;
+  const dir = guest.vx >= 0 ? 1 : -1;
 
-  if (guest.type === 'heron') {
+  ctx.save();
+  ctx.translate(gx, gy);
+  ctx.scale(dir, 1);
+
+  // Реалистичный V-образный след на воде за плывущим животным
+  const wakeAlpha = 0.28 + Math.sin(elapsed * 4) * 0.06;
+  ctx.strokeStyle = `rgba(226, 240, 250, ${wakeAlpha.toFixed(2)})`;
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(10, 3);
+  ctx.quadraticCurveTo(-10, 6, -42, 13);
+  ctx.moveTo(10, 2);
+  ctx.quadraticCurveTo(-10, -1, -40, -6);
+  ctx.stroke();
+
+  if (guest.type === 'swan') {
+    // Мягкое отражение лебедя в воде
+    ctx.save();
+    ctx.scale(1, -0.42);
+    ctx.translate(0, -14);
+    ctx.globalAlpha = 0.24;
+    ctx.fillStyle = '#e2e8f0';
+    ctx.beginPath();
+    ctx.ellipse(-2, -6, 17, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
     ctx.strokeStyle = '#e2e8f0';
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 3.5;
     ctx.beginPath();
-    ctx.moveTo(gx, gy);
-    ctx.lineTo(gx, gy - 22);
+    ctx.moveTo(10, -8);
+    ctx.bezierCurveTo(16, -18, 9, -27, 17, -28);
     ctx.stroke();
+    ctx.restore();
 
-    ctx.fillStyle = '#f8fafc';
+    // Тело белого лебедя с объёмными перьями крыльев
+    const bodyGrad = ctx.createLinearGradient(0, -14, 0, 4);
+    bodyGrad.addColorStop(0, '#ffffff');
+    bodyGrad.addColorStop(0.65, '#f1f5f9');
+    bodyGrad.addColorStop(1, '#94a3b8');
+    ctx.fillStyle = bodyGrad;
     ctx.beginPath();
-    ctx.ellipse(gx, gy - 24, 10, 6, 0, 0, Math.PI * 2);
+    ctx.moveTo(-20, 1);
+    ctx.bezierCurveTo(-18, -11, 2, -13, 14, -3);
+    ctx.quadraticCurveTo(16, 2, 10, 3);
+    ctx.lineTo(-16, 3);
+    ctx.closePath();
     ctx.fill();
 
-    ctx.fillStyle = '#f59e0b';
+    // Сложенное крыло
+    ctx.fillStyle = 'rgba(226, 232, 240, 0.9)';
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
+    ctx.lineWidth = 0.8;
     ctx.beginPath();
-    ctx.moveTo(gx + 8, gy - 26);
-    ctx.lineTo(gx + 19, gy - 24);
-    ctx.lineTo(gx + 8, gy - 22);
+    ctx.moveTo(-15, -2);
+    ctx.quadraticCurveTo(-3, -12, 8, -4);
+    ctx.quadraticCurveTo(-4, -1, -15, -2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Изящная S-образная шея и голова
+    ctx.strokeStyle = '#f8fafc';
+    ctx.lineWidth = 3.6;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(10, -3);
+    ctx.bezierCurveTo(15, -13, 8, -22, 16, -24);
+    ctx.stroke();
+
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.ellipse(17.5, -24, 3.8, 2.6, 0.1, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Клюв (оранжевый с чёрным основанием) и глаз
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(19.5, -25.2, 2.2, 1.8);
+    ctx.fillStyle = '#f97316';
+    ctx.beginPath();
+    ctx.moveTo(21, -25);
+    ctx.lineTo(25.5, -23.6);
+    ctx.lineTo(21, -22.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#020617';
+    ctx.beginPath();
+    ctx.arc(18.6, -24.4, 0.7, 0, Math.PI * 2);
     ctx.fill();
   } else {
-    ctx.fillStyle = guest.type === 'otter' ? '#78350f' : '#57534e';
+    // Реалистичный плывущий бобёр (низко сидит в воде: спина, голова, нос, плоский хвост)
+    // Тёмное отражение в воде
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.32)';
     ctx.beginPath();
-    ctx.ellipse(gx, gy, 14, 6, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 4.5, 18, 3.5, 0, 0, Math.PI * 2);
     ctx.fill();
+
+    // Плоский чешуйчатый хвост позади
+    ctx.fillStyle = '#292524';
     ctx.beginPath();
-    ctx.arc(gx + (guest.vx > 0 ? 12 : -12), gy - 2, 5, 0, Math.PI * 2);
+    ctx.ellipse(-18, 1.2 + Math.sin(elapsed * 6) * 0.7, 7, 2.1, -0.06, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = 'rgba(224,242,254,0.55)';
-    ctx.lineWidth = 1.2;
+
+    // Мокрая меховая спина
+    const furGrad = ctx.createLinearGradient(0, -7, 0, 3);
+    furGrad.addColorStop(0, '#78350f');
+    furGrad.addColorStop(0.55, '#451a03');
+    furGrad.addColorStop(1, '#1c1917');
+    ctx.fillStyle = furGrad;
     ctx.beginPath();
-    ctx.ellipse(gx - (guest.vx > 0 ? 16 : -16), gy + 2, 10, 3, 0, 0, Math.PI * 2);
-    ctx.stroke();
+    ctx.moveTo(-12, 2);
+    ctx.quadraticCurveTo(-2, -6.5, 9, 1);
+    ctx.closePath();
+    ctx.fill();
+
+    // Голова бобра, маленькое ушко, нос и глаз
+    ctx.fillStyle = '#57280b';
+    ctx.beginPath();
+    ctx.ellipse(12.5, -1.6, 5.5, 3.8, 0.12, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#292524';
+    ctx.beginPath();
+    ctx.arc(9.8, -4.6, 1.3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#0c0a09';
+    ctx.beginPath();
+    ctx.arc(17.4, -1.3, 1.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#020617';
+    ctx.beginPath();
+    ctx.arc(14.2, -2.5, 0.85, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.7)';
+    ctx.beginPath();
+    ctx.arc(14.0, -2.8, 0.35, 0, Math.PI * 2);
+    ctx.fill();
   }
+
+  // Тонкая линия соприкосновения с водой
+  ctx.strokeStyle = 'rgba(226, 240, 250, 0.42)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(-16, 3);
+  ctx.lineTo(16, 3);
+  ctx.stroke();
+
   ctx.restore();
 }
 
@@ -614,19 +725,22 @@ export function renderFrame(ctx, game) {
 
       const scx = game.school.x * W;
       const scy = game.school.y * H;
-      ctx.strokeStyle = 'rgba(224, 242, 254, 0.32)';
-      ctx.lineWidth = 1.4;
-      ctx.beginPath();
-      ctx.ellipse(scx, scy, 38, 16, 0, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.fillStyle = 'rgba(224, 242, 254, 0.48)';
-      for (let sf = 0; sf < 5; sf++) {
-        const ang = elapsed * 1.6 + sf * 1.25;
+      // Естественные круги от стайки рыбы на поверхности воды
+      ctx.strokeStyle = 'rgba(226, 240, 250, 0.26)';
+      ctx.lineWidth = 1.1;
+      for (let sf = 0; sf < 3; sf++) {
+        const phase = (elapsed * 0.55 + sf * 0.33) % 1;
+        const ox = Math.cos(sf * 2.2) * 16;
+        const oy = Math.sin(sf * 2.2) * 6;
+        ctx.globalAlpha = (1 - phase) * 0.55;
         ctx.beginPath();
-        ctx.arc(scx + Math.cos(ang) * 18, scy + Math.sin(ang) * 7, 2.8, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.ellipse(scx + ox, scy + oy, 6 + phase * 22, 2.5 + phase * 8, 0, 0, Math.PI * 2);
+        ctx.stroke();
       }
+      ctx.globalAlpha = 1;
     }
+
+    drawGuest(ctx, game);
   } else {
     const sky = ctx.createLinearGradient(0, 0, 0, hY);
     if (isNight) {
@@ -866,66 +980,126 @@ export function renderFrame(ctx, game) {
   const rod = getRodBaseAndTip(game);
   const tackle = TACKLES[save.tackleIndex] || TACKLES[0];
   if (game.state === 'casting' || game.state === 'waiting' || game.state === 'bite' || game.state === 'fighting') {
-    const dip = game.state === 'bite' ? 6 + Math.sin(elapsed * 28) * 3.5 : Math.sin(elapsed * 3) * 1.1;
+    const dip = game.state === 'bite' ? 7 + Math.sin(elapsed * 28) * 3.5 : Math.sin(elapsed * 2.8) * 1.1;
     const bx = game.bobberX;
     const by = game.bobberY + dip;
 
-    ctx.strokeStyle = 'rgba(241, 245, 249, 0.8)';
-    ctx.lineWidth = 1.4;
+    // Тонкая реалистичная леска с лёгким провисанием
+    ctx.strokeStyle = isNight ? 'rgba(186, 230, 253, 0.55)' : 'rgba(241, 245, 249, 0.62)';
+    ctx.lineWidth = 1.1;
     ctx.beginPath();
     ctx.moveTo(rod.tipX, rod.tipY);
-    ctx.lineTo(bx, by);
+    const slack = game.state === 'fighting' ? 0 : 12;
+    ctx.quadraticCurveTo((rod.tipX + bx) * 0.5, (rod.tipY + by) * 0.5 + slack, bx, by);
     ctx.stroke();
 
     if (isNight) {
-      ctx.fillStyle = 'rgba(74, 222, 128, 0.32)';
+      ctx.fillStyle = 'rgba(74, 222, 128, 0.28)';
       ctx.beginPath();
-      ctx.arc(bx, by - 2, 14, 0, Math.PI * 2);
+      ctx.arc(bx, by - 4, 13, 0, Math.PI * 2);
       ctx.fill();
     }
+
     if (game.state === 'fighting' && game.currentFish) {
-      drawRealisticFish(
-        ctx,
-        game.currentFish.id,
-        bx,
-        by + 12,
-        0.72,
-        Math.sin(elapsed * 9) > 0,
-        Math.sin(elapsed * 12),
-        game.currentFish.morph || 'normal',
-        false
-      );
+      // Реалистичный подводный силуэт и буруны пены при вываживании вместо мультяшной рыбы
+      const thrash = Math.sin(elapsed * 14);
+      const fishAngle = thrash * 0.22;
+      const bodyLen = Math.min(34, 16 + game.currentFish.weight * 2.4);
+
+      ctx.save();
+      ctx.translate(bx, by + 10);
+      ctx.rotate(fishAngle);
+      // Тёмный силуэт под толщей воды
+      ctx.fillStyle = 'rgba(4, 18, 28, 0.54)';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, bodyLen, bodyLen * 0.28, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // Всплеск хвостового плавника
+      ctx.beginPath();
+      ctx.moveTo(-bodyLen * 0.85, 0);
+      ctx.lineTo(-bodyLen * 1.28, -bodyLen * 0.26);
+      ctx.lineTo(-bodyLen * 1.28, bodyLen * 0.26);
+      ctx.closePath();
+      ctx.fill();
+      // Серебристый блик бока при развороте
+      if (Math.abs(thrash) > 0.62) {
+        ctx.fillStyle = 'rgba(226, 244, 255, 0.42)';
+        ctx.beginPath();
+        ctx.ellipse(bodyLen * 0.1, -1, bodyLen * 0.45, bodyLen * 0.11, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // Белая пена и бурун на поверхности воды
+      ctx.strokeStyle = 'rgba(241, 248, 255, 0.58)';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.ellipse(bx, by + 4, 14 + Math.abs(thrash) * 8, 5 + Math.abs(thrash) * 3, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(248, 250, 252, 0.48)';
+      for (let fm = 0; fm < 4; fm++) {
+        const fa = elapsed * 8 + fm * 1.6;
+        ctx.beginPath();
+        ctx.arc(bx + Math.cos(fa) * 11, by + 3 + Math.sin(fa) * 4, 1.8, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
 
     if (!isWinter && tackle.id === 'spinning' && game.state === 'waiting') {
-      // Блестящая приманка при проводке спиннинга
-      ctx.fillStyle = '#fbbf24';
+      // Реалистичный блестящий воблер/блесна с бликом на воде
+      ctx.fillStyle = 'rgba(248, 250, 252, 0.75)';
       ctx.beginPath();
-      ctx.ellipse(bx, by, 7, 3.2, Math.sin(elapsed * 14) * 0.35, 0, Math.PI * 2);
+      ctx.ellipse(bx, by, 6, 2.2, Math.sin(elapsed * 14) * 0.3, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = '#fef3c7';
-      ctx.lineWidth = 1;
+    } else if (game.state !== 'fighting') {
+      // Реалистичный вытянутый поплавок с отражением в воде
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.28)';
+      ctx.beginPath();
+      ctx.ellipse(bx, by + 3, 5.5, 2, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Отражение антенны в воде
+      ctx.strokeStyle = isNight ? 'rgba(74, 222, 128, 0.32)' : 'rgba(249, 115, 22, 0.32)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(bx, by + 3);
+      ctx.lineTo(bx + Math.sin(elapsed * 4) * 1.2, by + 11);
       ctx.stroke();
-    } else {
-      ctx.fillStyle = isNight ? '#4ade80' : '#ef4444';
+
+      // Корпус поплавка
+      ctx.fillStyle = '#1e293b';
       ctx.beginPath();
-      ctx.arc(bx, by - 2, 5.5, 0, Math.PI * 2);
+      ctx.ellipse(bx, by + 1, 2.6, 5.2, 0, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = '#f8fafc';
+
+      // Тонкая антенна с ярким кончиком
+      ctx.strokeStyle = '#f8fafc';
+      ctx.lineWidth = 1.6;
       ctx.beginPath();
-      ctx.arc(bx, by + 2, 4, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.moveTo(bx, by - 3);
+      ctx.lineTo(bx, by - 12);
+      ctx.stroke();
+
+      ctx.strokeStyle = isNight ? '#4ade80' : '#f97316';
+      ctx.lineWidth = 2.1;
+      ctx.beginPath();
+      ctx.moveTo(bx, by - 8);
+      ctx.lineTo(bx, by - 14);
+      ctx.stroke();
     }
   }
 
   drawPlayerRod(ctx, game, rod, isNight);
 
-  if (loc.id === 'bay' || loc.id === 'nightpond') {
-    drawReedCluster(ctx, game, W * 0.05, H * 0.86, 6, 56, false);
-    drawReedCluster(ctx, game, W * 0.94, H * 0.86, 7, 58, true);
-  } else if (loc.id === 'river' || loc.id === 'mountain') {
-    drawReedCluster(ctx, game, W * 0.04, H * 0.88, 3, 44, false);
-    drawReedCluster(ctx, game, W * 0.95, H * 0.88, 3, 44, true);
+  // Камыши переднего плана рисуются ТОЛЬКО если нет фотореалистичного фона
+  if (!bgImg) {
+    if (loc.id === 'bay' || loc.id === 'nightpond') {
+      drawReedCluster(ctx, game, W * 0.05, H * 0.86, 6, 56, false);
+      drawReedCluster(ctx, game, W * 0.94, H * 0.86, 7, 58, true);
+    } else if (loc.id === 'river' || loc.id === 'mountain') {
+      drawReedCluster(ctx, game, W * 0.04, H * 0.88, 3, 44, false);
+      drawReedCluster(ctx, game, W * 0.95, H * 0.88, 3, 44, true);
+    }
   }
 
   for (const p of game.particles) {
