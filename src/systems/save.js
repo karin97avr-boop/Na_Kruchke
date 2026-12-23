@@ -1,4 +1,4 @@
-import { BAITS, BASE_BAITS, FISH_SPECIES } from '../data/config.js';
+import { BAITS, BASE_BAITS, FISH_SPECIES, LINE_MODELS, REEL_MODELS, ROD_MODELS } from '../data/config.js';
 
 export const SAVE_KEY = 'quiet_bay_fishing_v7';
 
@@ -26,6 +26,12 @@ export function createDefaultSave() {
     rodPower: 1,
     reelPower: 1,
     linePower: 1,
+    selectedRod: 'bamboo',
+    ownedRods: ['bamboo'],
+    selectedReel: 'basic_reel',
+    ownedReels: ['basic_reel'],
+    selectedLine: 'mono_020',
+    ownedLines: ['mono_020'],
     hasSonar: false,
     hasPier: false,
     hasBoat: false,
@@ -75,6 +81,24 @@ export function normalizeSave(rawObj) {
   if (!save.encyclopedia || typeof save.encyclopedia !== 'object') save.encyclopedia = {};
   if (!Array.isArray(save.unlockedLocations)) save.unlockedLocations = [0];
   if (!save.linePower || save.linePower < 1) save.linePower = 1;
+  if (!Array.isArray(save.ownedRods) || !save.ownedRods.length) {
+    const rodIdx = Math.min(ROD_MODELS.length - 1, Math.max(0, (save.rodPower || 1) - 1));
+    save.ownedRods = ROD_MODELS.slice(0, rodIdx + 1).map((r) => r.id);
+    save.selectedRod = ROD_MODELS[rodIdx].id;
+  }
+  if (!Array.isArray(save.ownedReels) || !save.ownedReels.length) {
+    const reelIdx = Math.min(REEL_MODELS.length - 1, Math.max(0, (save.reelPower || 1) - 1));
+    save.ownedReels = REEL_MODELS.slice(0, reelIdx + 1).map((r) => r.id);
+    save.selectedReel = REEL_MODELS[reelIdx].id;
+  }
+  if (!Array.isArray(save.ownedLines) || !save.ownedLines.length) {
+    const lineIdx = Math.min(LINE_MODELS.length - 1, Math.max(0, (save.linePower || 1) - 1));
+    save.ownedLines = LINE_MODELS.slice(0, lineIdx + 1).map((l) => l.id);
+    save.selectedLine = LINE_MODELS[lineIdx].id;
+  }
+  if (!save.ownedRods.includes(save.selectedRod)) save.selectedRod = save.ownedRods[0];
+  if (!save.ownedReels.includes(save.selectedReel)) save.selectedReel = save.ownedReels[0];
+  if (!save.ownedLines.includes(save.selectedLine)) save.selectedLine = save.ownedLines[0];
   if (!Array.isArray(save.claimedAchievements)) save.claimedAchievements = [];
   if (save.caughtCount > 0) save.tutorialDone = true;
 

@@ -13,6 +13,9 @@ import {
   SEASONS,
   TACKLES,
   TOURNAMENT_MODES,
+  getLineModel,
+  getReelModel,
+  getRodModel,
 } from '../data/config.js';
 import { safeVibrate } from '../systems/audio.js';
 import { ensureNpcOrder, persistSave } from '../systems/save.js';
@@ -292,7 +295,8 @@ export function executeCastToPoint(game, tx, ty) {
   }
 
   const depthRatio = Math.max(0, Math.min(1, (nY - cy) / Math.max(1, nY - hY)));
-  game.maxDist = Number((1.5 + depthRatio * 22.5).toFixed(1));
+  const rodModel = getRodModel(save.selectedRod);
+  game.maxDist = Number((1.5 + depthRatio * (rodModel.maxDist - 1.5)).toFixed(1));
   game.fishDist = game.maxDist;
 
   const rod = getRodBaseAndTip(game);
@@ -321,8 +325,12 @@ export function hookFish(game) {
   game.tension = 18;
   game.isReeling = false;
   game.isRetrieving = false;
-  game.dartTimer = 1.6 + Math.random() * 1.4;
+  game.playerTilt = 0;
+  game.dartTimer = 1.8 + Math.random() * 1.4;
   game.dartDir = Math.random() < 0.5 ? -1 : 1;
+  game.dartActive = false;
+  game.dartCueTime = 0;
+  game.dartParried = false;
   game.sound.playSplash();
   addSplash(game, game.bobberX, game.bobberY, 10);
   triggerShake(game, game.currentFish.isTrophy ? 7 : 3.5, game.currentFish.isTrophy ? 0.32 : 0.18);
@@ -795,25 +803,70 @@ export function updateGame(game, dt, openTrophyModal) {
     }
   } else if (game.state === 'fighting' && game.currentFish) {
     const drag = DRAG_LEVELS[save.dragIndex] || DRAG_LEVELS[1];
-    game.dartTimer -= dt;
-    let dartBoost = 1.0;
-    if (game.dartTimer <= 0) {
-      game.dartTimer = 2.0 + Math.random() * 2.2;
-      game.dartDir = -game.dartDir;
-      addSplash(game, game.bobberX, game.bobberY, 5);
+    const rodModel = getRodModel(save.selectedRod);
+    const reelModel = getReelModel(save.selectedReel);
+    const lineModel = getLineModel(save.selectedLine);
+
+    if (game.dartActive) {
+      game.dartCueTime -= dt;
+      if (game.dartCueTime <= 0) {
+        game.dartActive = false;
+        game.dartParried = false;
+        game.dartTimer = 2.4 + Math.random() * 2.2;
+      }
+    } else {
+      game.dartTimer -= dt;
+      if (game.dartTimer <= 0) {
+        game.dartActive = true;
+        game.dartParried = false;
+        game.dartCueTime = 1.85;
+        game.dartDir = Math.random() < 0.5 ? -1 : 1;
+        addSplash(game, game.bobberX, game.bobberY, 7);
+      }
     }
-    if (game.dartTimer < 0.55) dartBoost = 1.32;
+
+    const counterDir = -game.dartDir;
+    const isCountering = game.dartActive && game.playerTilt === counterDir;
+
+    if (ui.btnTiltLeft) {
+      ui.btnTiltLeft.classList.toggle('counter-pulse', game.dartActive && counterDir < 0);
+      ui.btnTiltLeft.classList.toggle('active', game.playerTilt < 0);
+    }
+    if (ui.btnTiltRight) {
+      ui.btnTiltRight.classList.toggle('counter-pulse', game.dartActive && counterDir > 0);
+      ui.btnTiltRight.classList.toggle('active', game.playerTilt > 0);
+    }
+
+    if (isCountering && !game.dartParried) {
+      game.dartParried = true;
+      addFloatingText(game, 'ПАРИРОВАНО!', game.bobberX, game.bobberY - 24, '#34d399');
+    }
+
+    const dartBoost = game.dartActive ? (isCountering ? 0.62 : 1.38) : 1.0;
     const fishPull = game.currentFish.str * dartBoost * (0.7 + 0.5 * Math.sin(game.elapsed * 3.2));
     const durMult = save.durability > 0 ? 1.0 : 0.72;
-    const rodPowerMult = 1 + (save.rodPower - 1) * 0.18 + ((save.reelPower || 1) - 1) * 0.12;
-    const lineResist = Math.max(0.45, 1 - ((save.linePower || 1) - 1) * 0.12);
+    const gearMult = rodModel.power * reelModel.speed;
+    const lineResist = lineModel.resist;
+
+    if (isCountering) {
+      game.tension -= 34 * dt;
+    }
 
     if (game.isReeling) {
-      const reelSpeed = 3.2 * drag.pullMult * tackle.speedMult * rodPowerMult * durMult;
+      const parrySpeed = isCountering ? 1.35 : 1.0;
+      const reelSpeed = 3.1 * drag.pullMult * tackle.speedMult * gearMult * durMult * parrySpeed;
       game.fishDist = Math.max(0, game.fishDist - reelSpeed * dt);
       game.tension += 28 * drag.tensionRate * lineResist * fishPull * dt;
       game.rodBend = Math.min(1, game.rodBend + dt * 5);
-      if (game.tension >= drag.slipAt) {
+      if (game.dartActive && !isCountering) {
+        ui.fightStatus.textContent = counterDir < 0 ? '◀ УВЕДИТЕ ВЛЕВО!' : 'УВЕДИТЕ ВПРАВО! ▶';
+        ui.fightStatus.style.color = '#fbbf24';
+        ui.fightStatus.classList.add('blink-slip');
+      } else if (isCountering) {
+        ui.fightStatus.textContent = '● Отлично! Рывок погашен';
+        ui.fightStatus.style.color = '#34d399';
+        ui.fightStatus.classList.remove('blink-slip');
+      } else if (game.tension >= drag.slipAt) {
         game.sound.playDragClick();
         game.fishDist = Math.min(game.maxDist, game.fishDist + fishPull * 0.9 * dt);
         ui.fightStatus.textContent = '● ТРЕЩОТКА / ФРИКЦИОН ТРАВИТ';
@@ -828,9 +881,15 @@ export function updateGame(game, dt, openTrophyModal) {
       game.tension -= 42 * dt;
       game.rodBend = Math.max(0.2, game.rodBend - dt * 3);
       game.fishDist = Math.min(game.maxDist, game.fishDist + fishPull * 1.15 * dt);
-      ui.fightStatus.textContent = '● Ослабьте, рыба тянет';
-      ui.fightStatus.style.color = '#38bdf8';
-      ui.fightStatus.classList.remove('blink-slip');
+      if (game.dartActive && !isCountering) {
+        ui.fightStatus.textContent = counterDir < 0 ? '◀ УВЕДИТЕ ВЛЕВО!' : 'УВЕДИТЕ ВПРАВО! ▶';
+        ui.fightStatus.style.color = '#fbbf24';
+        ui.fightStatus.classList.add('blink-slip');
+      } else {
+        ui.fightStatus.textContent = '● Ослабьте, рыба тянет';
+        ui.fightStatus.style.color = '#38bdf8';
+        ui.fightStatus.classList.remove('blink-slip');
+      }
     }
 
     game.tension = Math.max(0, Math.min(100, game.tension));
@@ -840,29 +899,33 @@ export function updateGame(game, dt, openTrophyModal) {
       addFloatingText(game, 'ОБРЫВ!', game.bobberX, game.bobberY - 20, '#ef4444');
       save.durability = Math.max(0, save.durability - 8);
       persistSave(save);
-      resetToIdle(game, 'Обрыв! Ослабьте фрикцион или усильте леску.');
+      resetToIdle(game, 'Обрыв! Гасите рывки (←/→) или усильте леску.');
       return;
     }
 
     const rod = getRodBaseAndTip(game);
     const progress = 1 - game.fishDist / Math.max(0.1, game.maxDist);
+    const dartOffset = game.dartActive ? game.dartDir * 24 * (1 - progress * 0.5) : 0;
     if (isWinter && game.iceHole) {
       game.bobberX = game.iceHole.x * game.W + Math.sin(game.elapsed * 12) * 5 * (1 - progress);
       game.bobberY = game.iceHole.y * game.H - progress * 14;
     } else {
-      game.bobberX = game.castTargetX + (rod.tipX - game.castTargetX) * progress + Math.sin(game.elapsed * 9) * 8 * (1 - progress);
+      game.bobberX = game.castTargetX + (rod.tipX - game.castTargetX) * progress + Math.sin(game.elapsed * 9) * 8 * (1 - progress) + dartOffset;
       game.bobberY = game.castTargetY + (rod.tipY + 24 - game.castTargetY) * progress;
     }
 
     ui.fightDist.textContent = `${game.fishDist.toFixed(1)} м`;
     ui.tensionFill.style.width = `${game.tension}%`;
-    ui.fightSub.textContent = `Фрикцион ${drag.name} (${drag.pct}%): ${drag.desc}`;
+    ui.fightSub.textContent = `${rodModel.name} • ${lineModel.name.split(' ')[0]} • Фрикц ${drag.pct}%`;
     ui.btnNet.classList.toggle('hidden', !(game.maxDist > 0 && game.fishDist / game.maxDist <= 0.22));
 
     if (game.fishDist <= 0.15) {
       onCatchSuccess(game, false, openTrophyModal);
     }
   } else {
+    game.playerTilt = 0;
     game.rodBend = Math.max(0, game.rodBend - dt * 4);
   }
+
+  game.smoothTilt += (game.playerTilt - game.smoothTilt) * Math.min(1, dt * 10);
 }

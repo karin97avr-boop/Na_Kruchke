@@ -8,10 +8,13 @@ import {
   DAILY_REWARDS,
   DRAG_LEVELS,
   FISH_SPECIES,
+  LINE_MODELS,
   LOCATIONS,
   MORPHS,
   QUEST_POOL,
   RARITY,
+  REEL_MODELS,
+  ROD_MODELS,
   SEASONS,
   SHOP_BAITS,
   TACKLES,
@@ -48,6 +51,7 @@ export function createUIController(game, showErrorBanner) {
   let resetConfirmArmed = false;
   let shopBaitCat = 'all';
   let dropBaitCat = 'all';
+  let shopGearCat = 'rods';
 
   function openTrophyModal(entry, isFromBag) {
     game.lastCaughtFish = entry;
@@ -264,50 +268,145 @@ export function createUIController(game, showErrorBanner) {
 
   function renderShopGearAndRepair() {
     const { save } = game;
-    const rodCost = 80 * save.rodPower;
-    const reelCost = 70 * (save.reelPower || 1);
-    const lineCost = 65 * (save.linePower || 1);
     const repairCost = Math.max(10, Math.round((100 - save.durability) * 0.6));
 
-    ui.shopGearList.innerHTML =
-      `<div class="list-item"><div><div style="font-weight:800;">Усиление удилища (ур. ${save.rodPower})</div><div style="font-size:11px;color:#94a3b8;">+18% к скорости вываживания</div></div><button type="button" id="buy-rod" class="btn btn-amber">${rodCost} 🪙</button></div>` +
-      `<div class="list-item"><div><div style="font-weight:800;">Усиление катушки (ур. ${save.reelPower || 1})</div><div style="font-size:11px;color:#94a3b8;">+12% к тяге при подмотке</div></div><button type="button" id="buy-reel" class="btn btn-amber">${reelCost} 🪙</button></div>` +
-      `<div class="list-item"><div><div style="font-weight:800;">Прочная леска (ур. ${save.linePower || 1})</div><div style="font-size:11px;color:#94a3b8;">-12% к росту натяжения до обрыва</div></div><button type="button" id="buy-line" class="btn btn-amber">${lineCost} 🪙</button></div>` +
-      `<div class="list-item"><div><div style="font-weight:800;color:#7dd3fc;">Эхолот (радар)</div><div style="font-size:11px;color:#94a3b8;">Показывает глубину и трофейную точку на воде</div></div>${save.hasSonar ? '<span class="badge" style="color:#6ee7b7;">Куплено</span>' : '<button type="button" id="buy-sonar" class="btn btn-sky">220 🪙</button>'}</div>`;
+    const gearCats = [
+      { id: 'rods', name: 'Удилища' },
+      { id: 'reels', name: 'Катушки' },
+      { id: 'lines', name: 'Лески' },
+      { id: 'sonar', name: 'Эхолот' },
+    ];
+    let gearHtml =
+      '<div class="cat-pills">' +
+      gearCats.map((c) => `<button type="button" class="cat-pill${shopGearCat === c.id ? ' active' : ''}" data-gear-cat="${c.id}">${c.name}</button>`).join('') +
+      '</div>';
 
-    ui.shopRepairList.innerHTML =
-      `<div class="list-item"><div><div style="font-weight:800;">Ремонт снасти (${save.durability}%)</div><div style="font-size:11px;color:#94a3b8;">Восстановить прочность до 100%</div></div><button type="button" id="buy-repair" class="btn btn-emerald">${repairCost} 🪙</button></div>` +
-      `<div class="list-item"><div><div style="font-weight:800;">Деревянные мостки</div><div style="font-size:11px;color:#94a3b8;">Уютный настил у берега</div></div>${save.hasPier ? '<span class="badge">Куплено</span>' : '<button type="button" id="buy-pier" class="btn btn-amber">120 🪙</button>'}</div>` +
-      `<div class="list-item"><div><div style="font-weight:800;">Рыбацкая лодка</div><div style="font-size:11px;color:#94a3b8;">Визуальный апгрейд на воде</div></div>${save.hasBoat ? '<span class="badge">Куплено</span>' : '<button type="button" id="buy-boat" class="btn btn-amber">260 🪙</button>'}</div>`;
+    if (shopGearCat === 'rods') {
+      for (const r of ROD_MODELS) {
+        const owned = save.ownedRods.includes(r.id);
+        const equipped = save.selectedRod === r.id;
+        const btnHtml = equipped
+          ? '<span class="badge" style="color:#6ee7b7;border-color:rgba(52,211,153,0.5);">В руках</span>'
+          : (owned
+            ? `<button type="button" class="btn btn-emerald" style="font-size:11px;padding:7px 10px;" data-equip-rod="${r.id}">Выбрать</button>`
+            : `<button type="button" class="btn btn-amber" style="font-size:11px;padding:7px 10px;" data-buy-rod="${r.id}">${r.cost} 🪙</button>`);
+        gearHtml += `<div class="list-item"><div style="display:flex;align-items:center;gap:9px;"><span class="rod-thumb"><img src="${r.preview}" alt="${r.name}" /></span><div><div style="font-weight:800;font-size:12px;">${r.name}</div><div style="font-size:10px;color:#94a3b8;">${r.desc}</div><div style="font-size:10px;color:#fde68a;font-weight:700;margin-top:2px;">Тяга ×${r.power.toFixed(2)} • Дальность ${r.maxDist} м</div></div></div>${btnHtml}</div>`;
+      }
+    } else if (shopGearCat === 'reels') {
+      for (const rl of REEL_MODELS) {
+        const owned = save.ownedReels.includes(rl.id);
+        const equipped = save.selectedReel === rl.id;
+        const btnHtml = equipped
+          ? '<span class="badge" style="color:#6ee7b7;border-color:rgba(52,211,153,0.5);">В руках</span>'
+          : (owned
+            ? `<button type="button" class="btn btn-emerald" style="font-size:11px;padding:7px 10px;" data-equip-reel="${rl.id}">Выбрать</button>`
+            : `<button type="button" class="btn btn-amber" style="font-size:11px;padding:7px 10px;" data-buy-reel="${rl.id}">${rl.cost} 🪙</button>`);
+        gearHtml += `<div class="list-item"><div><div style="font-weight:800;font-size:12px;">${rl.name}</div><div style="font-size:10px;color:#94a3b8;">${rl.desc}</div><div style="font-size:10px;color:#7dd3fc;font-weight:700;margin-top:2px;">Скорость подмотки ×${rl.speed.toFixed(2)}</div></div>${btnHtml}</div>`;
+      }
+    } else if (shopGearCat === 'lines') {
+      for (const ln of LINE_MODELS) {
+        const owned = save.ownedLines.includes(ln.id);
+        const equipped = save.selectedLine === ln.id;
+        const resistPct = Math.round((1 - ln.resist) * 100);
+        const btnHtml = equipped
+          ? '<span class="badge" style="color:#6ee7b7;border-color:rgba(52,211,153,0.5);">Намотана</span>'
+          : (owned
+            ? `<button type="button" class="btn btn-emerald" style="font-size:11px;padding:7px 10px;" data-equip-line="${ln.id}">Выбрать</button>`
+            : `<button type="button" class="btn btn-amber" style="font-size:11px;padding:7px 10px;" data-buy-line="${ln.id}">${ln.cost} 🪙</button>`);
+        gearHtml += `<div class="list-item"><div><div style="font-weight:800;font-size:12px;">${ln.name}</div><div style="font-size:10px;color:#94a3b8;">${ln.desc}</div><div style="font-size:10px;color:#34d399;font-weight:700;margin-top:2px;">Защита от натяжения: -${resistPct}%</div></div>${btnHtml}</div>`;
+      }
+    } else {
+      gearHtml += `<div class="list-item"><div><div style="font-weight:800;color:#7dd3fc;">Эхолот (радар)</div><div style="font-size:11px;color:#94a3b8;">Показывает глубину и трофейную точку на воде (+45% к весу и редким видам)</div></div>${save.hasSonar ? '<span class="badge" style="color:#6ee7b7;">Куплено</span>' : '<button type="button" id="buy-sonar" class="btn btn-sky">220 🪙</button>'}</div>`;
+    }
 
-    el('buy-rod').addEventListener('click', () => {
-      if (save.coins < rodCost) { showToast(game, 'Недостаточно монет'); return; }
-      save.coins -= rodCost;
-      save.rodPower += 1;
-      persistSave(save);
-      updateHud(game);
-      renderShopGearAndRepair();
-      showToast(game, 'Удилище усилено!');
+    ui.shopGearList.innerHTML = gearHtml;
+
+    ui.shopGearList.querySelectorAll('[data-gear-cat]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        shopGearCat = btn.getAttribute('data-gear-cat') || 'rods';
+        renderShopGearAndRepair();
+      });
     });
 
-    el('buy-reel').addEventListener('click', () => {
-      if (save.coins < reelCost) { showToast(game, 'Недостаточно монет'); return; }
-      save.coins -= reelCost;
-      save.reelPower = (save.reelPower || 1) + 1;
-      persistSave(save);
-      updateHud(game);
-      renderShopGearAndRepair();
-      showToast(game, 'Катушка усилена!');
+    ui.shopGearList.querySelectorAll('[data-buy-rod]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const rid = btn.getAttribute('data-buy-rod');
+        const m = ROD_MODELS.find((x) => x.id === rid);
+        if (!m || save.ownedRods.includes(rid)) return;
+        if (save.coins < m.cost) { showToast(game, 'Недостаточно монет'); return; }
+        save.coins -= m.cost;
+        save.ownedRods.push(rid);
+        save.selectedRod = rid;
+        persistSave(save);
+        updateHud(game);
+        renderShopGearAndRepair();
+        showToast(game, `Куплено удилище: ${m.name}!`);
+      });
     });
 
-    el('buy-line').addEventListener('click', () => {
-      if (save.coins < lineCost) { showToast(game, 'Недостаточно монет'); return; }
-      save.coins -= lineCost;
-      save.linePower = (save.linePower || 1) + 1;
-      persistSave(save);
-      updateHud(game);
-      renderShopGearAndRepair();
-      showToast(game, 'Леска усилена!');
+    ui.shopGearList.querySelectorAll('[data-equip-rod]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const rid = btn.getAttribute('data-equip-rod');
+        if (!save.ownedRods.includes(rid)) return;
+        save.selectedRod = rid;
+        persistSave(save);
+        renderShopGearAndRepair();
+        showToast(game, `Выбрано: ${ROD_MODELS.find((x) => x.id === rid)?.name}`);
+      });
+    });
+
+    ui.shopGearList.querySelectorAll('[data-buy-reel]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const rid = btn.getAttribute('data-buy-reel');
+        const m = REEL_MODELS.find((x) => x.id === rid);
+        if (!m || save.ownedReels.includes(rid)) return;
+        if (save.coins < m.cost) { showToast(game, 'Недостаточно монет'); return; }
+        save.coins -= m.cost;
+        save.ownedReels.push(rid);
+        save.selectedReel = rid;
+        persistSave(save);
+        updateHud(game);
+        renderShopGearAndRepair();
+        showToast(game, `Куплена катушка: ${m.name}!`);
+      });
+    });
+
+    ui.shopGearList.querySelectorAll('[data-equip-reel]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const rid = btn.getAttribute('data-equip-reel');
+        if (!save.ownedReels.includes(rid)) return;
+        save.selectedReel = rid;
+        persistSave(save);
+        renderShopGearAndRepair();
+        showToast(game, `Выбрана: ${REEL_MODELS.find((x) => x.id === rid)?.name}`);
+      });
+    });
+
+    ui.shopGearList.querySelectorAll('[data-buy-line]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const lid = btn.getAttribute('data-buy-line');
+        const m = LINE_MODELS.find((x) => x.id === lid);
+        if (!m || save.ownedLines.includes(lid)) return;
+        if (save.coins < m.cost) { showToast(game, 'Недостаточно монет'); return; }
+        save.coins -= m.cost;
+        save.ownedLines.push(lid);
+        save.selectedLine = lid;
+        persistSave(save);
+        updateHud(game);
+        renderShopGearAndRepair();
+        showToast(game, `Куплена леска: ${m.name}!`);
+      });
+    });
+
+    ui.shopGearList.querySelectorAll('[data-equip-line]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const lid = btn.getAttribute('data-equip-line');
+        if (!save.ownedLines.includes(lid)) return;
+        save.selectedLine = lid;
+        persistSave(save);
+        renderShopGearAndRepair();
+        showToast(game, `Намотана: ${LINE_MODELS.find((x) => x.id === lid)?.name}`);
+      });
     });
 
     const bs = el('buy-sonar');
@@ -322,6 +421,11 @@ export function createUIController(game, showErrorBanner) {
         showToast(game, 'Эхолот куплен! Ищите голубой радар на воде.');
       });
     }
+
+    ui.shopRepairList.innerHTML =
+      `<div class="list-item"><div><div style="font-weight:800;">Ремонт снасти (${save.durability}%)</div><div style="font-size:11px;color:#94a3b8;">Восстановить прочность до 100%</div></div><button type="button" id="buy-repair" class="btn btn-emerald">${repairCost} 🪙</button></div>` +
+      `<div class="list-item"><div><div style="font-weight:800;">Деревянные мостки</div><div style="font-size:11px;color:#94a3b8;">Уютный настил у берега</div></div>${save.hasPier ? '<span class="badge">Куплено</span>' : '<button type="button" id="buy-pier" class="btn btn-amber">120 🪙</button>'}</div>` +
+      `<div class="list-item"><div><div style="font-weight:800;">Рыбацкая лодка</div><div style="font-size:11px;color:#94a3b8;">Визуальный апгрейд на воде</div></div>${save.hasBoat ? '<span class="badge">Куплено</span>' : '<button type="button" id="buy-boat" class="btn btn-amber">260 🪙</button>'}</div>`;
 
     el('buy-repair').addEventListener('click', () => {
       if (save.durability >= 100) { showToast(game, 'Снасть в идеале'); return; }
@@ -534,12 +638,17 @@ export function createUIController(game, showErrorBanner) {
   }
 
   function bindEvents() {
+    let swipeStartX = null;
     ui.canvas.addEventListener('pointerdown', (e) => {
       if (isBaitDropdownOpen()) {
         closeBaitDropdown();
         return;
       }
       if (isAnyModalOpen()) return;
+      if (game.state === 'fighting') {
+        swipeStartX = e.clientX;
+        return;
+      }
       if (game.state !== 'idle' && game.state !== 'waiting') return;
       const rect = ui.canvas.getBoundingClientRect();
       const x = e.clientX - rect.left;
@@ -549,10 +658,35 @@ export function createUIController(game, showErrorBanner) {
       }
     });
 
+    ui.canvas.addEventListener('pointermove', (e) => {
+      if (game.state !== 'fighting' || swipeStartX === null) return;
+      const dx = e.clientX - swipeStartX;
+      if (dx < -18) game.playerTilt = -1;
+      else if (dx > 18) game.playerTilt = 1;
+    });
+
+    const releaseTilt = () => {
+      swipeStartX = null;
+      game.playerTilt = 0;
+    };
+
+    if (ui.btnTiltLeft) {
+      ui.btnTiltLeft.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        if (game.state === 'fighting') game.playerTilt = -1;
+      });
+    }
+    if (ui.btnTiltRight) {
+      ui.btnTiltRight.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        if (game.state === 'fighting') game.playerTilt = 1;
+      });
+    }
+
     ui.btnAction.addEventListener('pointerdown', onActionDown);
-    window.addEventListener('pointerup', onActionUp);
-    window.addEventListener('pointercancel', onActionUp);
-    window.addEventListener('blur', onActionUp);
+    window.addEventListener('pointerup', () => { onActionUp(); releaseTilt(); });
+    window.addEventListener('pointercancel', () => { onActionUp(); releaseTilt(); });
+    window.addEventListener('blur', () => { onActionUp(); releaseTilt(); });
 
     document.addEventListener('keydown', (e) => {
       if (e.code === 'Escape') {
@@ -560,13 +694,28 @@ export function createUIController(game, showErrorBanner) {
         setTimeout(flushPendingCatchIfClosed, 0);
         return;
       }
-      if (e.code !== 'Space' || isAnyModalOpen() || isBaitDropdownOpen()) return;
+      if (isAnyModalOpen() || isBaitDropdownOpen()) return;
+      if (game.state === 'fighting' && (e.code === 'ArrowLeft' || e.code === 'KeyA')) {
+        e.preventDefault();
+        game.playerTilt = -1;
+        return;
+      }
+      if (game.state === 'fighting' && (e.code === 'ArrowRight' || e.code === 'KeyD')) {
+        e.preventDefault();
+        game.playerTilt = 1;
+        return;
+      }
+      if (e.code !== 'Space') return;
       e.preventDefault();
       if (e.repeat) return;
       onActionDown();
     });
 
     document.addEventListener('keyup', (e) => {
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA' || e.code === 'ArrowRight' || e.code === 'KeyD') {
+        game.playerTilt = 0;
+        return;
+      }
       if (e.code !== 'Space') return;
       e.preventDefault();
       onActionUp();

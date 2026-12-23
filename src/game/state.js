@@ -67,6 +67,8 @@ export function collectUI() {
     btnAction: el('btn-action'),
     actionIcon: el('action-icon'),
     actionText: el('action-text'),
+    btnTiltLeft: el('btn-tilt-left'),
+    btnTiltRight: el('btn-tilt-right'),
     btnNet: el('btn-net'),
     netIcon: el('net-icon'),
     catchModal: el('catch-modal'),
@@ -199,8 +201,13 @@ export function createGameState(save, ui, sound) {
     fishDist: 12,
     tension: 0,
     rodBend: 0,
+    playerTilt: 0,
+    smoothTilt: 0,
     dartTimer: 0,
     dartDir: 1,
+    dartActive: false,
+    dartCueTime: 0,
+    dartParried: false,
     lastCaughtFish: null,
     iceHole: null,
     shakeTime: 0,
@@ -246,15 +253,16 @@ export function getNearWaterY(game) {
 
 export function getRodBaseAndTip(game) {
   const tackle = TACKLES[game.save.tackleIndex] || TACKLES[0];
-  const baseX = game.W * 0.08;
+  const tiltShift = (game.smoothTilt || 0) * 52;
+  const baseX = game.W * 0.08 + (game.smoothTilt || 0) * 8;
   const baseY = game.H * 0.98;
   if (isWinterSeason(game)) {
-    const tipX = game.iceHole ? game.iceHole.x * game.W : game.W * 0.46;
+    const tipX = (game.iceHole ? game.iceHole.x * game.W : game.W * 0.46) + tiltShift * 0.45;
     const tipY = (game.iceHole ? game.iceHole.y * game.H - 42 : game.H * 0.68) + game.rodBend * 22;
     return { baseX, baseY, tipX, tipY };
   }
   const lenMult = tackle.id === 'float' ? 1.0 : (tackle.id === 'spinning' ? 0.84 : 0.92);
-  const tipX = game.W * (0.48 * lenMult + 0.06);
+  const tipX = game.W * (0.48 * lenMult + 0.06) + tiltShift;
   const tipY = game.H * (0.61 + (1 - lenMult) * 0.08) + game.rodBend * 28;
   return { baseX, baseY, tipX, tipY };
 }
@@ -355,6 +363,16 @@ export function setActionUI(game) {
   const isWinter = isWinterSeason(game);
   const tackle = TACKLES[save.tackleIndex] || TACKLES[0];
 
+  const isFighting = state === 'fighting';
+  if (ui.btnTiltLeft) {
+    ui.btnTiltLeft.classList.toggle('hidden', !isFighting);
+    if (!isFighting) ui.btnTiltLeft.classList.remove('counter-pulse', 'active');
+  }
+  if (ui.btnTiltRight) {
+    ui.btnTiltRight.classList.toggle('hidden', !isFighting);
+    if (!isFighting) ui.btnTiltRight.classList.remove('counter-pulse', 'active');
+  }
+
   if (state === 'idle') {
     ui.actionIcon.innerHTML = isWinter ? SVG_ICONS.actIce : SVG_ICONS.actCast;
     ui.actionText.textContent = isWinter ? 'ЛУНКА' : 'ЗАБРОС';
@@ -411,6 +429,10 @@ export function resetToIdle(game, toastMsg) {
   game.state = 'idle';
   game.isReeling = false;
   game.isRetrieving = false;
+  game.playerTilt = 0;
+  game.dartActive = false;
+  game.dartCueTime = 0;
+  game.dartParried = false;
   game.currentFish = null;
   game.tension = 0;
   game.rodBend = 0;
