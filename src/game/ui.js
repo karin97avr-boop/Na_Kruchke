@@ -180,17 +180,19 @@ export function createUIController(game, showErrorBanner) {
 
   function renderLocationsModal() {
     const { save } = game;
+    const locCoins = el('loc-coins-badge');
+    if (locCoins) locCoins.textContent = `${save.coins} 🪙`;
     let html = '';
     for (let i = 0; i < LOCATIONS.length; i++) {
       const loc = LOCATIONS[i];
       const unlocked = save.unlockedLocations.includes(i);
       const selected = save.selectedLocation === i;
       const actionHtml = selected
-        ? '<span class="badge" style="border-color:rgba(52,211,153,0.6);color:#6ee7b7;">Выбрано</span>'
+        ? '<span class="shop-owned-tag">Выбрано</span>'
         : (unlocked
-          ? `<button type="button" class="btn btn-emerald" data-select-loc="${i}">Выбрать</button>`
-          : `<button type="button" class="btn btn-amber" data-unlock-loc="${i}">${loc.cost} 🪙</button>`);
-      html += `<div class="list-item"><div><div style="font-weight:800;">${loc.name} <span class="badge">×${loc.mult.toFixed(2)}</span></div><div style="font-size:10px;color:#94a3b8;margin-top:2px;">${loc.bonus}</div></div>${actionHtml}</div>`;
+          ? `<button type="button" class="btn shop-equip-btn" data-select-loc="${i}">Выбрать</button>`
+          : `<button type="button" class="btn shop-buy-btn" data-unlock-loc="${i}">${loc.cost} 🪙</button>`);
+      html += `<div class="list-item"><div class="shop-item-main"><span class="loc-thumb"><img src="${loc.bgImage}" alt="${loc.name}" loading="lazy" /></span><div class="shop-item-info"><div class="shop-item-title"><span>${loc.name}</span><span class="cat-tag">×${loc.mult.toFixed(2)}</span></div><div class="shop-item-desc">${loc.bonus}</div></div></div>${actionHtml}</div>`;
     }
     ui.locList.innerHTML = html;
 
@@ -502,17 +504,17 @@ export function createUIController(game, showErrorBanner) {
 
     ui.bagStats.innerHTML =
       `<div class="stat-box"><span class="hud-lbl">Улов</span><div class="hud-val">${save.caughtCount}</div></div>` +
-      `<div class="stat-box"><span class="hud-lbl">Износ</span><div class="hud-val" style="color:${save.durability < 30 ? '#ef4444' : '#34d399'};">${save.durability}%</div></div>` +
-      `<div class="stat-box"><span class="hud-lbl">Репутация</span><div class="hud-val" style="color:#38bdf8;">${save.npcRep}</div></div>`;
+      `<div class="stat-box"><span class="hud-lbl">Износ</span><div class="hud-val ${save.durability < 30 ? 'j-accent-rust' : 'j-accent-green'}">${save.durability}%</div></div>` +
+      `<div class="stat-box"><span class="hud-lbl">Репутация</span><div class="hud-val j-accent-teal">${save.npcRep}</div></div>`;
 
     if (!save.bagHistory.length) {
-      ui.bagList.innerHTML = '<div class="list-item" style="justify-content:center;color:#94a3b8;font-size:12px;">Садок пока пуст — поймайте первую рыбу!</div>';
+      ui.bagList.innerHTML = '<div class="list-item j-muted" style="justify-content:center;font-size:12px;">Садок пока пуст — поймайте первую рыбу!</div>';
     } else {
       ui.bagList.innerHTML = save.bagHistory
         .map((item, i) => {
           const morphLbl = MORPHS[item.morph]?.label ? ` • ${MORPHS[item.morph].label}` : '';
-          const relLbl = item.released ? ' • 🌊' : '';
-          return `<div class="list-item clickable" data-bag-idx="${i}"><div><div style="font-weight:800;">${item.name} — ${item.weight.toFixed(2)} кг${relLbl}</div><div style="font-size:10px;color:#94a3b8;">${item.locName} • ${item.seasonName} • ${item.tackleName}${morphLbl}</div></div><span class="badge">Карточка</span></div>`;
+          const relLbl = item.released ? ' • отпущена' : '';
+          return `<div class="list-item clickable" data-bag-idx="${i}"><div class="shop-item-info"><div class="shop-item-title">${item.name} — ${item.weight.toFixed(2)} кг${relLbl}</div><div class="shop-item-desc">${item.locName} • ${item.seasonName} • ${item.tackleName}${morphLbl}</div></div><span class="j-badge">Карточка</span></div>`;
         })
         .join('');
 
@@ -545,9 +547,7 @@ export function createUIController(game, showErrorBanner) {
       redrawCell();
 
       const lbl = document.createElement('div');
-      lbl.style.fontWeight = '700';
-      lbl.style.marginTop = '3px';
-      lbl.style.color = enc ? '#f8fafc' : '#64748b';
+      lbl.className = enc ? 'album-lbl caught' : 'album-lbl';
       lbl.textContent = enc ? sp.name : '???';
 
       cell.appendChild(cv);
@@ -593,20 +593,20 @@ export function createUIController(game, showErrorBanner) {
       const totalKg = Number(save.totalWeight || 0).toFixed(1);
       const locRows = LOCATIONS.map((l) => {
         const rec = save.locRecords[l.id];
-        return `<div style="display:flex;justify-content:space-between;font-size:11px;padding:3px 0;border-bottom:1px solid rgba(148,163,184,0.12);"><span>${l.name}</span><span style="color:${rec ? '#34d399' : '#64748b'};font-weight:700;">${rec ? `${rec.toFixed(2)} кг` : '—'}</span></div>`;
+        return `<div class="j-row j-divider"><span>${l.name}</span><span class="${rec ? 'j-accent-green' : 'j-muted'}" style="font-weight:800;">${rec ? `${rec.toFixed(2)} кг` : '—'}</span></div>`;
       }).join('');
 
       ui.bagProfileStats.innerHTML =
         `<div class="list-item" style="flex-direction:column;align-items:stretch;gap:5px;">` +
-        `<div style="font-weight:800;color:#fbbf24;font-size:12px;">Сводка рыболова</div>` +
-        `<div style="display:flex;justify-content:space-between;font-size:11px;"><span style="color:#94a3b8;">Общий выловленный вес</span><strong>${totalKg} кг</strong></div>` +
-        `<div style="display:flex;justify-content:space-between;font-size:11px;"><span style="color:#94a3b8;">Поймано / Отпущено</span><strong>${save.caughtCount} / ${save.releasedCount || 0}</strong></div>` +
-        `<div style="display:flex;justify-content:space-between;font-size:11px;"><span style="color:#94a3b8;">Любимая наживка</span><strong style="color:#fde68a;">${favBaitName}</strong></div>` +
-        `<div style="display:flex;justify-content:space-between;font-size:11px;"><span style="color:#94a3b8;">Побед в турнирах</span><strong style="color:#38bdf8;">${save.tournamentsWon || 0}</strong></div>` +
-        `<div style="display:flex;justify-content:space-between;font-size:11px;"><span style="color:#94a3b8;">Активные бонусы</span><strong style="color:#34d399;">${[save.hasPier ? 'Мостки +15%' : '', save.hasBoat ? 'Лодка (ямы)' : '', save.hasSonar ? 'Эхолот' : ''].filter(Boolean).join(', ') || 'Нет'}</strong></div>` +
+        `<div class="shop-item-title j-accent-gold">Сводка рыболова</div>` +
+        `<div class="j-row"><span class="j-muted">Общий выловленный вес</span><strong>${totalKg} кг</strong></div>` +
+        `<div class="j-row"><span class="j-muted">Поймано / Отпущено</span><strong>${save.caughtCount} / ${save.releasedCount || 0}</strong></div>` +
+        `<div class="j-row"><span class="j-muted">Любимая наживка</span><strong class="j-accent-gold">${favBaitName}</strong></div>` +
+        `<div class="j-row"><span class="j-muted">Побед в турнирах</span><strong class="j-accent-teal">${save.tournamentsWon || 0}</strong></div>` +
+        `<div class="j-row"><span class="j-muted">Активные бонусы</span><strong class="j-accent-green">${[save.hasPier ? 'Мостки +15%' : '', save.hasBoat ? 'Лодка (ямы)' : '', save.hasSonar ? 'Эхолот' : ''].filter(Boolean).join(', ') || 'Нет'}</strong></div>` +
         `</div>` +
         `<div class="list-item" style="flex-direction:column;align-items:stretch;gap:3px;">` +
-        `<div style="font-weight:800;color:#7dd3fc;font-size:12px;margin-bottom:2px;">Доска почёта (рекорды водоёмов)</div>` +
+        `<div class="shop-item-title j-accent-teal" style="margin-bottom:2px;">Доска почёта (рекорды водоёмов)</div>` +
         `${locRows}</div>`;
     }
   }
@@ -1030,15 +1030,15 @@ export function createUIController(game, showErrorBanner) {
       const fc = getBiteForecast(game);
 
       const forecastRows = fc.top
-        .map((r) => `<div style="display:flex;justify-content:space-between;font-size:11px;margin-top:3px;"><span>${r.sp.name} <span style="color:#94a3b8;">(${r.bestBait})</span></span><span style="color:#34d399;font-weight:700;">${r.pct}%</span></div>`)
+        .map((r) => `<div class="j-row" style="margin-top:3px;"><span>${r.sp.name} <span class="j-muted">(${r.bestBait})</span></span><span class="j-accent-green" style="font-weight:800;">${r.pct}%</span></div>`)
         .join('');
 
       ui.questsContent.innerHTML =
-        `<div class="list-item"><div><div style="font-weight:800;color:#fde68a;">Ежедневный бонус (День ${nextStreak})</div><div style="font-size:10px;color:#94a3b8;">Заходите каждый день за наградой</div></div>${canClaimDaily ? `<button type="button" id="btn-claim-daily" class="btn btn-amber" style="font-size:11px;padding:7px 10px;">+${dailyReward} 🪙</button>` : '<span class="badge" style="color:#6ee7b7;">Получено</span>'}</div>` +
-        `<div class="list-item" style="flex-direction:column;align-items:stretch;gap:4px;"><div style="display:flex;justify-content:space-between;align-items:center;"><span style="font-weight:800;color:#7dd3fc;font-size:12px;">Прогноз клёва • ${fc.locName}</span><span class="badge">${fc.timeLabel}, ${fc.weatherLabel}</span></div>${forecastRows}</div>` +
-        `<div class="list-item"><div><div style="font-weight:800;color:#fbbf24;">${q.title}</div><div style="font-size:11px;color:#cbd5e1;">Прогресс: ${save.questProgress}/${q.target}</div></div><span class="badge">+${q.reward} 🪙</span></div>` +
-        `<div class="list-item"><div><div style="font-weight:800;color:#38bdf8;">Челлендж соседа: ${ch.title}</div><div style="font-size:11px;color:#cbd5e1;">Прогресс: ${save.challengeProgress}/${ch.target} • Реп: ${save.npcRep}</div></div><span class="badge">+${ch.reward} 🪙</span></div>` +
-        `<div class="list-item"><div><div style="font-weight:800;">Рыба дня: ${fod.name} • Заказ: ${ord.name} (${ord.minW.toFixed(1)}+ кг)</div><div style="font-size:10px;color:#94a3b8;">Двойная награда при продаже</div></div><span class="badge">×2</span></div>`;
+        `<div class="list-item"><div class="shop-item-info"><div class="shop-item-title j-accent-gold">Ежедневный бонус (День ${nextStreak})</div><div class="shop-item-desc">Заходите каждый день за наградой</div></div>${canClaimDaily ? `<button type="button" id="btn-claim-daily" class="btn shop-buy-btn">+${dailyReward} 🪙</button>` : '<span class="shop-owned-tag">Получено</span>'}</div>` +
+        `<div class="list-item" style="flex-direction:column;align-items:stretch;gap:4px;"><div class="j-row"><span class="shop-item-title j-accent-teal">Прогноз клёва • ${fc.locName}</span><span class="j-badge">${fc.timeLabel}, ${fc.weatherLabel}</span></div>${forecastRows}</div>` +
+        `<div class="list-item"><div class="shop-item-info"><div class="shop-item-title">${q.title}</div><div class="shop-item-desc">Прогресс: ${save.questProgress}/${q.target}</div></div><span class="j-badge j-accent-gold">+${q.reward} 🪙</span></div>` +
+        `<div class="list-item"><div class="shop-item-info"><div class="shop-item-title j-accent-teal">Челлендж соседа: ${ch.title}</div><div class="shop-item-desc">Прогресс: ${save.challengeProgress}/${ch.target} • Реп: ${save.npcRep}</div></div><span class="j-badge j-accent-gold">+${ch.reward} 🪙</span></div>` +
+        `<div class="list-item"><div class="shop-item-info"><div class="shop-item-title">Рыба дня: ${fod.name} • Заказ: ${ord.name} (${ord.minW.toFixed(1)}+ кг)</div><div class="shop-item-desc">Двойная награда при продаже</div></div><span class="j-badge j-accent-rust">×2</span></div>`;
 
       const claimBtn = el('btn-claim-daily');
       if (claimBtn) {
@@ -1060,18 +1060,18 @@ export function createUIController(game, showErrorBanner) {
         const mins = Math.floor(t.timeLeft / 60);
         const secs = Math.floor(t.timeLeft % 60);
         const rows = getTournamentStandings(t)
-          .map((r, idx) => `<div class="list-item" style="${r.isPlayer ? 'border-color:rgba(251,191,36,0.65);background:rgba(251,191,36,0.12);' : ''}"><div style="font-weight:800;">#${idx + 1} ${r.name}</div><span class="badge" style="color:${r.isPlayer ? '#fde68a' : '#e2e8f0'};">${r.score.toFixed(2)} ${t.mode.unit}</span></div>`)
+          .map((r, idx) => `<div class="list-item${r.isPlayer ? ' j-player-row' : ''}"><div class="shop-item-title">#${idx + 1} ${r.name}</div><span class="j-badge${r.isPlayer ? ' j-accent-gold' : ''}">${r.score.toFixed(2)} ${t.mode.unit}</span></div>`)
           .join('');
         ui.tourneyContent.innerHTML =
-          `<div class="list-item"><div><div style="font-weight:800;color:#fbbf24;">${t.mode.title}</div><div style="font-size:10px;color:#94a3b8;">Призы: 1м +250 🪙 • 2м +130 🪙 • 3м +70 🪙</div></div><span class="badge" style="color:#f87171;">${mins}:${secs < 10 ? '0' : ''}${secs}</span></div>` +
+          `<div class="list-item"><div class="shop-item-info"><div class="shop-item-title j-accent-gold">${t.mode.title}</div><div class="shop-item-desc">Призы: 1м +250 🪙 • 2м +130 🪙 • 3м +70 🪙</div></div><span class="j-badge j-accent-rust">${mins}:${secs < 10 ? '0' : ''}${secs}</span></div>` +
           rows;
         return;
       }
 
       ui.tourneyContent.innerHTML =
-        `<div style="font-size:11px;color:#94a3b8;text-align:center;">Побед в турнирах: <strong style="color:#fbbf24;">${game.save.tournamentsWon || 0}</strong> • Заезд длится 3 минуты</div>` +
+        `<div class="j-muted" style="font-size:11px;text-align:center;">Побед в турнирах: <strong class="j-accent-gold">${game.save.tournamentsWon || 0}</strong> • Заезд длится 3 минуты</div>` +
         TOURNAMENT_MODES.map(
-          (m, i) => `<div class="list-item"><div><div style="font-weight:800;">${m.title}</div><div style="font-size:10px;color:#94a3b8;">${m.desc}</div></div><button type="button" class="btn btn-amber" style="font-size:11px;padding:7px 10px;" data-start-tourney="${i}">Старт</button></div>`
+          (m, i) => `<div class="list-item"><div class="shop-item-info"><div class="shop-item-title">${m.title}</div><div class="shop-item-desc">${m.desc}</div></div><button type="button" class="btn shop-buy-btn" data-start-tourney="${i}">Старт</button></div>`
         ).join('');
 
       ui.tourneyContent.querySelectorAll('[data-start-tourney]').forEach((btn) => {
@@ -1090,11 +1090,11 @@ export function createUIController(game, showErrorBanner) {
         const claimed = save.claimedAchievements.includes(a.id);
         const ready = val >= a.target && !claimed;
         const actionHtml = claimed
-          ? '<span class="badge" style="color:#6ee7b7;">Получено</span>'
+          ? '<span class="shop-owned-tag">Получено</span>'
           : (ready
-            ? `<button type="button" class="btn btn-emerald" style="font-size:11px;padding:6px 9px;" data-claim-ach="${a.id}">+${a.reward} 🪙</button>`
-            : `<span class="badge">${val}/${a.target}</span>`);
-        return `<div class="list-item"><div style="flex:1;min-width:0;"><div style="font-weight:800;font-size:12px;">${a.title}</div><div style="font-size:10px;color:#94a3b8;">${a.desc}</div><div class="ach-bar"><div class="ach-fill" style="width:${pct}%"></div></div></div>${actionHtml}</div>`;
+            ? `<button type="button" class="btn shop-equip-btn" data-claim-ach="${a.id}">+${a.reward} 🪙</button>`
+            : `<span class="j-badge">${val}/${a.target}</span>`);
+        return `<div class="list-item"><div class="shop-item-info"><div class="shop-item-title">${a.title}</div><div class="shop-item-desc">${a.desc}</div><div class="ach-bar"><div class="ach-fill" style="width:${pct}%"></div></div></div>${actionHtml}</div>`;
       }).join('');
 
       ui.achieveContent.querySelectorAll('[data-claim-ach]').forEach((btn) => {

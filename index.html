@@ -200,14 +200,19 @@
       </div>
     </div>
 
-    <!-- МОДАЛКА ЛОКАЦИЙ -->
+    <!-- МОДАЛКА ЛОКАЦИЙ (КАРТА ВОДОЁМОВ) -->
     <div id="loc-modal" class="modal-backdrop hidden">
-      <div class="modal-card glass-panel">
-        <div class="modal-head">
-          <h2 class="modal-title">🗺️ Локации</h2>
-          <button type="button" class="close-x" data-close="loc-modal">✕</button>
+      <div class="modal-card journal-modal">
+        <div class="journal-head">
+          <div class="journal-title-wrap">
+            <h2 class="journal-title">Карта водоёмов</h2>
+            <span id="loc-coins-badge" class="journal-coins-pill">0 🪙</span>
+          </div>
+          <button type="button" class="journal-close" data-close="loc-modal" aria-label="Закрыть">✕</button>
         </div>
-        <div id="loc-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+        <div class="journal-scroll">
+          <div id="loc-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+        </div>
       </div>
     </div>
 
@@ -236,86 +241,92 @@
 
     <!-- МОДАЛКА ЗАДАНИЙ, ТУРНИРОВ И АЧИВОК -->
     <div id="quests-modal" class="modal-backdrop hidden">
-      <div class="modal-card glass-panel">
-        <div class="modal-head">
-          <h2 class="modal-title">Задания, турнир и ачивки</h2>
-          <button type="button" class="close-x" data-close="quests-modal">✕</button>
+      <div class="modal-card journal-modal">
+        <div class="journal-head">
+          <h2 class="journal-title">Журнал заданий</h2>
+          <button type="button" class="journal-close" data-close="quests-modal" aria-label="Закрыть">✕</button>
         </div>
-        <div class="tabs-row">
+        <div class="tabs-row journal-tabs">
           <button id="tab-quests-main" type="button" class="tab-btn active">Задания</button>
           <button id="tab-quests-tourney" type="button" class="tab-btn">Турнир</button>
           <button id="tab-quests-achieve" type="button" class="tab-btn">Ачивки</button>
         </div>
-        <div id="quests-content" style="display:flex;flex-direction:column;gap:8px;"></div>
-        <div id="tourney-content" class="hidden" style="display:flex;flex-direction:column;gap:8px;"></div>
-        <div id="achieve-content" class="hidden" style="display:flex;flex-direction:column;gap:8px;"></div>
-        <button id="btn-open-album-from-quests" type="button" class="btn btn-amber">Открыть мини-альбом 17/17</button>
+        <div class="journal-scroll">
+          <div id="quests-content" style="display:flex;flex-direction:column;gap:8px;"></div>
+          <div id="tourney-content" class="hidden" style="display:flex;flex-direction:column;gap:8px;"></div>
+          <div id="achieve-content" class="hidden" style="display:flex;flex-direction:column;gap:8px;"></div>
+        </div>
+        <button id="btn-open-album-from-quests" type="button" class="btn shop-buy-btn" style="width:100%;padding:10px 14px;font-size:13px;">Открыть мини-альбом 17/17</button>
       </div>
     </div>
 
     <!-- МОДАЛКА САДКА И АЛЬБОМА -->
     <div id="bag-modal" class="modal-backdrop hidden">
-      <div class="modal-card glass-panel">
-        <div class="modal-head">
-          <h2 class="modal-title">🐟 Садок и альбом</h2>
-          <button type="button" class="close-x" data-close="bag-modal">✕</button>
+      <div class="modal-card journal-modal">
+        <div class="journal-head">
+          <h2 class="journal-title">Садок и альбом</h2>
+          <button type="button" class="journal-close" data-close="bag-modal" aria-label="Закрыть">✕</button>
         </div>
-        <div id="bag-stats" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;"></div>
-        <div class="tabs-row">
+        <div id="bag-stats" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;flex-shrink:0;"></div>
+        <div class="tabs-row journal-tabs">
           <button id="tab-bag-list" type="button" class="tab-btn active">Улов</button>
           <button id="tab-bag-album" type="button" class="tab-btn">Альбом (0/17)</button>
           <button id="tab-bag-stats" type="button" class="tab-btn">Статистика</button>
         </div>
-        <div id="bag-list" style="display:flex;flex-direction:column;gap:6px;"></div>
-        <div id="bag-album" class="album-grid hidden"></div>
-        <div id="bag-profile-stats" class="hidden" style="display:flex;flex-direction:column;gap:8px;"></div>
+        <div class="journal-scroll">
+          <div id="bag-list" style="display:flex;flex-direction:column;gap:6px;"></div>
+          <div id="bag-album" class="album-grid hidden"></div>
+          <div id="bag-profile-stats" class="hidden" style="display:flex;flex-direction:column;gap:8px;"></div>
+        </div>
       </div>
     </div>
 
     <!-- МОДАЛКА НАСТРОЕК -->
     <div id="settings-modal" class="modal-backdrop hidden">
-      <div class="modal-card glass-panel">
-        <div class="modal-head">
-          <h2 class="modal-title">Настройки и сохранение</h2>
-          <button type="button" class="close-x" data-close="settings-modal">✕</button>
+      <div class="modal-card journal-modal">
+        <div class="journal-head">
+          <h2 class="journal-title">Настройки</h2>
+          <button type="button" class="journal-close" data-close="settings-modal" aria-label="Закрыть">✕</button>
         </div>
-        <div class="list-item" style="flex-direction:column;align-items:stretch;gap:8px;">
-          <div>
-            <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:700;">
-              <span>Громкость эффектов</span>
-              <span id="vol-sfx-val" style="color:#fbbf24;">85%</span>
+        <div class="journal-scroll" style="display:flex;flex-direction:column;gap:8px;">
+          <div class="list-item" style="flex-direction:column;align-items:stretch;gap:10px;">
+            <div>
+              <div class="j-row">
+                <span class="shop-item-title">Громкость эффектов</span>
+                <span id="vol-sfx-val" class="j-accent-gold">85%</span>
+              </div>
+              <input id="vol-sfx" type="range" min="0" max="100" value="85" class="vol-slider" />
             </div>
-            <input id="vol-sfx" type="range" min="0" max="100" value="85" class="vol-slider" />
-          </div>
-          <div>
-            <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:700;">
-              <span>Громкость природы (вода, дождь, птицы)</span>
-              <span id="vol-ambient-val" style="color:#38bdf8;">75%</span>
+            <div>
+              <div class="j-row">
+                <span class="shop-item-title">Громкость природы (вода, дождь, птицы)</span>
+                <span id="vol-ambient-val" class="j-accent-teal">75%</span>
+              </div>
+              <input id="vol-ambient" type="range" min="0" max="100" value="75" class="vol-slider" />
             </div>
-            <input id="vol-ambient" type="range" min="0" max="100" value="75" class="vol-slider" />
           </div>
-        </div>
-        <div class="list-item">
-          <div>
-            <div style="font-weight:800;">Экспорт сохранения</div>
-            <div style="font-size:10px;color:#94a3b8;">Скачать резервную копию (.json)</div>
+          <div class="list-item">
+            <div class="shop-item-info">
+              <div class="shop-item-title">Экспорт сохранения</div>
+              <div class="shop-item-desc">Скачать резервную копию (.json)</div>
+            </div>
+            <button id="btn-export-save" type="button" class="btn shop-equip-btn">Скачать</button>
           </div>
-          <button id="btn-export-save" type="button" class="btn btn-emerald" style="font-size:12px;">Скачать</button>
-        </div>
-        <div class="list-item">
-          <div>
-            <div style="font-weight:800;">Импорт сохранения</div>
-            <div style="font-size:10px;color:#94a3b8;">Загрузить прогресс из файла .json</div>
+          <div class="list-item">
+            <div class="shop-item-info">
+              <div class="shop-item-title">Импорт сохранения</div>
+              <div class="shop-item-desc">Загрузить прогресс из файла .json</div>
+            </div>
+            <button id="btn-import-save" type="button" class="btn catch-btn-release" style="font-size:11px;padding:8px 10px;">Загрузить</button>
+            <input id="import-save-input" type="file" accept=".json,application/json" class="hidden" />
           </div>
-          <button id="btn-import-save" type="button" class="btn btn-sky" style="font-size:12px;">Загрузить</button>
-          <input id="import-save-input" type="file" accept=".json,application/json" class="hidden" />
-        </div>
-        <div class="list-item">
-          <div>
-            <div style="font-weight:800;color:#fca5a5;">Сброс прогресса</div>
-            <div style="font-size:10px;color:#94a3b8;">Начать игру с чистого листа</div>
+          <div class="list-item">
+            <div class="shop-item-info">
+              <div class="shop-item-title j-accent-rust">Сброс прогресса</div>
+              <div class="shop-item-desc">Начать игру с чистого листа</div>
+            </div>
+            <button id="btn-reset-save" type="button" class="btn j-btn-danger">Сбросить</button>
           </div>
-          <button id="btn-reset-save" type="button" class="btn btn-danger" style="font-size:12px;">Сбросить</button>
         </div>
       </div>
     </div>
