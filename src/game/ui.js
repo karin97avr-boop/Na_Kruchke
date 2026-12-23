@@ -237,8 +237,14 @@ export function createUIController(game, showErrorBanner) {
     ui.shopRepairList.classList.toggle('hidden', tab !== 'repair');
   }
 
+  function syncShopCoins() {
+    const badge = el('shop-coins-badge');
+    if (badge) badge.textContent = `${game.save.coins} 🪙`;
+  }
+
   function renderShopBaits() {
     const { save } = game;
+    syncShopCoins();
     const catBarHtml =
       '<div class="cat-pills">' +
       BAIT_CATEGORIES.map(
@@ -246,13 +252,13 @@ export function createUIController(game, showErrorBanner) {
       ).join('') +
       '</div>';
 
-    const catLabelMap = { live: 'Живая', plant: 'Растит.', spoons: 'Блесна', lures: 'Воблер / силикон' };
+    const catLabelMap = { live: 'Живая', plant: 'Растит.', spoons: 'Блесна', lures: 'Воблер' };
     let html = catBarHtml;
     for (const id of SHOP_BAITS) {
       const b = BAITS[id];
       if (shopBaitCat !== 'all' && b.cat !== shopBaitCat) continue;
       const ownedCount = Math.max(0, save.baitCounts[id] || 0);
-      html += `<div class="list-item"><div style="display:flex;align-items:center;gap:10px;"><span class="trophy-caught-icon" style="width:40px;height:40px;flex-shrink:0;">${b.icon}</span><div><div style="font-weight:800;display:flex;align-items:center;gap:5px;flex-wrap:wrap;"><span>${b.name}</span><span class="cat-tag">${catLabelMap[b.cat] || ''}</span></div><div style="font-size:10px;color:#94a3b8;line-height:1.25;margin-top:1px;">${b.desc}</div><div style="font-size:10px;color:#6ee7b7;font-weight:700;margin-top:2px;">В наличии: ${ownedCount} шт.</div></div></div><button type="button" class="btn btn-amber" style="white-space:nowrap;font-size:11px;padding:7px 9px;" data-buy-bait="${id}">+${b.pack} шт. (${b.cost} 🪙)</button></div>`;
+      html += `<div class="list-item"><div class="shop-item-main"><span class="shop-item-icon">${b.icon}</span><div class="shop-item-info"><div class="shop-item-title"><span>${b.name}</span><span class="cat-tag">${catLabelMap[b.cat] || ''}</span></div><div class="shop-item-desc">${b.desc}</div><div class="shop-item-stock">В наличии: ${ownedCount} шт.</div></div></div><button type="button" class="btn shop-buy-btn" data-buy-bait="${id}">+${b.pack} шт. · ${b.cost} 🪙</button></div>`;
     }
     ui.shopBaitsList.innerHTML = html;
 
@@ -290,6 +296,7 @@ export function createUIController(game, showErrorBanner) {
 
   function renderShopGearAndRepair() {
     const { save } = game;
+    syncShopCoins();
     const repairCost = Math.max(10, Math.round((100 - save.durability) * 0.6));
 
     const gearCats = [
@@ -308,22 +315,22 @@ export function createUIController(game, showErrorBanner) {
         const owned = save.ownedRods.includes(r.id);
         const equipped = save.selectedRod === r.id;
         const btnHtml = equipped
-          ? '<span class="badge" style="color:#6ee7b7;border-color:rgba(52,211,153,0.5);">В руках</span>'
+          ? '<span class="shop-owned-tag">В руках</span>'
           : (owned
-            ? `<button type="button" class="btn btn-emerald" style="font-size:11px;padding:7px 10px;" data-equip-rod="${r.id}">Выбрать</button>`
-            : `<button type="button" class="btn btn-amber" style="font-size:11px;padding:7px 10px;" data-buy-rod="${r.id}">${r.cost} 🪙</button>`);
-        gearHtml += `<div class="list-item"><div style="display:flex;align-items:center;gap:9px;"><span class="rod-thumb"><img src="${r.preview}" alt="${r.name}" /></span><div><div style="font-weight:800;font-size:12px;">${r.name}</div><div style="font-size:10px;color:#94a3b8;">${r.desc}</div><div style="font-size:10px;color:#fde68a;font-weight:700;margin-top:2px;">Тяга ×${r.power.toFixed(2)} • Дальность ${r.maxDist} м</div></div></div>${btnHtml}</div>`;
+            ? `<button type="button" class="btn shop-equip-btn" data-equip-rod="${r.id}">Выбрать</button>`
+            : `<button type="button" class="btn shop-buy-btn" data-buy-rod="${r.id}">${r.cost} 🪙</button>`);
+        gearHtml += `<div class="list-item"><div class="shop-item-main"><span class="rod-thumb"><img src="${r.preview}" alt="${r.name}" /></span><div class="shop-item-info"><div class="shop-item-title">${r.name}</div><div class="shop-item-desc">${r.desc}</div><div class="shop-item-stat">Тяга ×${r.power.toFixed(2)} • Дальность ${r.maxDist} м</div></div></div>${btnHtml}</div>`;
       }
     } else if (shopGearCat === 'reels') {
       for (const rl of REEL_MODELS) {
         const owned = save.ownedReels.includes(rl.id);
         const equipped = save.selectedReel === rl.id;
         const btnHtml = equipped
-          ? '<span class="badge" style="color:#6ee7b7;border-color:rgba(52,211,153,0.5);">В руках</span>'
+          ? '<span class="shop-owned-tag">В руках</span>'
           : (owned
-            ? `<button type="button" class="btn btn-emerald" style="font-size:11px;padding:7px 10px;" data-equip-reel="${rl.id}">Выбрать</button>`
-            : `<button type="button" class="btn btn-amber" style="font-size:11px;padding:7px 10px;" data-buy-reel="${rl.id}">${rl.cost} 🪙</button>`);
-        gearHtml += `<div class="list-item"><div><div style="font-weight:800;font-size:12px;">${rl.name}</div><div style="font-size:10px;color:#94a3b8;">${rl.desc}</div><div style="font-size:10px;color:#7dd3fc;font-weight:700;margin-top:2px;">Скорость подмотки ×${rl.speed.toFixed(2)}</div></div>${btnHtml}</div>`;
+            ? `<button type="button" class="btn shop-equip-btn" data-equip-reel="${rl.id}">Выбрать</button>`
+            : `<button type="button" class="btn shop-buy-btn" data-buy-reel="${rl.id}">${rl.cost} 🪙</button>`);
+        gearHtml += `<div class="list-item"><div class="shop-item-info"><div class="shop-item-title">${rl.name}</div><div class="shop-item-desc">${rl.desc}</div><div class="shop-item-stat">Скорость подмотки ×${rl.speed.toFixed(2)}</div></div>${btnHtml}</div>`;
       }
     } else if (shopGearCat === 'lines') {
       for (const ln of LINE_MODELS) {
@@ -331,14 +338,14 @@ export function createUIController(game, showErrorBanner) {
         const equipped = save.selectedLine === ln.id;
         const resistPct = Math.round((1 - ln.resist) * 100);
         const btnHtml = equipped
-          ? '<span class="badge" style="color:#6ee7b7;border-color:rgba(52,211,153,0.5);">Намотана</span>'
+          ? '<span class="shop-owned-tag">Намотана</span>'
           : (owned
-            ? `<button type="button" class="btn btn-emerald" style="font-size:11px;padding:7px 10px;" data-equip-line="${ln.id}">Выбрать</button>`
-            : `<button type="button" class="btn btn-amber" style="font-size:11px;padding:7px 10px;" data-buy-line="${ln.id}">${ln.cost} 🪙</button>`);
-        gearHtml += `<div class="list-item"><div><div style="font-weight:800;font-size:12px;">${ln.name}</div><div style="font-size:10px;color:#94a3b8;">${ln.desc}</div><div style="font-size:10px;color:#34d399;font-weight:700;margin-top:2px;">Защита от натяжения: -${resistPct}%</div></div>${btnHtml}</div>`;
+            ? `<button type="button" class="btn shop-equip-btn" data-equip-line="${ln.id}">Выбрать</button>`
+            : `<button type="button" class="btn shop-buy-btn" data-buy-line="${ln.id}">${ln.cost} 🪙</button>`);
+        gearHtml += `<div class="list-item"><div class="shop-item-info"><div class="shop-item-title">${ln.name}</div><div class="shop-item-desc">${ln.desc}</div><div class="shop-item-stock">Защита от натяжения: -${resistPct}%</div></div>${btnHtml}</div>`;
       }
     } else {
-      gearHtml += `<div class="list-item"><div><div style="font-weight:800;color:#7dd3fc;">Эхолот (радар)</div><div style="font-size:11px;color:#94a3b8;">Показывает глубину и трофейную точку на воде (+45% к весу и редким видам)</div></div>${save.hasSonar ? '<span class="badge" style="color:#6ee7b7;">Куплено</span>' : '<button type="button" id="buy-sonar" class="btn btn-sky">220 🪙</button>'}</div>`;
+      gearHtml += `<div class="list-item"><div class="shop-item-info"><div class="shop-item-title">Эхолот (радар)</div><div class="shop-item-desc">Показывает глубину и трофейную точку на воде (+45% к весу и редким видам)</div></div>${save.hasSonar ? '<span class="shop-owned-tag">Куплено</span>' : '<button type="button" id="buy-sonar" class="btn shop-buy-btn">220 🪙</button>'}</div>`;
     }
 
     ui.shopGearList.innerHTML = gearHtml;
@@ -445,9 +452,9 @@ export function createUIController(game, showErrorBanner) {
     }
 
     ui.shopRepairList.innerHTML =
-      `<div class="list-item"><div><div style="font-weight:800;">Ремонт снасти (${save.durability}%)</div><div style="font-size:11px;color:#94a3b8;">Восстановить прочность до 100%</div></div><button type="button" id="buy-repair" class="btn btn-emerald">${repairCost} 🪙</button></div>` +
-      `<div class="list-item"><div><div style="font-weight:800;">Деревянные мостки</div><div style="font-size:11px;color:#94a3b8;">Бонус: +15% к максимальной дальности заброса</div></div>${save.hasPier ? '<span class="badge" style="color:#6ee7b7;">Куплено</span>' : '<button type="button" id="buy-pier" class="btn btn-amber">120 🪙</button>'}</div>` +
-      `<div class="list-item"><div><div style="font-weight:800;">Рыбацкая лодка</div><div style="font-size:11px;color:#94a3b8;">Глубокие ямы: +25% к редкой рыбе и крупнее трофеи</div></div>${save.hasBoat ? '<span class="badge" style="color:#6ee7b7;">Куплено</span>' : '<button type="button" id="buy-boat" class="btn btn-amber">260 🪙</button>'}</div>`;
+      `<div class="list-item"><div class="shop-item-info"><div class="shop-item-title">Ремонт снасти (${save.durability}%)</div><div class="shop-item-desc">Восстановить прочность до 100%</div></div><button type="button" id="buy-repair" class="btn shop-equip-btn">${repairCost} 🪙</button></div>` +
+      `<div class="list-item"><div class="shop-item-info"><div class="shop-item-title">Деревянные мостки</div><div class="shop-item-desc">Бонус: +15% к максимальной дальности заброса</div></div>${save.hasPier ? '<span class="shop-owned-tag">Куплено</span>' : '<button type="button" id="buy-pier" class="btn shop-buy-btn">120 🪙</button>'}</div>` +
+      `<div class="list-item"><div class="shop-item-info"><div class="shop-item-title">Рыбацкая лодка</div><div class="shop-item-desc">Глубокие ямы: +25% к редкой рыбе и крупнее трофеи</div></div>${save.hasBoat ? '<span class="shop-owned-tag">Куплено</span>' : '<button type="button" id="buy-boat" class="btn shop-buy-btn">260 🪙</button>'}</div>`;
 
     el('buy-repair').addEventListener('click', () => {
       if (save.durability >= 100) { showToast(game, 'Снасть в идеале'); return; }

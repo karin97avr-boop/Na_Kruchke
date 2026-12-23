@@ -1553,3 +1553,321 @@ html, body {
   pointer-events: none;
   white-space: nowrap;
 }
+
+/* =========================================================
+   ПОЛЕВОЙ ЖУРНАЛ / ЛАВКА РЫБОЛОВА (ЕДИНЫЙ ВИНТАЖНЫЙ СТИЛЬ)
+   ========================================================= */
+.journal-modal {
+  position: relative;
+  width: min(352px, 94vw);
+  max-height: 84vh;
+  padding: 18px 16px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow: hidden;
+  color: #2b241d;
+  border-radius: 18px;
+  border: 1px solid rgba(138, 114, 82, 0.52);
+  background:
+    radial-gradient(circle at 18% 12%, rgba(255, 253, 245, 0.65), transparent 50%),
+    radial-gradient(circle at 86% 90%, rgba(188, 164, 124, 0.34), transparent 55%),
+    linear-gradient(180deg, #f3ecda 0%, #ece2cb 50%, #e4d6b8 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.8),
+    inset 0 -2px 10px rgba(120, 96, 62, 0.16),
+    0 24px 48px rgba(4, 9, 18, 0.7);
+}
+
+/* Прошивка по периметру окна */
+.journal-modal::before {
+  content: '';
+  position: absolute;
+  inset: 6px;
+  border: 1.5px dashed rgba(138, 114, 82, 0.44);
+  border-radius: 12px;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.journal-modal > * {
+  position: relative;
+  z-index: 2;
+}
+
+.journal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 2px 8px;
+  border-bottom: 1px solid rgba(138, 114, 82, 0.3);
+  flex-shrink: 0;
+}
+
+.journal-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.journal-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+  color: #231f1a;
+  letter-spacing: -0.01em;
+}
+
+.journal-coins-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 99px;
+  background: rgba(217, 146, 28, 0.16);
+  border: 1px solid rgba(180, 118, 18, 0.42);
+  color: #8c5308;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.journal-close {
+  width: 28px;
+  height: 28px;
+  border: none;
+  background: transparent;
+  color: #7c6244;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  transition: background 0.15s ease, color 0.15s ease;
+  flex-shrink: 0;
+}
+
+.journal-close:hover {
+  background: rgba(124, 98, 68, 0.14);
+  color: #3f2f1e;
+}
+
+/* Вкладки каталога */
+.journal-tabs {
+  background: rgba(138, 114, 82, 0.14);
+  border: 1px solid rgba(138, 114, 82, 0.28);
+  border-radius: 11px;
+  padding: 3px;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.journal-tabs .tab-btn {
+  background: transparent;
+  border: 1px solid transparent;
+  color: #5c4c3a;
+  font-size: 12px;
+  font-weight: 800;
+  padding: 7px 6px;
+  border-radius: 8px;
+}
+
+.journal-tabs .tab-btn.active {
+  background: linear-gradient(180deg, #df9c27 0%, #c88318 100%);
+  border-color: rgba(146, 92, 12, 0.45);
+  color: #fffdf8;
+  box-shadow: 0 2px 6px rgba(146, 92, 12, 0.26);
+}
+
+/* Внутренняя прокрутка с тонким винтажным скроллбаром */
+.journal-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-right: 4px;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(138, 114, 82, 0.48) transparent;
+}
+
+.journal-scroll::-webkit-scrollbar {
+  width: 5px;
+}
+
+.journal-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.journal-scroll::-webkit-scrollbar-thumb {
+  background: rgba(138, 114, 82, 0.45);
+  border-radius: 99px;
+}
+
+.journal-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(124, 98, 68, 0.68);
+}
+
+/* Фильтры-штампы категорий */
+.journal-modal .cat-pills {
+  gap: 5px;
+  padding: 0 0 4px;
+  flex-shrink: 0;
+}
+
+.journal-modal .cat-pill {
+  background: rgba(251, 248, 240, 0.72);
+  border: 1px solid rgba(138, 114, 82, 0.36);
+  color: #5c4c3a;
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 4px 9px;
+  border-radius: 99px;
+}
+
+.journal-modal .cat-pill.active {
+  background: #2b4358;
+  border-color: #1f3344;
+  color: #f8fafc;
+}
+
+/* Вклеенные карточки товаров */
+.journal-modal .list-item {
+  background: rgba(251, 248, 240, 0.86);
+  border: 1px solid rgba(138, 114, 82, 0.32);
+  border-radius: 12px;
+  padding: 9px 10px;
+  gap: 8px;
+  box-shadow: 0 2px 6px rgba(62, 46, 26, 0.08);
+  color: #2b241d;
+}
+
+.shop-item-main {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  flex: 1;
+}
+
+.shop-item-info {
+  min-width: 0;
+  flex: 1;
+  text-align: left;
+}
+
+.shop-item-icon {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  background: radial-gradient(circle at 45% 40%, #443a2e 0%, #27211a 100%);
+  border: 1px solid rgba(138, 114, 82, 0.5);
+  box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px;
+  overflow: hidden;
+}
+
+.shop-item-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.journal-modal .rod-thumb {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  background: radial-gradient(circle at 45% 40%, #443a2e 0%, #27211a 100%);
+  border: 1px solid rgba(138, 114, 82, 0.5);
+  flex-shrink: 0;
+}
+
+.shop-item-title {
+  font-size: 13px;
+  font-weight: 800;
+  color: #231f1a;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  line-height: 1.2;
+}
+
+.journal-modal .cat-tag {
+  background: rgba(31, 108, 122, 0.12);
+  border: 1px solid rgba(31, 108, 122, 0.35);
+  color: #1a5460;
+  font-size: 9px;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 99px;
+}
+
+.shop-item-desc {
+  font-size: 10.5px;
+  color: #6b5b47;
+  line-height: 1.28;
+  margin-top: 2px;
+}
+
+.shop-item-stock {
+  font-size: 10.5px;
+  color: #1f5c3f;
+  font-weight: 800;
+  margin-top: 3px;
+}
+
+.shop-item-stat {
+  font-size: 10.5px;
+  color: #9c4a21;
+  font-weight: 800;
+  margin-top: 3px;
+}
+
+.shop-buy-btn {
+  background: linear-gradient(180deg, #df9c27 0%, #c68015 100%);
+  border: 1px solid rgba(146, 92, 12, 0.45);
+  color: #fffdf7;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 8px 10px;
+  border-radius: 9px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  box-shadow: 0 2px 6px rgba(130, 82, 12, 0.25);
+}
+
+.shop-equip-btn {
+  background: linear-gradient(180deg, #2d6a4f 0%, #1f513b 100%);
+  border: 1px solid rgba(20, 62, 42, 0.5);
+  color: #f8fafc;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 8px 10px;
+  border-radius: 9px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  box-shadow: 0 2px 6px rgba(24, 72, 48, 0.24);
+}
+
+.shop-owned-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 9px;
+  border-radius: 99px;
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #1f5c3f;
+  background: rgba(39, 103, 73, 0.14);
+  border: 1px solid rgba(39, 103, 73, 0.4);
+  white-space: nowrap;
+  flex-shrink: 0;
+}

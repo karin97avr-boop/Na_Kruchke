@@ -211,21 +211,26 @@
       </div>
     </div>
 
-    <!-- МОДАЛКА МАГАЗИНА -->
+    <!-- МОДАЛКА МАГАЗИНА (ЛАВКА РЫБОЛОВА) -->
     <div id="shop-modal" class="modal-backdrop hidden">
-      <div class="modal-card glass-panel">
-        <div class="modal-head">
-          <h2 class="modal-title">🛒 Магазин</h2>
-          <button type="button" class="close-x" data-close="shop-modal">✕</button>
+      <div class="modal-card journal-modal">
+        <div class="journal-head">
+          <div class="journal-title-wrap">
+            <h2 class="journal-title">Лавка рыболова</h2>
+            <span id="shop-coins-badge" class="journal-coins-pill">0 🪙</span>
+          </div>
+          <button type="button" class="journal-close" data-close="shop-modal" aria-label="Закрыть">✕</button>
         </div>
-        <div class="tabs-row">
+        <div class="tabs-row journal-tabs">
           <button id="tab-shop-baits" type="button" class="tab-btn active">Приманки</button>
           <button id="tab-shop-gear" type="button" class="tab-btn">Снасти</button>
-          <button id="tab-shop-repair" type="button" class="tab-btn">Ремонт/Прочее</button>
+          <button id="tab-shop-repair" type="button" class="tab-btn">Ремонт</button>
         </div>
-        <div id="shop-baits-list" style="display:flex;flex-direction:column;gap:8px;"></div>
-        <div id="shop-gear-list" class="hidden" style="display:flex;flex-direction:column;gap:8px;"></div>
-        <div id="shop-repair-list" class="hidden" style="display:flex;flex-direction:column;gap:8px;"></div>
+        <div class="journal-scroll">
+          <div id="shop-baits-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+          <div id="shop-gear-list" class="hidden" style="display:flex;flex-direction:column;gap:8px;"></div>
+          <div id="shop-repair-list" class="hidden" style="display:flex;flex-direction:column;gap:8px;"></div>
+        </div>
       </div>
     </div>
 
