@@ -16,10 +16,12 @@ export const SHOP_BAITS = ['corn', 'wobbler', 'nightcrawler', 'boilie', 'twister
 export const BAIT_ORDER = ['worm', 'bread', 'lure', 'corn', 'wobbler', 'nightcrawler', 'boilie', 'twister'];
 
 export const TACKLES = [
-  { id: 'float', name: 'Поплавок', icon: SVG_ICONS.float, biteBonus: 1.0, speedMult: 1.0 },
-  { id: 'spinning', name: 'Спиннинг', icon: SVG_ICONS.spinning, biteBonus: 1.12, speedMult: 1.15 },
-  { id: 'feeder', name: 'Донка', icon: SVG_ICONS.feeder, biteBonus: 1.05, speedMult: 1.08 },
+  { id: 'float', name: 'Поплавок', icon: SVG_ICONS.float, rodImage: './rods/float.png', biteBonus: 1.0, speedMult: 1.0 },
+  { id: 'spinning', name: 'Спиннинг', icon: SVG_ICONS.spinning, rodImage: './rods/spinning.png', biteBonus: 1.12, speedMult: 1.15 },
+  { id: 'feeder', name: 'Донка', icon: SVG_ICONS.feeder, rodImage: './rods/feeder.png', biteBonus: 1.05, speedMult: 1.08 },
 ];
+
+export const WINTER_ROD_IMAGE = './rods/winter.png';
 
 export function getTackleById(id) {
   return TACKLES.find((t) => t.id === id) || TACKLES[0];
@@ -39,12 +41,12 @@ export const SEASONS = [
 ];
 
 export const LOCATIONS = [
-  { id: 'bay', name: 'Тихий затон', cost: 0, bonus: 'Карась, Окунь, Плотва', mult: 1.0 },
-  { id: 'river', name: 'Лесная река', cost: 180, bonus: 'Щука, Судак, Голавль', mult: 1.25 },
-  { id: 'lake', name: 'Глубокое озеро', cost: 420, bonus: 'Карп, Лещ, Сом', mult: 1.55 },
-  { id: 'mountain', name: 'Горная река', cost: 680, bonus: 'Форель, Хариус, Голавль', mult: 1.85 },
-  { id: 'nightpond', name: 'Ночной пруд', cost: 950, bonus: 'Угорь, Сом, Карп', mult: 2.1 },
-  { id: 'karelia', name: 'Карелия (Ладога)', cost: 1200, bonus: 'Лосось, Форель, Щука • Фото-фон', mult: 2.35, bgImage: './locations/karelia.jpg' },
+  { id: 'bay', name: 'Тихий затон', cost: 0, bonus: 'Карась, Окунь, Плотва', mult: 1.0, bgImage: './locations/bay.jpg' },
+  { id: 'river', name: 'Лесная река', cost: 180, bonus: 'Щука, Судак, Голавль', mult: 1.25, bgImage: './locations/river.jpg' },
+  { id: 'lake', name: 'Глубокое озеро', cost: 420, bonus: 'Карп, Лещ, Сом', mult: 1.55, bgImage: './locations/lake.jpg' },
+  { id: 'mountain', name: 'Горная река', cost: 680, bonus: 'Форель, Хариус, Голавль', mult: 1.85, bgImage: './locations/mountain.jpg' },
+  { id: 'nightpond', name: 'Ночной пруд', cost: 950, bonus: 'Угорь, Сом, Карп', mult: 2.1, bgImage: './locations/nightpond.jpg' },
+  { id: 'karelia', name: 'Карелия (Ладога)', cost: 1200, bonus: 'Лосось, Форель, Щука', mult: 2.35, bgImage: './locations/karelia.jpg' },
 ];
 
 export const RARITY = {

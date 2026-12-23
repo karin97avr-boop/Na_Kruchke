@@ -1,18 +1,23 @@
-import { LOCATIONS, SEASONS, TACKLES } from '../data/config.js';
+import { LOCATIONS, SEASONS, TACKLES, WINTER_ROD_IMAGE } from '../data/config.js';
 import { getHorizonY, getRodBaseAndTip, isWinterSeason } from '../game/state.js';
 import { drawRealisticFish } from './fish.js';
 
-const bgImageCache = new Map();
+const imageCache = new Map();
 
-function getLocationBgImage(src) {
+function getCachedImage(src) {
   if (!src) return null;
-  let img = bgImageCache.get(src);
-  if (!img) {
-    img = new Image();
+  let entry = imageCache.get(src);
+  if (!entry) {
+    const img = new Image();
+    entry = { img, failed: false };
+    img.onerror = () => {
+      entry.failed = true;
+    };
     img.src = src;
-    bgImageCache.set(src, img);
+    imageCache.set(src, entry);
   }
-  return img.complete && img.naturalWidth > 0 ? img : null;
+  if (entry.failed) return null;
+  return entry.img.complete && entry.img.naturalWidth > 0 ? entry.img : null;
 }
 
 function drawCoverImage(ctx, img, W, H) {
@@ -403,6 +408,52 @@ function drawPlayerRod(ctx, game, rod, isNight) {
   const { save, W, H, rodBend, state, elapsed } = game;
   const isWinter = isWinterSeason(game);
   const tackle = TACKLES[save.tackleIndex] || TACKLES[0];
+  const rodSrc = isWinter ? WINTER_ROD_IMAGE : tackle.rodImage;
+  const rodImg = getCachedImage(rodSrc);
+
+  if (rodImg) {
+    // Фотореалистичный спрайт удочки: привязываем ручку к base и кончик к tip
+    const dx = rod.tipX - rod.baseX;
+    const dy = rod.tipY - rod.baseY;
+    const len = Math.hypot(dx, dy);
+    const angle = Math.atan2(dy, dx);
+    // Спрайт нарисован по диагонали снизу-слева вверх-вправо (~ -45° в координатах canvas)
+    const spriteDiagAngle = Math.atan2(-rodImg.naturalHeight, rodImg.naturalWidth);
+    const diagLen = Math.hypot(rodImg.naturalWidth, rodImg.naturalHeight);
+    const scale = len / Math.max(1, diagLen);
+    const drawW = rodImg.naturalWidth * scale;
+    const drawH = rodImg.naturalHeight * scale;
+
+    ctx.save();
+    ctx.translate(rod.baseX, rod.baseY);
+    ctx.rotate(angle - spriteDiagAngle);
+    ctx.shadowColor = 'rgba(2, 6, 23, 0.55)';
+    ctx.shadowBlur = 10;
+    ctx.shadowOffsetY = 4;
+    ctx.drawImage(rodImg, 0, -drawH, drawW, drawH);
+    ctx.restore();
+
+    if (isNight) {
+      ctx.fillStyle = 'rgba(74, 222, 128, 0.38)';
+      ctx.beginPath();
+      ctx.arc(rod.tipX, rod.tipY, 10, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#4ade80';
+      ctx.beginPath();
+      ctx.arc(rod.tipX, rod.tipY, 3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    if (!isWinter && tackle.id === 'feeder') {
+      const ring = state === 'bite' ? Math.sin(elapsed * 32) * 5 : 0;
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath();
+      ctx.arc(rod.tipX + ring, rod.tipY + 7, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    return;
+  }
+
   const midX = (rod.baseX + rod.tipX) * 0.5 - 12;
   const midY = (rod.baseY + rod.tipY) * 0.5 - 10 + rodBend * 14;
 
@@ -495,7 +546,7 @@ export function renderFrame(ctx, game) {
     ctx.translate((Math.random() - 0.5) * mag * 2, (Math.random() - 0.5) * mag * 2);
   }
 
-  const bgImg = getLocationBgImage(loc.bgImage);
+  const bgImg = getCachedImage(loc.bgImage);
 
   if (bgImg) {
     drawCoverImage(ctx, bgImg, W, H);
