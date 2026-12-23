@@ -864,36 +864,36 @@ export function updateGame(game, dt, openTrophyModal) {
       game.tension += 28 * drag.tensionRate * lineResist * fishPull * dt;
       game.rodBend = Math.min(1, game.rodBend + dt * 5);
       if (game.dartActive && !isCountering) {
-        ui.fightStatus.textContent = counterDir < 0 ? '◀ УВЕДИТЕ ВЛЕВО!' : 'УВЕДИТЕ ВПРАВО! ▶';
-        ui.fightStatus.style.color = '#fbbf24';
-        ui.fightStatus.classList.add('blink-slip');
+        ui.hintPill.textContent = counterDir < 0 ? '◀ УВЕДИТЕ ВЛЕВО!' : 'УВЕДИТЕ ВПРАВО! ▶';
+        ui.hintPill.style.color = '#fbbf24';
+        ui.hintPill.classList.add('blink-slip');
       } else if (isCountering) {
-        ui.fightStatus.textContent = '● Отлично! Рывок погашен';
-        ui.fightStatus.style.color = '#34d399';
-        ui.fightStatus.classList.remove('blink-slip');
+        ui.hintPill.textContent = '● Отлично! Рывок погашен';
+        ui.hintPill.style.color = '#34d399';
+        ui.hintPill.classList.remove('blink-slip');
       } else if (game.tension >= drag.slipAt) {
         game.sound.playDragClick();
         game.fishDist = Math.min(game.maxDist, game.fishDist + fishPull * 0.9 * dt);
-        ui.fightStatus.textContent = '● ТРЕЩОТКА / ФРИКЦИОН ТРАВИТ';
-        ui.fightStatus.style.color = '#fbbf24';
-        ui.fightStatus.classList.add('blink-slip');
+        ui.hintPill.textContent = '● ТРЕЩОТКА / ФРИКЦИОН ТРАВИТ';
+        ui.hintPill.style.color = '#fbbf24';
+        ui.hintPill.classList.add('blink-slip');
       } else {
-        ui.fightStatus.textContent = '● Тяните!';
-        ui.fightStatus.style.color = '#34d399';
-        ui.fightStatus.classList.remove('blink-slip');
+        ui.hintPill.textContent = '● Тяните!';
+        ui.hintPill.style.color = '#34d399';
+        ui.hintPill.classList.remove('blink-slip');
       }
     } else {
       game.tension -= 42 * dt;
       game.rodBend = Math.max(0.2, game.rodBend - dt * 3);
       game.fishDist = Math.min(game.maxDist, game.fishDist + fishPull * 1.15 * dt);
       if (game.dartActive && !isCountering) {
-        ui.fightStatus.textContent = counterDir < 0 ? '◀ УВЕДИТЕ ВЛЕВО!' : 'УВЕДИТЕ ВПРАВО! ▶';
-        ui.fightStatus.style.color = '#fbbf24';
-        ui.fightStatus.classList.add('blink-slip');
+        ui.hintPill.textContent = counterDir < 0 ? '◀ УВЕДИТЕ ВЛЕВО!' : 'УВЕДИТЕ ВПРАВО! ▶';
+        ui.hintPill.style.color = '#fbbf24';
+        ui.hintPill.classList.add('blink-slip');
       } else {
-        ui.fightStatus.textContent = '● Ослабьте, рыба тянет';
-        ui.fightStatus.style.color = '#38bdf8';
-        ui.fightStatus.classList.remove('blink-slip');
+        ui.hintPill.textContent = '● Ослабьте, рыба тянет';
+        ui.hintPill.style.color = '#7dd3fc';
+        ui.hintPill.classList.remove('blink-slip');
       }
     }
 
@@ -919,9 +919,16 @@ export function updateGame(game, dt, openTrophyModal) {
       game.bobberY = game.castTargetY + (rod.tipY + 24 - game.castTargetY) * progress;
     }
 
-    ui.fightDist.textContent = `${game.fishDist.toFixed(1)} м`;
-    ui.tensionFill.style.width = `${game.tension}%`;
-    ui.fightSub.textContent = `${rodModel.name} • ${lineModel.name.split(' ')[0]} • Фрикц ${drag.pct}%`;
+    const ARC_LEN = 217.82;
+    if (ui.tensionArcFill) {
+      ui.tensionArcFill.style.strokeDashoffset = (ARC_LEN * (1 - game.tension / 100)).toFixed(2);
+    }
+    if (ui.tensionArcSvg) {
+      ui.tensionArcSvg.classList.toggle('danger-glow', game.tension >= 75);
+    }
+    if (ui.actionDist) {
+      ui.actionDist.textContent = `${game.fishDist.toFixed(1)} м`;
+    }
     ui.btnNet.classList.toggle('hidden', !(game.maxDist > 0 && game.fishDist / game.maxDist <= 0.22));
 
     if (game.fishDist <= 0.15) {

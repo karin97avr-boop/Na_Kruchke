@@ -24,11 +24,8 @@ export function collectUI() {
     hudXpFill: el('hud-xp-fill'),
     btnSound: el('btn-sound'),
     btnSettings: el('btn-settings'),
-    fightHud: el('fight-hud'),
-    fightStatus: el('fight-status'),
-    fightDist: el('fight-dist'),
-    tensionFill: el('tension-fill'),
-    fightSub: el('fight-sub'),
+    tensionArcSvg: el('tension-arc-svg'),
+    tensionArcFill: el('tension-arc-fill'),
     zhorPill: el('zhor-pill'),
     tourneyPill: el('tourney-pill'),
     toast: el('toast'),
@@ -67,6 +64,7 @@ export function collectUI() {
     btnAction: el('btn-action'),
     actionIcon: el('action-icon'),
     actionText: el('action-text'),
+    actionDist: el('action-dist'),
     btnTiltLeft: el('btn-tilt-left'),
     btnTiltRight: el('btn-tilt-right'),
     btnNet: el('btn-net'),
@@ -370,6 +368,17 @@ export function setActionUI(game) {
   const tackle = TACKLES[save.tackleIndex] || TACKLES[0];
 
   const isFighting = state === 'fighting';
+  if (ui.tensionArcSvg) {
+    ui.tensionArcSvg.classList.toggle('hidden', !isFighting);
+    if (!isFighting) ui.tensionArcSvg.classList.remove('danger-glow');
+  }
+  if (ui.actionDist) {
+    ui.actionDist.classList.toggle('hidden', !isFighting);
+  }
+  if (ui.hintPill && !isFighting) {
+    ui.hintPill.style.color = '';
+    ui.hintPill.classList.remove('blink-slip');
+  }
   if (ui.btnTiltLeft) {
     ui.btnTiltLeft.classList.toggle('hidden', !isFighting);
     if (!isFighting) ui.btnTiltLeft.classList.remove('counter-pulse', 'active');
@@ -385,19 +394,16 @@ export function setActionUI(game) {
     ui.hintPill.textContent = isWinter
       ? 'Тапните по льду, чтобы пробурить лунку, или жмите «ЛУНКА»'
       : 'Тапните по воде или удерживайте «ЗАБРОС» / Пробел';
-    ui.fightHud.classList.add('hidden');
     ui.btnNet.classList.add('hidden');
   } else if (state === 'charging') {
     ui.actionIcon.innerHTML = SVG_ICONS.actPower;
     ui.actionText.textContent = 'БРОСОК';
     ui.hintPill.textContent = 'Отпустите, чтобы забросить';
-    ui.fightHud.classList.add('hidden');
     ui.btnNet.classList.add('hidden');
   } else if (state === 'casting') {
     ui.actionIcon.innerHTML = SVG_ICONS.actCast;
     ui.actionText.textContent = 'ЛЕТИТ';
     ui.hintPill.textContent = 'Снасть летит в воду...';
-    ui.fightHud.classList.add('hidden');
     ui.btnNet.classList.add('hidden');
   } else if (state === 'waiting') {
     if (!isWinter && tackle.id === 'spinning') {
@@ -412,21 +418,20 @@ export function setActionUI(game) {
         ? 'Мормышка в лунке — ждите поклёвку...'
         : `Ждите поклёвку... (${maxDist.toFixed(1)} м)`;
     }
-    ui.fightHud.classList.add('hidden');
     ui.btnNet.classList.add('hidden');
   } else if (state === 'bite') {
     ui.btnAction.classList.add('bite');
     ui.actionIcon.innerHTML = SVG_ICONS.actBite;
     ui.actionText.textContent = 'ПОДСЕЧЬ!';
     ui.hintPill.textContent = 'Клюёт! Жмите «ПОДСЕЧЬ!» или Пробел';
-    ui.fightHud.classList.add('hidden');
     ui.btnNet.classList.add('hidden');
   } else if (state === 'fighting') {
     ui.btnAction.classList.add('reel');
     ui.actionIcon.innerHTML = SVG_ICONS.actReel;
     ui.actionText.textContent = 'ТЯНУТЬ';
-    ui.hintPill.textContent = 'Удерживайте «ТЯНУТЬ» или Пробел';
-    ui.fightHud.classList.remove('hidden');
+    ui.hintPill.textContent = '● Тяните!';
+    ui.hintPill.style.color = '#34d399';
+    if (ui.actionDist) ui.actionDist.textContent = `${fishDist.toFixed(1)} м`;
     ui.btnNet.classList.toggle('hidden', !(maxDist > 0 && fishDist / maxDist <= 0.22));
   }
 }

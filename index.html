@@ -65,16 +65,6 @@
       <button id="btn-tutorial-close" type="button" class="close-x" style="width:26px;height:26px;font-size:12px;">✕</button>
     </div>
 
-    <!-- ИНДИКАТОР ВЫВАЖИВАНИЯ -->
-    <div id="fight-hud" class="fight-hud glass-panel hidden">
-      <div class="fight-row">
-        <span id="fight-status" style="color:#34d399;">● Тяните!</span>
-        <span id="fight-dist" style="color:#fbbf24;">12.0 м</span>
-      </div>
-      <div class="tension-track"><div id="tension-fill" class="tension-fill"></div></div>
-      <div id="fight-sub" class="fight-sub">Фрикцион Норм (65%): баланс скорости и безопасности</div>
-    </div>
-
     <div id="zhor-pill" class="zhor-pill hidden">🔥 ЖОР! Клёв x2</div>
     <button id="tourney-pill" type="button" class="tourney-pill glass-panel hidden"></button>
     <div id="toast" class="toast glass-panel hidden"></div>
@@ -139,11 +129,26 @@
       <div id="hint-pill" class="hint-pill glass-panel">Тапните по воде или удерживайте «ЗАБРОС»</div>
       <div class="action-row">
         <button id="btn-tilt-left" type="button" class="tilt-circle hidden" title="Увести удилище влево">◀</button>
-        <button id="btn-action" type="button" class="action-circle">
-          <span class="action-ring"></span>
-          <span id="action-icon" class="action-svg"></span>
-          <span id="action-text">ЗАБРОС</span>
-        </button>
+        <div class="action-wrap">
+          <svg id="tension-arc-svg" class="tension-arc-svg hidden" viewBox="0 0 116 116" aria-hidden="true">
+            <defs>
+              <linearGradient id="tensionArcGrad" x1="12" y1="84" x2="104" y2="84" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#34d399" />
+                <stop offset="52%" stop-color="#fbbf24" />
+                <stop offset="100%" stop-color="#ef4444" />
+              </linearGradient>
+            </defs>
+            <path d="M 12.97 84 A 52 52 0 1 1 103.03 84" fill="none" stroke="rgba(8, 14, 24, 0.72)" stroke-width="9" stroke-linecap="round" />
+            <path d="M 12.97 84 A 52 52 0 1 1 103.03 84" fill="none" stroke="rgba(255, 255, 255, 0.16)" stroke-width="5.5" stroke-linecap="round" />
+            <path id="tension-arc-fill" d="M 12.97 84 A 52 52 0 1 1 103.03 84" fill="none" stroke="url(#tensionArcGrad)" stroke-width="6.5" stroke-linecap="round" stroke-dasharray="217.82" stroke-dashoffset="217.82" />
+          </svg>
+          <button id="btn-action" type="button" class="action-circle">
+            <span class="action-ring"></span>
+            <span id="action-icon" class="action-svg"></span>
+            <span id="action-text">ЗАБРОС</span>
+            <span id="action-dist" class="action-dist hidden">12.0 м</span>
+          </button>
+        </div>
         <button id="btn-tilt-right" type="button" class="tilt-circle hidden" title="Увести удилище вправо">▶</button>
         <button id="btn-net" type="button" class="net-circle hidden">
           <span id="net-icon" class="action-svg"></span>
