@@ -1,19 +1,52 @@
 import { SVG_ICONS } from './icons.js';
 
+export const BAIT_CATEGORIES = [
+  { id: 'all', name: 'Все' },
+  { id: 'live', name: 'Живые' },
+  { id: 'plant', name: 'Растит.' },
+  { id: 'spoons', name: 'Блёсны' },
+  { id: 'lures', name: 'Воблеры' },
+];
+
 export const BAITS = {
-  worm: { id: 'worm', name: 'Червь', icon: SVG_ICONS.worm, cost: 0, pack: 0, desc: 'Базовая универсальная наживка' },
-  bread: { id: 'bread', name: 'Хлеб', icon: SVG_ICONS.bread, cost: 0, pack: 0, desc: 'Базовая насадка для мирной рыбы' },
-  lure: { id: 'lure', name: 'Блесна', icon: SVG_ICONS.lure, cost: 0, pack: 0, desc: 'Базовая приманка для хищника' },
-  corn: { id: 'corn', name: 'Кукуруза', icon: SVG_ICONS.corn, cost: 45, pack: 15, desc: 'Ускоряет клёв карася, плотвы, леща и карпа' },
-  wobbler: { id: 'wobbler', name: 'Воблер', icon: SVG_ICONS.wobbler, cost: 80, pack: 3, desc: 'Спиннинг: щука, окунь, судак, форель (+15% вес)' },
-  nightcrawler: { id: 'nightcrawler', name: 'Выползок', icon: SVG_ICONS.nightcrawler, cost: 95, pack: 10, desc: 'Буст к сому, угрю и трофеям ночью и в дождь' },
-  boilie: { id: 'boilie', name: 'Бойл', icon: SVG_ICONS.boilie, cost: 120, pack: 12, desc: 'Карп и лещ, выше шанс редкого окраса' },
-  twister: { id: 'twister', name: 'Силикон (Твистер)', icon: SVG_ICONS.twister, cost: 150, pack: 5, desc: 'Глубина и течение: судак, щука, сом, форель' },
+  // Живые наживки
+  worm: { id: 'worm', cat: 'live', name: 'Червь', icon: SVG_ICONS.worm, cost: 0, pack: 0, desc: 'Универсальная живая наживка' },
+  maggot: { id: 'maggot', cat: 'live', name: 'Опарыш', icon: SVG_ICONS.maggot, cost: 30, pack: 20, desc: 'Быстрый клёв плотвы, карася, хариуса и леща' },
+  bloodworm: { id: 'bloodworm', cat: 'live', name: 'Мотыль', icon: SVG_ICONS.bloodworm, cost: 55, pack: 18, desc: 'Топ для зимней лунки, окуня, плотвы и леща' },
+  nightcrawler: { id: 'nightcrawler', cat: 'live', name: 'Выползок', icon: SVG_ICONS.nightcrawler, cost: 95, pack: 10, desc: 'Буст к сому, угрю и трофеям ночью и в дождь' },
+  livebait: { id: 'livebait', cat: 'live', name: 'Живец', icon: SVG_ICONS.livebait, cost: 135, pack: 6, desc: 'Крупная щука, судак и сом (+25% к весу)' },
+
+  // Растительные и бойлы
+  bread: { id: 'bread', cat: 'plant', name: 'Хлеб', icon: SVG_ICONS.bread, cost: 0, pack: 0, desc: 'Базовая насадка для мирной рыбы' },
+  corn: { id: 'corn', cat: 'plant', name: 'Кукуруза', icon: SVG_ICONS.corn, cost: 45, pack: 15, desc: 'Ускоряет клёв карася, плотвы, леща и карпа' },
+  dough: { id: 'dough', cat: 'plant', name: 'Мастырка', icon: SVG_ICONS.dough, cost: 65, pack: 14, desc: 'Крупный лещ, карась и карп на донку' },
+  boilie: { id: 'boilie', cat: 'plant', name: 'Бойл', icon: SVG_ICONS.boilie, cost: 120, pack: 12, desc: 'Трофейный карп и лещ, выше шанс редкого окраса' },
+
+  // Блёсны
+  lure: { id: 'lure', cat: 'spoons', name: 'Колебалка', icon: SVG_ICONS.lure, cost: 0, pack: 0, desc: 'Классическая серебряная блесна на хищника' },
+  spinner: { id: 'spinner', cat: 'spoons', name: 'Вертушка №3', icon: SVG_ICONS.spinner, cost: 70, pack: 4, desc: 'Окунь, форель, хариус и голавль на течении' },
+  mormyshka: { id: 'mormyshka', cat: 'spoons', name: 'Мормышка', icon: SVG_ICONS.mormyshka, cost: 85, pack: 6, desc: 'Вольфрам: лучший выбор для зимней рыбалки' },
+
+  // Воблеры и силикон
+  wobbler: { id: 'wobbler', cat: 'lures', name: 'Воблер Minnow', icon: SVG_ICONS.wobbler, cost: 80, pack: 3, desc: 'Спиннинг: щука, окунь, судак, форель (+15% вес)' },
+  popper: { id: 'popper', cat: 'lures', name: 'Поппер', icon: SVG_ICONS.popper, cost: 110, pack: 3, desc: 'Поверхностные атаки щуки, окуня и голавля на рывках' },
+  twister: { id: 'twister', cat: 'lures', name: 'Твистер', icon: SVG_ICONS.twister, cost: 150, pack: 5, desc: 'Глубина и течение: судак, щука, сом, форель' },
+  crank: { id: 'crank', cat: 'lures', name: 'Крэнк Лосось', icon: SVG_ICONS.crank, cost: 185, pack: 3, desc: 'Топ на Ладожского лосося, форель и крупного судака' },
 };
 
 export const BASE_BAITS = ['worm', 'bread', 'lure'];
-export const SHOP_BAITS = ['corn', 'wobbler', 'nightcrawler', 'boilie', 'twister'];
-export const BAIT_ORDER = ['worm', 'bread', 'lure', 'corn', 'wobbler', 'nightcrawler', 'boilie', 'twister'];
+export const SHOP_BAITS = [
+  'maggot', 'bloodworm', 'nightcrawler', 'livebait',
+  'corn', 'dough', 'boilie',
+  'spinner', 'mormyshka',
+  'wobbler', 'popper', 'twister', 'crank',
+];
+export const BAIT_ORDER = [
+  'worm', 'maggot', 'bloodworm', 'nightcrawler', 'livebait',
+  'bread', 'corn', 'dough', 'boilie',
+  'lure', 'spinner', 'mormyshka',
+  'wobbler', 'popper', 'twister', 'crank',
+];
 
 export const TACKLES = [
   { id: 'float', name: 'Поплавок', icon: SVG_ICONS.float, rodImage: './rods/float.png', biteBonus: 1.0, speedMult: 1.0 },
@@ -65,19 +98,19 @@ export const MORPHS = {
 export const PREDATOR_IDS = ['pike', 'zander', 'perch', 'trout', 'grayling', 'salmon'];
 
 export const FISH_SPECIES = [
-  { id: 'crucian', name: 'Карась', rarity: 'common', minW: 0.25, maxW: 1.6, basePrice: 18, baits: ['worm', 'bread', 'corn'], locs: ['bay', 'lake', 'nightpond'], body: '#d4a359', belly: '#f6e7c1', fin: '#a16207', str: 0.7 },
-  { id: 'roach', name: 'Плотва', rarity: 'common', minW: 0.15, maxW: 0.9, basePrice: 16, baits: ['worm', 'bread', 'corn'], locs: ['bay', 'river'], body: '#cbd5e1', belly: '#f8fafc', fin: '#ef4444', str: 0.6 },
-  { id: 'perch', name: 'Окунь', rarity: 'common', minW: 0.2, maxW: 1.4, basePrice: 22, baits: ['worm', 'lure', 'wobbler', 'twister'], locs: ['bay', 'river', 'lake', 'karelia'], body: '#4d7c0f', belly: '#fef08a', fin: '#ea580c', str: 0.85 },
-  { id: 'chub', name: 'Голавль', rarity: 'rare', minW: 0.5, maxW: 2.8, basePrice: 36, baits: ['lure', 'worm', 'bread', 'corn', 'wobbler'], locs: ['river', 'mountain'], body: '#64748b', belly: '#e2e8f0', fin: '#dc2626', str: 1.0 },
-  { id: 'bream', name: 'Лещ', rarity: 'common', minW: 0.6, maxW: 3.2, basePrice: 30, baits: ['worm', 'bread', 'corn', 'boilie'], locs: ['bay', 'lake', 'nightpond'], body: '#94a3b8', belly: '#f1f5f9', fin: '#475569', str: 0.85 },
-  { id: 'pike', name: 'Щука', rarity: 'rare', minW: 0.9, maxW: 6.5, basePrice: 52, baits: ['lure', 'wobbler', 'twister'], locs: ['bay', 'river', 'lake', 'karelia'], body: '#3f6212', belly: '#ecfccb', fin: '#b45309', str: 1.28 },
-  { id: 'zander', name: 'Судак', rarity: 'rare', minW: 0.8, maxW: 5.4, basePrice: 58, baits: ['lure', 'wobbler', 'twister'], locs: ['river', 'lake', 'karelia'], body: '#475569', belly: '#f1f5f9', fin: '#334155', str: 1.2 },
-  { id: 'carp', name: 'Карп', rarity: 'epic', minW: 1.5, maxW: 9.8, basePrice: 68, baits: ['bread', 'worm', 'corn', 'boilie'], locs: ['bay', 'lake', 'nightpond'], body: '#b45309', belly: '#fde68a', fin: '#d97706', str: 1.38 },
-  { id: 'catfish', name: 'Сом', rarity: 'epic', minW: 2.2, maxW: 14.5, basePrice: 88, baits: ['worm', 'bread', 'lure', 'nightcrawler', 'twister'], locs: ['river', 'lake', 'nightpond'], body: '#334155', belly: '#94a3b8', fin: '#1e293b', str: 1.55 },
-  { id: 'trout', name: 'Форель', rarity: 'rare', minW: 0.6, maxW: 4.2, basePrice: 66, baits: ['lure', 'wobbler', 'twister', 'worm'], locs: ['mountain', 'karelia'], body: '#0f766e', belly: '#fbcfe8', fin: '#f43f5e', str: 1.25 },
-  { id: 'grayling', name: 'Хариус', rarity: 'rare', minW: 0.4, maxW: 2.4, basePrice: 60, baits: ['lure', 'wobbler', 'worm'], locs: ['mountain'], body: '#6366f1', belly: '#e0e7ff', fin: '#a855f7', str: 1.05 },
-  { id: 'eel', name: 'Угорь', rarity: 'epic', minW: 0.7, maxW: 4.8, basePrice: 96, baits: ['nightcrawler', 'worm', 'twister'], locs: ['nightpond', 'lake'], body: '#1e293b', belly: '#94a3b8', fin: '#475569', str: 1.42 },
-  { id: 'salmon', name: 'Ладожский лосось', rarity: 'epic', minW: 1.8, maxW: 11.5, basePrice: 112, baits: ['lure', 'wobbler', 'twister'], locs: ['karelia'], body: '#3b82f6', belly: '#f1f5f9', fin: '#e11d48', str: 1.5 },
+  { id: 'crucian', name: 'Карась', rarity: 'common', minW: 0.25, maxW: 1.6, basePrice: 18, baits: ['worm', 'bread', 'corn', 'maggot', 'dough'], locs: ['bay', 'lake', 'nightpond'], body: '#d4a359', belly: '#f6e7c1', fin: '#a16207', str: 0.7 },
+  { id: 'roach', name: 'Плотва', rarity: 'common', minW: 0.15, maxW: 0.9, basePrice: 16, baits: ['worm', 'bread', 'corn', 'maggot', 'bloodworm', 'mormyshka'], locs: ['bay', 'river'], body: '#cbd5e1', belly: '#f8fafc', fin: '#ef4444', str: 0.6 },
+  { id: 'perch', name: 'Окунь', rarity: 'common', minW: 0.2, maxW: 1.4, basePrice: 22, baits: ['worm', 'lure', 'wobbler', 'twister', 'bloodworm', 'spinner', 'mormyshka', 'popper'], locs: ['bay', 'river', 'lake', 'karelia'], body: '#4d7c0f', belly: '#fef08a', fin: '#ea580c', str: 0.85 },
+  { id: 'chub', name: 'Голавль', rarity: 'rare', minW: 0.5, maxW: 2.8, basePrice: 36, baits: ['lure', 'worm', 'bread', 'corn', 'wobbler', 'spinner', 'popper'], locs: ['river', 'mountain'], body: '#64748b', belly: '#e2e8f0', fin: '#dc2626', str: 1.0 },
+  { id: 'bream', name: 'Лещ', rarity: 'common', minW: 0.6, maxW: 3.2, basePrice: 30, baits: ['worm', 'bread', 'corn', 'boilie', 'maggot', 'bloodworm', 'dough'], locs: ['bay', 'lake', 'nightpond'], body: '#94a3b8', belly: '#f1f5f9', fin: '#475569', str: 0.85 },
+  { id: 'pike', name: 'Щука', rarity: 'rare', minW: 0.9, maxW: 6.5, basePrice: 52, baits: ['lure', 'wobbler', 'twister', 'livebait', 'popper'], locs: ['bay', 'river', 'lake', 'karelia'], body: '#3f6212', belly: '#ecfccb', fin: '#b45309', str: 1.28 },
+  { id: 'zander', name: 'Судак', rarity: 'rare', minW: 0.8, maxW: 5.4, basePrice: 58, baits: ['lure', 'wobbler', 'twister', 'livebait', 'crank', 'mormyshka'], locs: ['river', 'lake', 'karelia'], body: '#475569', belly: '#f1f5f9', fin: '#334155', str: 1.2 },
+  { id: 'carp', name: 'Карп', rarity: 'epic', minW: 1.5, maxW: 9.8, basePrice: 68, baits: ['bread', 'worm', 'corn', 'boilie', 'dough'], locs: ['bay', 'lake', 'nightpond'], body: '#b45309', belly: '#fde68a', fin: '#d97706', str: 1.38 },
+  { id: 'catfish', name: 'Сом', rarity: 'epic', minW: 2.2, maxW: 14.5, basePrice: 88, baits: ['worm', 'bread', 'lure', 'nightcrawler', 'twister', 'livebait'], locs: ['river', 'lake', 'nightpond'], body: '#334155', belly: '#94a3b8', fin: '#1e293b', str: 1.55 },
+  { id: 'trout', name: 'Форель', rarity: 'rare', minW: 0.6, maxW: 4.2, basePrice: 66, baits: ['lure', 'wobbler', 'twister', 'worm', 'spinner', 'crank'], locs: ['mountain', 'karelia'], body: '#0f766e', belly: '#fbcfe8', fin: '#f43f5e', str: 1.25 },
+  { id: 'grayling', name: 'Хариус', rarity: 'rare', minW: 0.4, maxW: 2.4, basePrice: 60, baits: ['lure', 'wobbler', 'worm', 'maggot', 'spinner'], locs: ['mountain'], body: '#6366f1', belly: '#e0e7ff', fin: '#a855f7', str: 1.05 },
+  { id: 'eel', name: 'Угорь', rarity: 'epic', minW: 0.7, maxW: 4.8, basePrice: 96, baits: ['nightcrawler', 'worm', 'twister', 'livebait'], locs: ['nightpond', 'lake'], body: '#1e293b', belly: '#94a3b8', fin: '#475569', str: 1.42 },
+  { id: 'salmon', name: 'Ладожский лосось', rarity: 'epic', minW: 1.8, maxW: 11.5, basePrice: 112, baits: ['lure', 'wobbler', 'twister', 'crank', 'spinner'], locs: ['karelia'], body: '#3b82f6', belly: '#f1f5f9', fin: '#e11d48', str: 1.5 },
 ];
 
 export const QUEST_POOL = [

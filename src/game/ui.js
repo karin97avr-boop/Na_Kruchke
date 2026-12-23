@@ -1,6 +1,7 @@
 import {
   ACHIEVEMENTS,
   BAITS,
+  BAIT_CATEGORIES,
   BAIT_ORDER,
   BASE_BAITS,
   CHALLENGE_POOL,
@@ -45,6 +46,8 @@ import {
 export function createUIController(game, showErrorBanner) {
   const { ui } = game;
   let resetConfirmArmed = false;
+  let shopBaitCat = 'all';
+  let dropBaitCat = 'all';
 
   function openTrophyModal(entry, isFromBag) {
     game.lastCaughtFish = entry;
@@ -210,13 +213,29 @@ export function createUIController(game, showErrorBanner) {
 
   function renderShopBaits() {
     const { save } = game;
-    let html = '';
+    const catBarHtml =
+      '<div class="cat-pills">' +
+      BAIT_CATEGORIES.map(
+        (c) => `<button type="button" class="cat-pill${shopBaitCat === c.id ? ' active' : ''}" data-shop-cat="${c.id}">${c.name}</button>`
+      ).join('') +
+      '</div>';
+
+    const catLabelMap = { live: 'Живая', plant: 'Растит.', spoons: 'Блесна', lures: 'Воблер / силикон' };
+    let html = catBarHtml;
     for (const id of SHOP_BAITS) {
       const b = BAITS[id];
+      if (shopBaitCat !== 'all' && b.cat !== shopBaitCat) continue;
       const ownedCount = Math.max(0, save.baitCounts[id] || 0);
-      html += `<div class="list-item"><div style="display:flex;align-items:center;gap:10px;"><span class="trophy-caught-icon" style="width:36px;height:36px;flex-shrink:0;">${b.icon}</span><div><div style="font-weight:800;">${b.name}</div><div style="font-size:10px;color:#94a3b8;line-height:1.25;">${b.desc}</div><div style="font-size:10px;color:#6ee7b7;font-weight:700;margin-top:2px;">В наличии: ${ownedCount} шт.</div></div></div><button type="button" class="btn btn-amber" style="white-space:nowrap;font-size:11px;padding:7px 9px;" data-buy-bait="${id}">+${b.pack} шт. (${b.cost} 🪙)</button></div>`;
+      html += `<div class="list-item"><div style="display:flex;align-items:center;gap:10px;"><span class="trophy-caught-icon" style="width:40px;height:40px;flex-shrink:0;">${b.icon}</span><div><div style="font-weight:800;display:flex;align-items:center;gap:5px;flex-wrap:wrap;"><span>${b.name}</span><span class="cat-tag">${catLabelMap[b.cat] || ''}</span></div><div style="font-size:10px;color:#94a3b8;line-height:1.25;margin-top:1px;">${b.desc}</div><div style="font-size:10px;color:#6ee7b7;font-weight:700;margin-top:2px;">В наличии: ${ownedCount} шт.</div></div></div><button type="button" class="btn btn-amber" style="white-space:nowrap;font-size:11px;padding:7px 9px;" data-buy-bait="${id}">+${b.pack} шт. (${b.cost} 🪙)</button></div>`;
     }
     ui.shopBaitsList.innerHTML = html;
+
+    ui.shopBaitsList.querySelectorAll('[data-shop-cat]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        shopBaitCat = btn.getAttribute('data-shop-cat') || 'all';
+        renderShopBaits();
+      });
+    });
 
     ui.shopBaitsList.querySelectorAll('[data-buy-bait]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -445,11 +464,20 @@ export function createUIController(game, showErrorBanner) {
     const empty = [];
 
     for (const id of BAIT_ORDER) {
+      const b = BAITS[id];
+      if (dropBaitCat !== 'all' && b.cat !== dropBaitCat) continue;
       const isBase = BASE_BAITS.includes(id);
       const qty = Math.max(0, save.baitCounts[id] || 0);
       if (isBase || qty > 0) available.push({ id, isBase, qty });
       else empty.push({ id, isBase: false, qty: 0 });
     }
+
+    const catPillsHtml =
+      '<div class="cat-pills compact">' +
+      BAIT_CATEGORIES.map(
+        (c) => `<button type="button" class="cat-pill${dropBaitCat === c.id ? ' active' : ''}" data-drop-cat="${c.id}">${c.name}</button>`
+      ).join('') +
+      '</div>';
 
     const ordered = [...available, ...empty];
     const itemsHtml = ordered
@@ -468,8 +496,17 @@ export function createUIController(game, showErrorBanner) {
       .join('');
 
     ui.baitDropdown.innerHTML =
-      `<div class="bait-dropdown-head"><span>Выбор наживки</span><span style="color:#94a3b8;font-weight:700;">${available.length}/${BAIT_ORDER.length}</span></div>` +
+      `<div class="bait-dropdown-head"><span>Выбор наживки</span><span style="color:#94a3b8;font-weight:700;">${available.length}/${ordered.length}</span></div>` +
+      catPillsHtml +
       `<div class="bait-dropdown-list">${itemsHtml}</div>`;
+
+    ui.baitDropdown.querySelectorAll('[data-drop-cat]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        dropBaitCat = btn.getAttribute('data-drop-cat') || 'all';
+        renderBaitDropdown();
+      });
+    });
 
     ui.baitDropdown.querySelectorAll('[data-pick-bait]').forEach((btn) => {
       btn.addEventListener('click', (e) => {
@@ -478,6 +515,7 @@ export function createUIController(game, showErrorBanner) {
         const isEmpty = btn.getAttribute('data-empty') === '1';
         if (isEmpty) {
           closeBaitDropdown();
+          shopBaitCat = BAITS[bid]?.cat || 'all';
           renderShopBaits();
           renderShopGearAndRepair();
           setShopTab('baits');

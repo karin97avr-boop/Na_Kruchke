@@ -905,12 +905,15 @@ html, body {
   letter-spacing: 0.05em;
   text-transform: uppercase;
   color: #fde68a;
+  flex-shrink: 0;
 }
 
 .bait-dropdown-list {
   display: flex;
   flex-direction: column;
   gap: 5px;
+  flex: 1;
+  min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
@@ -1019,6 +1022,53 @@ html, body {
   white-space: nowrap;
   flex-shrink: 0;
   cursor: pointer;
+}
+
+.cat-pills {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+  scrollbar-width: none;
+  flex-shrink: 0;
+}
+
+.cat-pills::-webkit-scrollbar {
+  display: none;
+}
+
+.cat-pill {
+  flex-shrink: 0;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  background: rgba(15, 23, 42, 0.72);
+  color: #cbd5e1;
+  border-radius: 99px;
+  padding: 4px 9px;
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.cat-pill.active {
+  background: rgba(251, 191, 36, 0.22);
+  border-color: rgba(251, 191, 36, 0.65);
+  color: #fde68a;
+}
+
+.cat-pills.compact .cat-pill {
+  padding: 3px 7px;
+  font-size: 9px;
+}
+
+.cat-tag {
+  font-size: 9px;
+  font-weight: 700;
+  color: #7dd3fc;
+  background: rgba(56, 189, 248, 0.14);
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  border-radius: 99px;
+  padding: 1px 6px;
 }
 
 .btn-row {

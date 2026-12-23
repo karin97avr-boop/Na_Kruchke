@@ -109,9 +109,16 @@ function rollBiteFish(game) {
     let w = sp.locs.includes(loc.id) ? 3.5 : 0.7;
     if (sp.baits.includes(baitId)) w *= 2.8;
     if (baitId === 'nightcrawler' && (sp.id === 'catfish' || sp.id === 'eel') && (isNight || isRain)) w *= 2.5;
+    if (baitId === 'livebait' && (sp.id === 'pike' || sp.id === 'zander' || sp.id === 'catfish')) w *= 2.6;
+    if (baitId === 'bloodworm' && isWinterSeason(game) && (sp.id === 'perch' || sp.id === 'roach' || sp.id === 'bream')) w *= 2.4;
+    if (baitId === 'mormyshka' && isWinterSeason(game)) w *= 2.2;
+    if (baitId === 'dough' && tackle.id === 'feeder' && (sp.id === 'carp' || sp.id === 'bream' || sp.id === 'crucian')) w *= 2.3;
     if (baitId === 'boilie' && (sp.id === 'carp' || sp.id === 'bream')) w *= 2.4;
+    if (baitId === 'spinner' && (sp.id === 'trout' || sp.id === 'grayling' || sp.id === 'perch' || sp.id === 'chub')) w *= 2.3;
     if (baitId === 'wobbler' && PREDATOR_IDS.includes(sp.id)) w *= 2.2;
+    if (baitId === 'popper' && isJerkSpinning && (sp.id === 'pike' || sp.id === 'perch' || sp.id === 'chub')) w *= 2.5;
     if (baitId === 'twister' && (sp.id === 'zander' || sp.id === 'pike' || sp.id === 'catfish' || sp.id === 'trout' || sp.id === 'salmon')) w *= 2.2;
+    if (baitId === 'crank' && (sp.id === 'salmon' || sp.id === 'trout' || sp.id === 'zander')) w *= 2.7;
     if (isJerkSpinning && PREDATOR_IDS.includes(sp.id)) w *= 1.65;
     if (isNight && (sp.id === 'catfish' || sp.id === 'eel')) w *= 2.0;
     if (inHotspot && sp.rarity !== 'common') w *= 1.8;
@@ -119,9 +126,11 @@ function rollBiteFish(game) {
   }
 
   const chosen = pool[Math.floor(Math.random() * pool.length)] || FISH_SPECIES[0];
-  let sizeExp = baitId === 'wobbler' || baitId === 'nightcrawler'
-    ? 1.05
-    : (isJerkSpinning && PREDATOR_IDS.includes(chosen.id) ? 1.15 : 1.35);
+  let sizeExp = baitId === 'livebait' || baitId === 'crank'
+    ? 0.92
+    : (baitId === 'wobbler' || baitId === 'nightcrawler' || baitId === 'popper'
+      ? 1.05
+      : (isJerkSpinning && PREDATOR_IDS.includes(chosen.id) ? 1.15 : 1.35));
   if (inHotspot) sizeExp *= 0.74;
   const wRatio = Math.pow(Math.random(), sizeExp);
   const weight = Number((chosen.minW + (chosen.maxW - chosen.minW) * wRatio).toFixed(2));
