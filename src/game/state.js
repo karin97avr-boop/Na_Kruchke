@@ -84,7 +84,6 @@ export function collectUI() {
     catchNpcBonus: el('catch-npc-bonus'),
     catchTrophy: el('catch-trophy'),
     catchNewRecord: el('catch-new-record'),
-    btnShareCard: el('btn-share-card'),
     btnCatchSell: el('btn-catch-sell'),
     btnCatchRelease: el('btn-catch-release'),
     btnCatchClose: el('btn-catch-close'),

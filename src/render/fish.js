@@ -1,6 +1,30 @@
 import { FISH_SPECIES, MORPHS } from '../data/config.js';
 
 const fishPhotoCache = new Map();
+let netStageEntry = null;
+
+function getNetStagePhoto(onLoadRedraw) {
+  if (!netStageEntry) {
+    const img = new Image();
+    netStageEntry = { img, failed: false, listeners: [] };
+    img.onerror = () => {
+      netStageEntry.failed = true;
+      netStageEntry.listeners = [];
+    };
+    img.onload = () => {
+      const fns = netStageEntry.listeners.slice();
+      netStageEntry.listeners = [];
+      for (const fn of fns) fn();
+    };
+    img.src = './ui/net-stage.jpg';
+  }
+  if (netStageEntry.failed) return null;
+  if (netStageEntry.img.complete && netStageEntry.img.naturalWidth > 0) return netStageEntry.img;
+  if (onLoadRedraw && !netStageEntry.listeners.includes(onLoadRedraw)) {
+    netStageEntry.listeners.push(onLoadRedraw);
+  }
+  return null;
+}
 
 function getFishPhoto(id, onLoadRedraw) {
   if (!id || id === 'boot' || id === 'chest') return null;
@@ -452,60 +476,67 @@ export function drawRealisticFish(c, id, x, y, scale, flip, wobble, morphId, sil
 }
 
 export function drawTrophyStage(c, cw, ch, fishId, scale, morphId, silhouette) {
+  const redraw = () => drawTrophyStage(c, cw, ch, fishId, scale, morphId, silhouette);
   c.clearRect(0, 0, cw, ch);
-  const bg = c.createLinearGradient(0, 0, 0, ch);
-  bg.addColorStop(0, '#0f2233');
-  bg.addColorStop(0.55, '#153136');
-  bg.addColorStop(1, '#091322');
-  c.fillStyle = bg;
-  c.fillRect(0, 0, cw, ch);
 
-  // Мягкий студийный свет сверху
-  const spotlight = c.createRadialGradient(cw * 0.5, ch * 0.35, 10, cw * 0.5, ch * 0.48, cw * 0.48);
-  spotlight.addColorStop(0, 'rgba(125, 211, 252, 0.16)');
-  spotlight.addColorStop(1, 'rgba(125, 211, 252, 0)');
-  c.fillStyle = spotlight;
-  c.fillRect(0, 0, cw, ch);
+  const netPhoto = getNetStagePhoto(redraw);
+  if (netPhoto) {
+    // Рисуем фотореалистичный подсак на деревянном мостке у воды (cover)
+    const imgRatio = netPhoto.naturalWidth / netPhoto.naturalHeight;
+    const canvasRatio = cw / ch;
+    let dw = cw;
+    let dh = ch;
+    let dx = 0;
+    let dy = 0;
+    if (imgRatio > canvasRatio) {
+      dh = ch;
+      dw = ch * imgRatio;
+      dx = (cw - dw) * 0.5;
+    } else {
+      dw = cw;
+      dh = cw / imgRatio;
+      dy = (ch - dh) * 0.5;
+    }
+    c.drawImage(netPhoto, dx, dy, dw, dh);
 
-  // Деликатная сетка подсака
+    // Мягкая виньетка по краям, чтобы рыба в центре подсака выделялась
+    const vignette = c.createRadialGradient(cw * 0.48, ch * 0.5, cw * 0.18, cw * 0.5, ch * 0.5, cw * 0.62);
+    vignette.addColorStop(0, 'rgba(0, 0, 0, 0)');
+    vignette.addColorStop(1, 'rgba(4, 10, 18, 0.45)');
+    c.fillStyle = vignette;
+    c.fillRect(0, 0, cw, ch);
+  } else {
+    const bg = c.createLinearGradient(0, 0, 0, ch);
+    bg.addColorStop(0, '#0f2233');
+    bg.addColorStop(0.55, '#153136');
+    bg.addColorStop(1, '#091322');
+    c.fillStyle = bg;
+    c.fillRect(0, 0, cw, ch);
+  }
+
+  // Реалистичная мягкая тень под рыбой, лежащей на сетке подсака
   c.save();
-  c.translate(cw * 0.5, ch * 0.52);
-  c.strokeStyle = 'rgba(148, 163, 184, 0.16)';
-  c.lineWidth = 1;
+  const shadow = c.createRadialGradient(cw * 0.48, ch * 0.58, 8, cw * 0.48, ch * 0.58, cw * 0.34);
+  shadow.addColorStop(0, 'rgba(2, 6, 14, 0.72)');
+  shadow.addColorStop(0.65, 'rgba(2, 6, 14, 0.36)');
+  shadow.addColorStop(1, 'rgba(2, 6, 14, 0)');
+  c.fillStyle = shadow;
   c.beginPath();
-  c.ellipse(0, 0, cw * 0.4, ch * 0.39, -0.04, 0, Math.PI * 2);
-  c.stroke();
-  for (let mx = -cw * 0.34; mx <= cw * 0.34; mx += 22) {
-    c.beginPath();
-    c.moveTo(mx, -ch * 0.32);
-    c.lineTo(mx * 0.72, ch * 0.32);
-    c.stroke();
-  }
-  for (let my = -ch * 0.28; my <= ch * 0.28; my += 20) {
-    c.beginPath();
-    c.moveTo(-cw * 0.34, my);
-    c.lineTo(cw * 0.34, my);
-    c.stroke();
-  }
-  c.restore();
-
-  // Тень под рыбой
-  c.fillStyle = 'rgba(2, 6, 23, 0.55)';
-  c.beginPath();
-  c.ellipse(cw * 0.5, ch * 0.65, cw * 0.31, 12, 0, 0, Math.PI * 2);
+  c.ellipse(cw * 0.48, ch * 0.58, cw * 0.34, ch * 0.14, 0, 0, Math.PI * 2);
   c.fill();
+  c.restore();
 
   drawRealisticFish(
     c,
     fishId,
-    cw * 0.5,
-    ch * 0.5,
-    scale || 1.48,
+    cw * 0.48,
+    ch * 0.49,
+    scale || 1.54,
     false,
     0,
     morphId || 'normal',
     !!silhouette,
-    () => drawTrophyStage(c, cw, ch, fishId, scale, morphId, silhouette)
+    redraw
   );
 }
 

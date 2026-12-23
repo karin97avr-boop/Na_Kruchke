@@ -21,7 +21,7 @@ import {
   TOURNAMENT_MODES,
   getTackleById,
 } from '../data/config.js';
-import { drawRealisticFish, drawTrophyStage, exportShareCard } from '../render/fish.js';
+import { drawRealisticFish, drawTrophyStage } from '../render/fish.js';
 import { closeModal, isAnyModalOpen, openModal } from '../systems/modals.js';
 import { exportSaveJson, parseImportedSave, persistSave, resetSaveStorage } from '../systems/save.js';
 import {
@@ -89,8 +89,8 @@ export function createUIController(game, showErrorBanner) {
       ui.btnCatchSell.classList.toggle('hidden', !needsChoice);
       ui.btnCatchRelease.classList.toggle('hidden', !needsChoice);
       if (needsChoice) {
-        ui.btnCatchSell.textContent = `💰 Продать (+${entry.price} 🪙)`;
-        ui.btnCatchRelease.textContent = `🌊 Отпустить (+${entry.releaseXp} XP)`;
+        ui.btnCatchSell.textContent = '💰 Продать';
+        ui.btnCatchRelease.textContent = '🌊 Отпустить';
       }
     }
     if (ui.btnCatchClose) {
@@ -1125,12 +1125,6 @@ export function createUIController(game, showErrorBanner) {
       renderBagModal();
       setBagTab('list');
       openModal(ui.bagModal);
-    });
-
-    ui.btnShareCard.addEventListener('click', () => {
-      exportShareCard(ui.shareCardCanvas, game.lastCaughtFish, () => {
-        showToast(game, 'Карточка улова сохранена!');
-      });
     });
   }
 
