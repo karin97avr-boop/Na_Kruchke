@@ -2,6 +2,28 @@ import { LOCATIONS, SEASONS, TACKLES } from '../data/config.js';
 import { getHorizonY, getRodBaseAndTip, isWinterSeason } from '../game/state.js';
 import { drawRealisticFish } from './fish.js';
 
+const bgImageCache = new Map();
+
+function getLocationBgImage(src) {
+  if (!src) return null;
+  let img = bgImageCache.get(src);
+  if (!img) {
+    img = new Image();
+    img.src = src;
+    bgImageCache.set(src, img);
+  }
+  return img.complete && img.naturalWidth > 0 ? img : null;
+}
+
+function drawCoverImage(ctx, img, W, H) {
+  const scale = Math.max(W / img.naturalWidth, H / img.naturalHeight);
+  const dw = img.naturalWidth * scale;
+  const dh = img.naturalHeight * scale;
+  const dx = (W - dw) * 0.5;
+  const dy = (H - dh) * 0.5;
+  ctx.drawImage(img, dx, dy, dw, dh);
+}
+
 function drawReedCluster(ctx, game, x, y, count, hBase, flip) {
   const gust = game.windStrength * 5;
   for (let i = 0; i < count; i++) {
@@ -473,231 +495,314 @@ export function renderFrame(ctx, game) {
     ctx.translate((Math.random() - 0.5) * mag * 2, (Math.random() - 0.5) * mag * 2);
   }
 
-  const sky = ctx.createLinearGradient(0, 0, 0, hY);
-  if (isNight) {
-    sky.addColorStop(0, '#020617');
-    sky.addColorStop(1, '#1e293b');
-  } else if (isDawnOrDusk) {
-    sky.addColorStop(0, '#1e3a8a');
-    sky.addColorStop(0.55, '#c2410c');
-    sky.addColorStop(1, '#fbbf24');
-  } else {
-    sky.addColorStop(0, '#0c4a6e');
-    sky.addColorStop(1, '#38bdf8');
-  }
-  ctx.fillStyle = sky;
-  ctx.fillRect(0, 0, W, hY + 2);
+  const bgImg = getLocationBgImage(loc.bgImage);
 
-  if (isNight) {
-    ctx.fillStyle = 'rgba(248, 250, 252, 0.8)';
-    for (let s = 0; s < 28; s++) {
-      ctx.fillRect((s * 97) % W, (s * 53) % (hY * 0.72), 1.8, 1.8);
-    }
-    ctx.fillStyle = '#fef9c3';
-    ctx.beginPath();
-    ctx.arc(W * 0.22, hY * 0.28, 16, 0, Math.PI * 2);
-    ctx.fill();
-  } else {
-    ctx.fillStyle = isDawnOrDusk ? 'rgba(253, 224, 71, 0.9)' : 'rgba(254, 249, 195, 0.92)';
-    ctx.beginPath();
-    ctx.arc(W * 0.56, hY * (isDawnOrDusk ? 0.75 : 0.42), 20, 0, Math.PI * 2);
-    ctx.fill();
-  }
+  if (bgImg) {
+    drawCoverImage(ctx, bgImg, W, H);
 
-  drawLocationBackdrop(ctx, game, loc.id, season, hY, isNight);
-
-  if (isDawnOrDusk) {
-    ctx.fillStyle = 'rgba(254, 243, 199, 0.18)';
-    ctx.fillRect(0, hY - 18, W, 36);
-  }
-
-  if (isWinter) {
-    drawWinterIce(ctx, game, hY, isNight);
-  } else {
-    const water = ctx.createLinearGradient(0, hY, 0, H);
     if (isNight) {
-      water.addColorStop(0, loc.id === 'lake' || loc.id === 'nightpond' ? '#070f24' : '#0f172a');
-      water.addColorStop(1, '#020617');
-    } else if (loc.id === 'river') {
-      water.addColorStop(0, '#0f766e');
-      water.addColorStop(1, '#064e3b');
-    } else if (loc.id === 'mountain') {
-      water.addColorStop(0, '#0284c7');
-      water.addColorStop(1, '#0c4a6e');
-    } else if (loc.id === 'lake') {
-      water.addColorStop(0, '#1e3a8a');
-      water.addColorStop(1, '#091128');
-    } else {
-      water.addColorStop(0, season.waterTop);
-      water.addColorStop(1, season.waterBot);
+      ctx.fillStyle = 'rgba(4, 12, 32, 0.54)';
+      ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = 'rgba(248, 250, 252, 0.75)';
+      for (let s = 0; s < 24; s++) {
+        ctx.fillRect((s * 97) % W, (s * 47) % (hY * 0.65), 1.6, 1.6);
+      }
+    } else if (isDawnOrDusk) {
+      ctx.fillStyle = 'rgba(217, 119, 6, 0.14)';
+      ctx.fillRect(0, 0, W, H);
     }
-    ctx.fillStyle = water;
-    ctx.fillRect(0, hY, W, H - hY);
 
-    if (loc.id === 'river' || loc.id === 'mountain') {
-      const speedBase = loc.id === 'mountain' ? 88 : 58;
-      ctx.strokeStyle = loc.id === 'mountain' ? 'rgba(224, 242, 254, 0.36)' : 'rgba(224, 242, 254, 0.24)';
-      ctx.lineWidth = loc.id === 'mountain' ? 2 : 1.6;
-      for (let fi = 0; fi < 14; fi++) {
-        const fx = ((elapsed * (speedBase + (fi % 3) * 18) + fi * 92) % (W + 120)) - 60;
-        const fy = hY + 20 + (fi * 31) % Math.max(40, H - hY - 80);
+    if (season.id === 'autumn') {
+      ctx.fillStyle = 'rgba(180, 83, 9, 0.12)';
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    if (isWinter) {
+      ctx.save();
+      ctx.globalAlpha = 0.78;
+      drawWinterIce(ctx, game, hY, isNight);
+      ctx.restore();
+      if (game.iceHole) {
+        const hx = game.iceHole.x * W;
+        const hy = game.iceHole.y * H;
+        ctx.fillStyle = '#071426';
         ctx.beginPath();
-        ctx.moveTo(fx, fy);
-        ctx.lineTo(fx + 38 + (fi % 3) * 14, fy + Math.sin(elapsed * 2 + fi) * 2);
+        ctx.ellipse(hx, hy + 1, 22, 8.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else {
+      // Живые элементы поверх фотореалистичной воды
+      for (const cs of game.chumSpots) {
+        const alpha = Math.max(0.08, cs.timer / cs.maxTimer);
+        const cx = cs.x * W;
+        const cy = cs.y * H;
+        ctx.fillStyle = `rgba(34, 197, 94, ${(alpha * 0.28).toFixed(2)})`;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, 34 * (0.5 + 0.5 * alpha), 15 * (0.5 + 0.5 * alpha), 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = `rgba(134, 239, 172, ${(alpha * 0.5).toFixed(2)})`;
+        ctx.lineWidth = 1.2;
         ctx.stroke();
       }
-    } else if (loc.id === 'lake' || loc.id === 'nightpond') {
-      ctx.fillStyle = loc.id === 'nightpond' ? 'rgba(253, 224, 71, 0.09)' : (isNight ? 'rgba(147, 197, 253, 0.08)' : 'rgba(191, 219, 254, 0.14)');
-      for (let lyw = hY + 18; lyw < H - 40; lyw += 22) {
-        const lw = 48 + (lyw - hY) * 0.22;
-        ctx.fillRect(W * 0.5 - lw / 2 + Math.sin(elapsed * 1.1 + lyw * 0.03) * 10, lyw, lw, 3);
-      }
-    } else {
-      ctx.fillStyle = isNight ? 'rgba(226, 232, 240, 0.08)' : 'rgba(254, 240, 138, 0.12)';
-      for (let wy = hY + 12; wy < H - 40; wy += 16) {
-        const ww = 28 + (wy - hY) * 0.14;
-        ctx.fillRect(W * 0.52 - ww / 2 + Math.sin(elapsed * (2 + windStrength) + wy * 0.05) * (5 + windStrength * 8), wy, ww, 4);
-      }
-    }
 
-    for (const cs of game.chumSpots) {
-      const alpha = Math.max(0.08, cs.timer / cs.maxTimer);
-      const cx = cs.x * W;
-      const cy = cs.y * H;
-      ctx.fillStyle = `rgba(34, 197, 94, ${(alpha * 0.28).toFixed(2)})`;
-      ctx.beginPath();
-      ctx.ellipse(cx, cy, 34 * (0.5 + 0.5 * alpha), 15 * (0.5 + 0.5 * alpha), 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = `rgba(134, 239, 172, ${(alpha * 0.5).toFixed(2)})`;
-      ctx.lineWidth = 1.2;
-      ctx.stroke();
-    }
-
-    if (game.chaseSwirl) {
-      ctx.strokeStyle = 'rgba(251, 191, 36, 0.65)';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.ellipse(
-        game.chaseSwirl.x * W,
-        game.chaseSwirl.y * H,
-        18 + Math.sin(elapsed * 8) * 5,
-        8 + Math.sin(elapsed * 8) * 2,
-        0,
-        0,
-        Math.PI * 2
-      );
-      ctx.stroke();
-    }
-
-    if (loc.id === 'bay' || loc.id === 'nightpond') {
-      for (const li of game.lilies) {
-        const lx2 = li.x * W;
-        const ly2 = li.y * H;
-        ctx.fillStyle = '#15803d';
+      if (game.chaseSwirl) {
+        ctx.strokeStyle = 'rgba(251, 191, 36, 0.72)';
+        ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.arc(lx2, ly2, li.r, 0.25, Math.PI * 1.9);
-        ctx.lineTo(lx2, ly2);
-        ctx.closePath();
+        ctx.ellipse(
+          game.chaseSwirl.x * W,
+          game.chaseSwirl.y * H,
+          18 + Math.sin(elapsed * 8) * 5,
+          8 + Math.sin(elapsed * 8) * 2,
+          0,
+          0,
+          Math.PI * 2
+        );
+        ctx.stroke();
+      }
+
+      const scx = game.school.x * W;
+      const scy = game.school.y * H;
+      ctx.strokeStyle = 'rgba(224, 242, 254, 0.32)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.ellipse(scx, scy, 38, 16, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(224, 242, 254, 0.48)';
+      for (let sf = 0; sf < 5; sf++) {
+        const ang = elapsed * 1.6 + sf * 1.25;
+        ctx.beginPath();
+        ctx.arc(scx + Math.cos(ang) * 18, scy + Math.sin(ang) * 7, 2.8, 0, Math.PI * 2);
         ctx.fill();
-        if (li.flower) {
-          ctx.fillStyle = '#fef3c7';
+      }
+    }
+  } else {
+    const sky = ctx.createLinearGradient(0, 0, 0, hY);
+    if (isNight) {
+      sky.addColorStop(0, '#020617');
+      sky.addColorStop(1, '#1e293b');
+    } else if (isDawnOrDusk) {
+      sky.addColorStop(0, '#1e3a8a');
+      sky.addColorStop(0.55, '#c2410c');
+      sky.addColorStop(1, '#fbbf24');
+    } else {
+      sky.addColorStop(0, '#0c4a6e');
+      sky.addColorStop(1, '#38bdf8');
+    }
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, W, hY + 2);
+
+    if (isNight) {
+      ctx.fillStyle = 'rgba(248, 250, 252, 0.8)';
+      for (let s = 0; s < 28; s++) {
+        ctx.fillRect((s * 97) % W, (s * 53) % (hY * 0.72), 1.8, 1.8);
+      }
+      ctx.fillStyle = '#fef9c3';
+      ctx.beginPath();
+      ctx.arc(W * 0.22, hY * 0.28, 16, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      ctx.fillStyle = isDawnOrDusk ? 'rgba(253, 224, 71, 0.9)' : 'rgba(254, 249, 195, 0.92)';
+      ctx.beginPath();
+      ctx.arc(W * 0.56, hY * (isDawnOrDusk ? 0.75 : 0.42), 20, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    drawLocationBackdrop(ctx, game, loc.id, season, hY, isNight);
+
+    if (isDawnOrDusk) {
+      ctx.fillStyle = 'rgba(254, 243, 199, 0.18)';
+      ctx.fillRect(0, hY - 18, W, 36);
+    }
+
+    if (isWinter) {
+      drawWinterIce(ctx, game, hY, isNight);
+    } else {
+      const water = ctx.createLinearGradient(0, hY, 0, H);
+      if (isNight) {
+        water.addColorStop(0, loc.id === 'lake' || loc.id === 'nightpond' ? '#070f24' : '#0f172a');
+        water.addColorStop(1, '#020617');
+      } else if (loc.id === 'river') {
+        water.addColorStop(0, '#0f766e');
+        water.addColorStop(1, '#064e3b');
+      } else if (loc.id === 'mountain') {
+        water.addColorStop(0, '#0284c7');
+        water.addColorStop(1, '#0c4a6e');
+      } else if (loc.id === 'lake') {
+        water.addColorStop(0, '#1e3a8a');
+        water.addColorStop(1, '#091128');
+      } else {
+        water.addColorStop(0, season.waterTop);
+        water.addColorStop(1, season.waterBot);
+      }
+      ctx.fillStyle = water;
+      ctx.fillRect(0, hY, W, H - hY);
+
+      if (loc.id === 'river' || loc.id === 'mountain') {
+        const speedBase = loc.id === 'mountain' ? 88 : 58;
+        ctx.strokeStyle = loc.id === 'mountain' ? 'rgba(224, 242, 254, 0.36)' : 'rgba(224, 242, 254, 0.24)';
+        ctx.lineWidth = loc.id === 'mountain' ? 2 : 1.6;
+        for (let fi = 0; fi < 14; fi++) {
+          const fx = ((elapsed * (speedBase + (fi % 3) * 18) + fi * 92) % (W + 120)) - 60;
+          const fy = hY + 20 + (fi * 31) % Math.max(40, H - hY - 80);
           ctx.beginPath();
-          ctx.arc(lx2 - 2, ly2 - 2, 4, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = '#f59e0b';
-          ctx.beginPath();
-          ctx.arc(lx2 - 2, ly2 - 2, 2, 0, Math.PI * 2);
-          ctx.fill();
+          ctx.moveTo(fx, fy);
+          ctx.lineTo(fx + 38 + (fi % 3) * 14, fy + Math.sin(elapsed * 2 + fi) * 2);
+          ctx.stroke();
+        }
+      } else if (loc.id === 'lake' || loc.id === 'nightpond') {
+        ctx.fillStyle = loc.id === 'nightpond' ? 'rgba(253, 224, 71, 0.09)' : (isNight ? 'rgba(147, 197, 253, 0.08)' : 'rgba(191, 219, 254, 0.14)');
+        for (let lyw = hY + 18; lyw < H - 40; lyw += 22) {
+          const lw = 48 + (lyw - hY) * 0.22;
+          ctx.fillRect(W * 0.5 - lw / 2 + Math.sin(elapsed * 1.1 + lyw * 0.03) * 10, lyw, lw, 3);
+        }
+      } else {
+        ctx.fillStyle = isNight ? 'rgba(226, 232, 240, 0.08)' : 'rgba(254, 240, 138, 0.12)';
+        for (let wy = hY + 12; wy < H - 40; wy += 16) {
+          const ww = 28 + (wy - hY) * 0.14;
+          ctx.fillRect(W * 0.52 - ww / 2 + Math.sin(elapsed * (2 + windStrength) + wy * 0.05) * (5 + windStrength * 8), wy, ww, 4);
         }
       }
-    }
 
-    const scx = game.school.x * W;
-    const scy = game.school.y * H;
-    ctx.strokeStyle = 'rgba(224, 242, 254, 0.35)';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.ellipse(scx, scy, 38, 16, 0, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.fillStyle = 'rgba(224, 242, 254, 0.55)';
-    for (let sf = 0; sf < 5; sf++) {
-      const ang = elapsed * 1.6 + sf * 1.25;
+      for (const cs of game.chumSpots) {
+        const alpha = Math.max(0.08, cs.timer / cs.maxTimer);
+        const cx = cs.x * W;
+        const cy = cs.y * H;
+        ctx.fillStyle = `rgba(34, 197, 94, ${(alpha * 0.28).toFixed(2)})`;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, 34 * (0.5 + 0.5 * alpha), 15 * (0.5 + 0.5 * alpha), 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = `rgba(134, 239, 172, ${(alpha * 0.5).toFixed(2)})`;
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+      }
+
+      if (game.chaseSwirl) {
+        ctx.strokeStyle = 'rgba(251, 191, 36, 0.65)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(
+          game.chaseSwirl.x * W,
+          game.chaseSwirl.y * H,
+          18 + Math.sin(elapsed * 8) * 5,
+          8 + Math.sin(elapsed * 8) * 2,
+          0,
+          0,
+          Math.PI * 2
+        );
+        ctx.stroke();
+      }
+
+      if (loc.id === 'bay' || loc.id === 'nightpond') {
+        for (const li of game.lilies) {
+          const lx2 = li.x * W;
+          const ly2 = li.y * H;
+          ctx.fillStyle = '#15803d';
+          ctx.beginPath();
+          ctx.arc(lx2, ly2, li.r, 0.25, Math.PI * 1.9);
+          ctx.lineTo(lx2, ly2);
+          ctx.closePath();
+          ctx.fill();
+          if (li.flower) {
+            ctx.fillStyle = '#fef3c7';
+            ctx.beginPath();
+            ctx.arc(lx2 - 2, ly2 - 2, 4, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#f59e0b';
+            ctx.beginPath();
+            ctx.arc(lx2 - 2, ly2 - 2, 2, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      }
+
+      const scx = game.school.x * W;
+      const scy = game.school.y * H;
+      ctx.strokeStyle = 'rgba(224, 242, 254, 0.35)';
+      ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.arc(scx + Math.cos(ang) * 18, scy + Math.sin(ang) * 7, 3, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.ellipse(scx, scy, 38, 16, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(224, 242, 254, 0.55)';
+      for (let sf = 0; sf < 5; sf++) {
+        const ang = elapsed * 1.6 + sf * 1.25;
+        ctx.beginPath();
+        ctx.arc(scx + Math.cos(ang) * 18, scy + Math.sin(ang) * 7, 3, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
-  }
 
-  if (loc.id === 'river' || loc.id === 'mountain') {
-    const boulders = [
-      [0.14, hY + 18, 22],
-      [0.27, hY + 8, 16],
-      [0.76, hY + 24, 24],
-      [0.89, hY + 12, 18],
-    ];
-    for (const [rx, by, br] of boulders) {
-      const bx = rx * W;
+    if (loc.id === 'river' || loc.id === 'mountain') {
+      const boulders = [
+        [0.14, hY + 18, 22],
+        [0.27, hY + 8, 16],
+        [0.76, hY + 24, 24],
+        [0.89, hY + 12, 18],
+      ];
+      for (const [rx, by, br] of boulders) {
+        const bx = rx * W;
+        ctx.fillStyle = '#475569';
+        ctx.beginPath();
+        ctx.ellipse(bx, by, br, br * 0.52, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(241, 245, 249, 0.55)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(bx + 2, by + br * 0.28, br * 0.9, br * 0.24, 0, 0.2, Math.PI - 0.2);
+        ctx.stroke();
+      }
+      drawReedCluster(ctx, game, W * 0.05, hY + 12, 5, 36, false);
+      drawReedCluster(ctx, game, W * 0.94, hY + 14, 5, 36, true);
+    } else if (loc.id === 'lake') {
+      ctx.fillStyle = '#334155';
+      ctx.beginPath();
+      ctx.ellipse(W * 0.08, hY + 6, 36, 12, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(W * 0.92, hY + 6, 34, 12, 0, 0, Math.PI * 2);
+      ctx.fill();
+      drawReedCluster(ctx, game, W * 0.06, hY + 10, 4, 32, false);
+    } else {
       ctx.fillStyle = '#475569';
       ctx.beginPath();
-      ctx.ellipse(bx, by, br, br * 0.52, 0, 0, Math.PI * 2);
+      ctx.ellipse(W * 0.33, hY + 2, 16, 7, 0, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = 'rgba(241, 245, 249, 0.55)';
-      ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.ellipse(bx + 2, by + br * 0.28, br * 0.9, br * 0.24, 0, 0.2, Math.PI - 0.2);
+      ctx.ellipse(W * 0.65, hY + 2, 12, 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+      drawReedCluster(ctx, game, W * 0.08, hY + 10, 9, 48, false);
+      drawReedCluster(ctx, game, W * 0.2, hY + 8, 7, 42, false);
+      drawReedCluster(ctx, game, W * 0.9, hY + 12, 9, 46, true);
+    }
+
+    if (save.hasPier) {
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(W * 0.28, H * 0.85, W * 0.44, H * 0.07);
+      ctx.fillStyle = '#92400e';
+      for (let py = 0; py < 4; py++) {
+        ctx.fillRect(W * 0.28, H * 0.855 + py * 10, W * 0.44, 6);
+      }
+    }
+
+    if (save.hasBoat && !isWinter) {
+      const btx = W * 0.26;
+      const bty = hY + 52 + Math.sin(elapsed * 1.5) * 3;
+      ctx.fillStyle = '#7c2d12';
+      ctx.beginPath();
+      ctx.moveTo(btx - 24, bty);
+      ctx.lineTo(btx + 24, bty);
+      ctx.lineTo(btx + 16, bty + 11);
+      ctx.lineTo(btx - 16, bty + 11);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#fef3c7';
+      ctx.lineWidth = 1.5;
       ctx.stroke();
     }
-    drawReedCluster(ctx, game, W * 0.05, hY + 12, 5, 36, false);
-    drawReedCluster(ctx, game, W * 0.94, hY + 14, 5, 36, true);
-  } else if (loc.id === 'lake') {
-    ctx.fillStyle = '#334155';
-    ctx.beginPath();
-    ctx.ellipse(W * 0.08, hY + 6, 36, 12, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.ellipse(W * 0.92, hY + 6, 34, 12, 0, 0, Math.PI * 2);
-    ctx.fill();
-    drawReedCluster(ctx, game, W * 0.06, hY + 10, 4, 32, false);
-  } else {
-    ctx.fillStyle = '#475569';
-    ctx.beginPath();
-    ctx.ellipse(W * 0.33, hY + 2, 16, 7, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.ellipse(W * 0.65, hY + 2, 12, 6, 0, 0, Math.PI * 2);
-    ctx.fill();
-    drawReedCluster(ctx, game, W * 0.08, hY + 10, 9, 48, false);
-    drawReedCluster(ctx, game, W * 0.2, hY + 8, 7, 42, false);
-    drawReedCluster(ctx, game, W * 0.9, hY + 12, 9, 46, true);
-  }
 
-  if (save.hasPier) {
-    ctx.fillStyle = '#78350f';
-    ctx.fillRect(W * 0.28, H * 0.85, W * 0.44, H * 0.07);
-    ctx.fillStyle = '#92400e';
-    for (let py = 0; py < 4; py++) {
-      ctx.fillRect(W * 0.28, H * 0.855 + py * 10, W * 0.44, 6);
-    }
+    drawGuest(ctx, game);
+    drawNpc(ctx, game, hY);
   }
-
-  if (save.hasBoat && !isWinter) {
-    const btx = W * 0.26;
-    const bty = hY + 52 + Math.sin(elapsed * 1.5) * 3;
-    ctx.fillStyle = '#7c2d12';
-    ctx.beginPath();
-    ctx.moveTo(btx - 24, bty);
-    ctx.lineTo(btx + 24, bty);
-    ctx.lineTo(btx + 16, bty + 11);
-    ctx.lineTo(btx - 16, bty + 11);
-    ctx.closePath();
-    ctx.fill();
-    ctx.strokeStyle = '#fef3c7';
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-  }
-
-  drawGuest(ctx, game);
-  drawNpc(ctx, game, hY);
 
   for (const rp of game.ripples) {
     ctx.strokeStyle = `rgba(224, 242, 254, ${rp.a.toFixed(2)})`;

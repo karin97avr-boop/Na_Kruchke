@@ -90,7 +90,7 @@ export function drawRealisticFish(c, id, x, y, scale, flip, wobble, morphId, sil
     return;
   }
 
-  const longBody = id === 'pike' || id === 'zander' || id === 'catfish' || id === 'trout';
+  const longBody = id === 'pike' || id === 'zander' || id === 'catfish' || id === 'trout' || id === 'salmon';
   const bw = longBody ? 46 : 36;
   const bh = longBody ? 13 : 18;
 
@@ -150,9 +150,9 @@ export function drawRealisticFish(c, id, x, y, scale, flip, wobble, morphId, sil
         c.fill();
       }
     }
-    if (id === 'trout') {
-      c.strokeStyle = 'rgba(244, 63, 94, 0.55)';
-      c.lineWidth = 3;
+    if (id === 'trout' || id === 'salmon') {
+      c.strokeStyle = id === 'salmon' ? 'rgba(251, 113, 133, 0.65)' : 'rgba(244, 63, 94, 0.55)';
+      c.lineWidth = id === 'salmon' ? 3.8 : 3;
       c.beginPath();
       c.moveTo(-bw * 0.65, 1);
       c.lineTo(bw * 0.45, 0);
