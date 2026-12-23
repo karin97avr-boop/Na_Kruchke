@@ -1,8 +1,10 @@
 import {
+  ACHIEVEMENTS,
   BAITS,
   BAIT_ORDER,
   BASE_BAITS,
   CHALLENGE_POOL,
+  DAILY_REWARDS,
   DRAG_LEVELS,
   FISH_SPECIES,
   LOCATIONS,
@@ -12,6 +14,7 @@ import {
   SEASONS,
   SHOP_BAITS,
   TACKLES,
+  TOURNAMENT_MODES,
   getTackleById,
 } from '../data/config.js';
 import { drawRealisticFish, drawTrophyStage, exportShareCard } from '../render/fish.js';
@@ -21,9 +24,12 @@ import {
   addRipple,
   addSplash,
   executeCastToPoint,
+  getBiteForecast,
+  getTournamentStandings,
   hookFish,
   onCatchSuccess,
   resolvePendingCatch,
+  startTournament,
 } from './fishing.js';
 import {
   el,
@@ -247,7 +253,8 @@ export function createUIController(game, showErrorBanner) {
     ui.shopGearList.innerHTML =
       `<div class="list-item"><div><div style="font-weight:800;">Усиление удилища (ур. ${save.rodPower})</div><div style="font-size:11px;color:#94a3b8;">+18% к скорости вываживания</div></div><button type="button" id="buy-rod" class="btn btn-amber">${rodCost} 🪙</button></div>` +
       `<div class="list-item"><div><div style="font-weight:800;">Усиление катушки (ур. ${save.reelPower || 1})</div><div style="font-size:11px;color:#94a3b8;">+12% к тяге при подмотке</div></div><button type="button" id="buy-reel" class="btn btn-amber">${reelCost} 🪙</button></div>` +
-      `<div class="list-item"><div><div style="font-weight:800;">Прочная леска (ур. ${save.linePower || 1})</div><div style="font-size:11px;color:#94a3b8;">-12% к росту натяжения до обрыва</div></div><button type="button" id="buy-line" class="btn btn-amber">${lineCost} 🪙</button></div>`;
+      `<div class="list-item"><div><div style="font-weight:800;">Прочная леска (ур. ${save.linePower || 1})</div><div style="font-size:11px;color:#94a3b8;">-12% к росту натяжения до обрыва</div></div><button type="button" id="buy-line" class="btn btn-amber">${lineCost} 🪙</button></div>` +
+      `<div class="list-item"><div><div style="font-weight:800;color:#7dd3fc;">Эхолот (радар)</div><div style="font-size:11px;color:#94a3b8;">Показывает глубину и трофейную точку на воде</div></div>${save.hasSonar ? '<span class="badge" style="color:#6ee7b7;">Куплено</span>' : '<button type="button" id="buy-sonar" class="btn btn-sky">220 🪙</button>'}</div>`;
 
     ui.shopRepairList.innerHTML =
       `<div class="list-item"><div><div style="font-weight:800;">Ремонт снасти (${save.durability}%)</div><div style="font-size:11px;color:#94a3b8;">Восстановить прочность до 100%</div></div><button type="button" id="buy-repair" class="btn btn-emerald">${repairCost} 🪙</button></div>` +
@@ -283,6 +290,19 @@ export function createUIController(game, showErrorBanner) {
       renderShopGearAndRepair();
       showToast(game, 'Леска усилена!');
     });
+
+    const bs = el('buy-sonar');
+    if (bs) {
+      bs.addEventListener('click', () => {
+        if (save.coins < 220) { showToast(game, 'Недостаточно монет'); return; }
+        save.coins -= 220;
+        save.hasSonar = true;
+        persistSave(save);
+        updateHud(game);
+        renderShopGearAndRepair();
+        showToast(game, 'Эхолот куплен! Ищите голубой радар на воде.');
+      });
+    }
 
     el('buy-repair').addEventListener('click', () => {
       if (save.durability >= 100) { showToast(game, 'Снасть в идеале'); return; }
@@ -639,17 +659,125 @@ export function createUIController(game, showErrorBanner) {
       openModal(ui.shopModal);
     });
 
-    ui.btnQuests.addEventListener('click', () => {
+    function setQuestsTab(tab) {
+      ui.tabQuestsMain.classList.toggle('active', tab === 'main');
+      ui.tabQuestsTourney.classList.toggle('active', tab === 'tourney');
+      ui.tabQuestsAchieve.classList.toggle('active', tab === 'achieve');
+      ui.questsContent.classList.toggle('hidden', tab !== 'main');
+      ui.tourneyContent.classList.toggle('hidden', tab !== 'tourney');
+      ui.achieveContent.classList.toggle('hidden', tab !== 'achieve');
+    }
+
+    function renderQuestsMain() {
       const { save } = game;
       const q = QUEST_POOL[save.questIndex % QUEST_POOL.length];
       const ch = CHALLENGE_POOL[save.challengeIndex % CHALLENGE_POOL.length];
       const fod = FISH_SPECIES.find((item) => item.id === save.fishOfDay) || FISH_SPECIES[0];
       const ord = save.npcOrder;
+      const today = new Date().toISOString().slice(0, 10);
+      const canClaimDaily = save.lastDailyDate !== today;
+      const nextStreak = Math.min(DAILY_REWARDS.length, (save.dailyStreak || 0) + 1);
+      const dailyReward = DAILY_REWARDS[nextStreak - 1];
+      const fc = getBiteForecast(game);
+
+      const forecastRows = fc.top
+        .map((r) => `<div style="display:flex;justify-content:space-between;font-size:11px;margin-top:3px;"><span>${r.sp.name} <span style="color:#94a3b8;">(${r.bestBait})</span></span><span style="color:#34d399;font-weight:700;">${r.pct}%</span></div>`)
+        .join('');
+
       ui.questsContent.innerHTML =
+        `<div class="list-item"><div><div style="font-weight:800;color:#fde68a;">Ежедневный бонус (День ${nextStreak})</div><div style="font-size:10px;color:#94a3b8;">Заходите каждый день за наградой</div></div>${canClaimDaily ? `<button type="button" id="btn-claim-daily" class="btn btn-amber" style="font-size:11px;padding:7px 10px;">+${dailyReward} 🪙</button>` : '<span class="badge" style="color:#6ee7b7;">Получено</span>'}</div>` +
+        `<div class="list-item" style="flex-direction:column;align-items:stretch;gap:4px;"><div style="display:flex;justify-content:space-between;align-items:center;"><span style="font-weight:800;color:#7dd3fc;font-size:12px;">Прогноз клёва • ${fc.locName}</span><span class="badge">${fc.timeLabel}, ${fc.weatherLabel}</span></div>${forecastRows}</div>` +
         `<div class="list-item"><div><div style="font-weight:800;color:#fbbf24;">${q.title}</div><div style="font-size:11px;color:#cbd5e1;">Прогресс: ${save.questProgress}/${q.target}</div></div><span class="badge">+${q.reward} 🪙</span></div>` +
-        `<div class="list-item"><div><div style="font-weight:800;color:#38bdf8;">🤝 Челлендж соседа: ${ch.title}</div><div style="font-size:11px;color:#cbd5e1;">Прогресс: ${save.challengeProgress}/${ch.target} • Репутация: ${save.npcRep}</div></div><span class="badge">+${ch.reward} 🪙</span></div>` +
-        `<div class="list-item"><div><div style="font-weight:800;">⭐ Рыба дня: ${fod.name}</div><div style="font-size:11px;color:#94a3b8;">Двойная цена продажи</div></div><span class="badge">×2</span></div>` +
-        `<div class="list-item"><div><div style="font-weight:800;">👴 Заказ соседа: ${ord.name}</div><div style="font-size:11px;color:#94a3b8;">Вес от ${ord.minW.toFixed(1)} кг</div></div><span class="badge">×2</span></div>`;
+        `<div class="list-item"><div><div style="font-weight:800;color:#38bdf8;">Челлендж соседа: ${ch.title}</div><div style="font-size:11px;color:#cbd5e1;">Прогресс: ${save.challengeProgress}/${ch.target} • Реп: ${save.npcRep}</div></div><span class="badge">+${ch.reward} 🪙</span></div>` +
+        `<div class="list-item"><div><div style="font-weight:800;">Рыба дня: ${fod.name} • Заказ: ${ord.name} (${ord.minW.toFixed(1)}+ кг)</div><div style="font-size:10px;color:#94a3b8;">Двойная награда при продаже</div></div><span class="badge">×2</span></div>`;
+
+      const claimBtn = el('btn-claim-daily');
+      if (claimBtn) {
+        claimBtn.addEventListener('click', () => {
+          save.lastDailyDate = today;
+          save.dailyStreak = nextStreak >= DAILY_REWARDS.length ? 0 : nextStreak;
+          save.coins += dailyReward;
+          persistSave(save);
+          updateHud(game);
+          renderQuestsMain();
+          showToast(game, `Ежедневный бонус получен: +${dailyReward} 🪙!`);
+        });
+      }
+    }
+
+    function renderTourneyTab() {
+      const t = game.tournament;
+      if (t) {
+        const mins = Math.floor(t.timeLeft / 60);
+        const secs = Math.floor(t.timeLeft % 60);
+        const rows = getTournamentStandings(t)
+          .map((r, idx) => `<div class="list-item" style="${r.isPlayer ? 'border-color:rgba(251,191,36,0.65);background:rgba(251,191,36,0.12);' : ''}"><div style="font-weight:800;">#${idx + 1} ${r.name}</div><span class="badge" style="color:${r.isPlayer ? '#fde68a' : '#e2e8f0'};">${r.score.toFixed(2)} ${t.mode.unit}</span></div>`)
+          .join('');
+        ui.tourneyContent.innerHTML =
+          `<div class="list-item"><div><div style="font-weight:800;color:#fbbf24;">${t.mode.title}</div><div style="font-size:10px;color:#94a3b8;">Призы: 1м +250 🪙 • 2м +130 🪙 • 3м +70 🪙</div></div><span class="badge" style="color:#f87171;">${mins}:${secs < 10 ? '0' : ''}${secs}</span></div>` +
+          rows;
+        return;
+      }
+
+      ui.tourneyContent.innerHTML =
+        `<div style="font-size:11px;color:#94a3b8;text-align:center;">Побед в турнирах: <strong style="color:#fbbf24;">${game.save.tournamentsWon || 0}</strong> • Заезд длится 3 минуты</div>` +
+        TOURNAMENT_MODES.map(
+          (m, i) => `<div class="list-item"><div><div style="font-weight:800;">${m.title}</div><div style="font-size:10px;color:#94a3b8;">${m.desc}</div></div><button type="button" class="btn btn-amber" style="font-size:11px;padding:7px 10px;" data-start-tourney="${i}">Старт</button></div>`
+        ).join('');
+
+      ui.tourneyContent.querySelectorAll('[data-start-tourney]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          startTournament(game, Number(btn.getAttribute('data-start-tourney')));
+          renderTourneyTab();
+        });
+      });
+    }
+
+    function renderAchieveTab() {
+      const { save } = game;
+      ui.achieveContent.innerHTML = ACHIEVEMENTS.map((a) => {
+        const val = a.getVal(save);
+        const pct = Math.min(100, (val / a.target) * 100);
+        const claimed = save.claimedAchievements.includes(a.id);
+        const ready = val >= a.target && !claimed;
+        const actionHtml = claimed
+          ? '<span class="badge" style="color:#6ee7b7;">Получено</span>'
+          : (ready
+            ? `<button type="button" class="btn btn-emerald" style="font-size:11px;padding:6px 9px;" data-claim-ach="${a.id}">+${a.reward} 🪙</button>`
+            : `<span class="badge">${val}/${a.target}</span>`);
+        return `<div class="list-item"><div style="flex:1;min-width:0;"><div style="font-weight:800;font-size:12px;">${a.title}</div><div style="font-size:10px;color:#94a3b8;">${a.desc}</div><div class="ach-bar"><div class="ach-fill" style="width:${pct}%"></div></div></div>${actionHtml}</div>`;
+      }).join('');
+
+      ui.achieveContent.querySelectorAll('[data-claim-ach]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const aid = btn.getAttribute('data-claim-ach');
+          const a = ACHIEVEMENTS.find((item) => item.id === aid);
+          if (!a || save.claimedAchievements.includes(aid)) return;
+          save.claimedAchievements.push(aid);
+          save.coins += a.reward;
+          persistSave(save);
+          updateHud(game);
+          renderAchieveTab();
+          showToast(game, `Достижение «${a.title}»: +${a.reward} 🪙!`);
+        });
+      });
+    }
+
+    ui.tabQuestsMain.addEventListener('click', () => { setQuestsTab('main'); renderQuestsMain(); });
+    ui.tabQuestsTourney.addEventListener('click', () => { setQuestsTab('tourney'); renderTourneyTab(); });
+    ui.tabQuestsAchieve.addEventListener('click', () => { setQuestsTab('achieve'); renderAchieveTab(); });
+
+    if (ui.tourneyPill) {
+      ui.tourneyPill.addEventListener('click', () => {
+        setQuestsTab('tourney');
+        renderTourneyTab();
+        openModal(ui.questsModal);
+      });
+    }
+
+    ui.btnQuests.addEventListener('click', () => {
+      setQuestsTab('main');
+      renderQuestsMain();
       openModal(ui.questsModal);
     });
 

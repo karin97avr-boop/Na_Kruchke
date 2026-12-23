@@ -76,6 +76,7 @@
     </div>
 
     <div id="zhor-pill" class="zhor-pill hidden">🔥 ЖОР! Клёв x2</div>
+    <button id="tourney-pill" type="button" class="tourney-pill glass-panel hidden"></button>
     <div id="toast" class="toast glass-panel hidden"></div>
 
     <!-- ЛЕВАЯ СВОРАЧИВАЕМАЯ ПАНЕЛЬ -->
@@ -229,14 +230,21 @@
       </div>
     </div>
 
-    <!-- МОДАЛКА ЗАДАНИЙ -->
+    <!-- МОДАЛКА ЗАДАНИЙ, ТУРНИРОВ И АЧИВОК -->
     <div id="quests-modal" class="modal-backdrop hidden">
       <div class="modal-card glass-panel">
         <div class="modal-head">
-          <h2 class="modal-title">📋 Задания и события</h2>
+          <h2 class="modal-title">Задания, турнир и ачивки</h2>
           <button type="button" class="close-x" data-close="quests-modal">✕</button>
         </div>
+        <div class="tabs-row">
+          <button id="tab-quests-main" type="button" class="tab-btn active">Задания</button>
+          <button id="tab-quests-tourney" type="button" class="tab-btn">Турнир</button>
+          <button id="tab-quests-achieve" type="button" class="tab-btn">Ачивки</button>
+        </div>
         <div id="quests-content" style="display:flex;flex-direction:column;gap:8px;"></div>
+        <div id="tourney-content" class="hidden" style="display:flex;flex-direction:column;gap:8px;"></div>
+        <div id="achieve-content" class="hidden" style="display:flex;flex-direction:column;gap:8px;"></div>
         <button id="btn-open-album-from-quests" type="button" class="btn btn-amber">Открыть мини-альбом 13/13</button>
       </div>
     </div>

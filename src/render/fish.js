@@ -1,5 +1,33 @@
 import { FISH_SPECIES, MORPHS } from '../data/config.js';
 
+const fishPhotoCache = new Map();
+
+function getFishPhoto(id, onLoadRedraw) {
+  if (!id || id === 'boot' || id === 'chest') return null;
+  let entry = fishPhotoCache.get(id);
+  if (!entry) {
+    const img = new Image();
+    entry = { img, failed: false, listeners: [] };
+    img.onerror = () => {
+      entry.failed = true;
+      entry.listeners = [];
+    };
+    img.onload = () => {
+      const fns = entry.listeners.slice();
+      entry.listeners = [];
+      for (const fn of fns) fn();
+    };
+    img.src = `./fish/${id}.png`;
+    fishPhotoCache.set(id, entry);
+  }
+  if (entry.failed) return null;
+  if (entry.img.complete && entry.img.naturalWidth > 0) return entry.img;
+  if (onLoadRedraw && !entry.listeners.includes(onLoadRedraw)) {
+    entry.listeners.push(onLoadRedraw);
+  }
+  return null;
+}
+
 function drawFinWithRays(c, points, fillColor, strokeColor, rayOrigin, rayTargets) {
   c.save();
   c.fillStyle = fillColor;
@@ -27,7 +55,39 @@ function drawFinWithRays(c, points, fillColor, strokeColor, rayOrigin, rayTarget
   c.restore();
 }
 
-export function drawRealisticFish(c, id, x, y, scale, flip, wobble, morphId, silhouette) {
+export function drawRealisticFish(c, id, x, y, scale, flip, wobble, morphId, silhouette, onLoadRedraw) {
+  const photo = getFishPhoto(id, onLoadRedraw);
+  if (photo) {
+    c.save();
+    c.translate(x, y);
+    c.scale(flip ? -1 : 1, 1);
+    c.rotate((wobble || 0) * 0.06);
+    const maxW = 112 * scale;
+    const maxH = 62 * scale;
+    const ratio = Math.min(maxW / photo.naturalWidth, maxH / photo.naturalHeight);
+    const dw = photo.naturalWidth * ratio;
+    const dh = photo.naturalHeight * ratio;
+    if (silhouette) {
+      c.filter = 'brightness(0) opacity(0.75)';
+    } else if (morphId === 'albino') {
+      c.filter = 'saturate(0.18) brightness(1.32) contrast(0.95)';
+    } else if (morphId === 'golden') {
+      c.filter = 'sepia(0.65) saturate(1.9) hue-rotate(-8deg) brightness(1.08)';
+    }
+    c.drawImage(photo, -dw * 0.5, -dh * 0.5, dw, dh);
+    c.filter = 'none';
+    if (!silhouette && morphId === 'scar') {
+      c.strokeStyle = 'rgba(220, 38, 38, 0.85)';
+      c.lineWidth = 2;
+      c.beginPath();
+      c.moveTo(dw * 0.08, -dh * 0.22);
+      c.lineTo(dw * 0.16, dh * 0.18);
+      c.stroke();
+    }
+    c.restore();
+    return;
+  }
+
   c.save();
   c.translate(x, y);
   c.scale(flip ? -scale : scale, scale);
@@ -435,7 +495,18 @@ export function drawTrophyStage(c, cw, ch, fishId, scale, morphId, silhouette) {
   c.ellipse(cw * 0.5, ch * 0.65, cw * 0.31, 12, 0, 0, Math.PI * 2);
   c.fill();
 
-  drawRealisticFish(c, fishId, cw * 0.5, ch * 0.5, scale || 1.48, false, 0, morphId || 'normal', !!silhouette);
+  drawRealisticFish(
+    c,
+    fishId,
+    cw * 0.5,
+    ch * 0.5,
+    scale || 1.48,
+    false,
+    0,
+    morphId || 'normal',
+    !!silhouette,
+    () => drawTrophyStage(c, cw, ch, fishId, scale, morphId, silhouette)
+  );
 }
 
 export function exportShareCard(shareCardCanvas, entry, onSaved) {

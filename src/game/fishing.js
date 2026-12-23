@@ -1,6 +1,7 @@
 import {
   BAITS,
   BASE_BAITS,
+  BOT_NAMES,
   CHALLENGE_POOL,
   DRAG_LEVELS,
   FISH_SPECIES,
@@ -11,6 +12,7 @@ import {
   RARITY,
   SEASONS,
   TACKLES,
+  TOURNAMENT_MODES,
 } from '../data/config.js';
 import { safeVibrate } from '../systems/audio.js';
 import { ensureNpcOrder, persistSave } from '../systems/save.js';
@@ -50,6 +52,184 @@ export function addSplash(game, x, y, count = 8, color = '#bae6fd') {
 
 function hasChumNear(game, x, y) {
   return game.chumSpots.some((cs) => Math.hypot(x - cs.x * game.W, y - cs.y * game.H) < 58);
+}
+
+function isInHotspot(game, x, y) {
+  if (!game.save.hasSonar || !game.hotspot) return false;
+  return Math.hypot(x - game.hotspot.x * game.W, y - game.hotspot.y * game.H) < 54;
+}
+
+function getSpeciesBiteStyle(fish) {
+  if (!fish || fish.isSpecial) return 'nibble';
+  if (['carp', 'catfish', 'eel'].includes(fish.id)) return 'pull';
+  if (PREDATOR_IDS.includes(fish.id)) return 'plunge';
+  return 'nibble';
+}
+
+function rollBiteFish(game) {
+  const { save } = game;
+  const loc = LOCATIONS[save.selectedLocation] || LOCATIONS[0];
+  const tackle = TACKLES[save.tackleIndex] || TACKLES[0];
+  const baitId = save.selectedBait;
+  const isNight = loc.id === 'nightpond' || game.timeCycle > 0.72 || game.timeCycle < 0.14;
+  const isRain = game.rainIntensity > 0.2;
+  const isJerkSpinning = !isWinterSeason(game) && tackle.id === 'spinning' && save.spinTempo === 'jerk';
+  const inHotspot = isInHotspot(game, game.bobberX, game.bobberY);
+
+  const rollSpecial = Math.random();
+  if (!inHotspot && rollSpecial < 0.04) {
+    return {
+      id: 'boot',
+      name: 'Старый сапог',
+      rarity: 'common',
+      morph: 'normal',
+      weight: 1.2,
+      price: 5,
+      str: 0.45,
+      isSpecial: true,
+      isTrophy: false,
+    };
+  }
+  if (!inHotspot && rollSpecial < 0.075) {
+    return {
+      id: 'chest',
+      name: 'Сундучок',
+      rarity: 'rare',
+      morph: 'normal',
+      weight: 2.8,
+      price: 95,
+      str: 0.85,
+      isSpecial: true,
+      isTrophy: false,
+    };
+  }
+
+  const pool = [];
+  for (const sp of FISH_SPECIES) {
+    let w = sp.locs.includes(loc.id) ? 3.5 : 0.7;
+    if (sp.baits.includes(baitId)) w *= 2.8;
+    if (baitId === 'nightcrawler' && (sp.id === 'catfish' || sp.id === 'eel') && (isNight || isRain)) w *= 2.5;
+    if (baitId === 'boilie' && (sp.id === 'carp' || sp.id === 'bream')) w *= 2.4;
+    if (baitId === 'wobbler' && PREDATOR_IDS.includes(sp.id)) w *= 2.2;
+    if (baitId === 'twister' && (sp.id === 'zander' || sp.id === 'pike' || sp.id === 'catfish' || sp.id === 'trout' || sp.id === 'salmon')) w *= 2.2;
+    if (isJerkSpinning && PREDATOR_IDS.includes(sp.id)) w *= 1.65;
+    if (isNight && (sp.id === 'catfish' || sp.id === 'eel')) w *= 2.0;
+    if (inHotspot && sp.rarity !== 'common') w *= 1.8;
+    for (let c = 0; c < Math.max(1, Math.round(w)); c++) pool.push(sp);
+  }
+
+  const chosen = pool[Math.floor(Math.random() * pool.length)] || FISH_SPECIES[0];
+  let sizeExp = baitId === 'wobbler' || baitId === 'nightcrawler'
+    ? 1.05
+    : (isJerkSpinning && PREDATOR_IDS.includes(chosen.id) ? 1.15 : 1.35);
+  if (inHotspot) sizeExp *= 0.74;
+  const wRatio = Math.pow(Math.random(), sizeExp);
+  const weight = Number((chosen.minW + (chosen.maxW - chosen.minW) * wRatio).toFixed(2));
+  const isTrophy = weight >= chosen.minW + (chosen.maxW - chosen.minW) * 0.78;
+
+  const morphChance = baitId === 'boilie' ? 0.22 : (inHotspot ? 0.16 : 0.1);
+  let morph = 'normal';
+  if (Math.random() < morphChance) {
+    const mr = Math.random();
+    morph = mr < 0.35 ? 'albino' : (mr < 0.7 ? 'golden' : 'scar');
+  }
+
+  const mObj = MORPHS[morph] || MORPHS.normal;
+  const price = Math.round(chosen.basePrice * (0.7 + weight * 0.55) * loc.mult * mObj.mult * (isTrophy ? 1.45 : 1));
+  return {
+    id: chosen.id,
+    name: chosen.name,
+    rarity: chosen.rarity,
+    morph,
+    weight,
+    price,
+    str: chosen.str * (0.85 + wRatio * 0.55),
+    isSpecial: false,
+    isTrophy,
+  };
+}
+
+function triggerBite(game) {
+  game.isRetrieving = false;
+  game.pendingBiteFish = rollBiteFish(game);
+  game.biteStyle = getSpeciesBiteStyle(game.pendingBiteFish);
+  game.state = 'bite';
+  game.biteTimer = game.biteStyle === 'plunge' ? 2.8 : 3.4;
+  game.sound.playBite();
+  safeVibrate([70, 40, 70]);
+  addRipple(game, game.bobberX, game.bobberY, game.biteStyle === 'plunge' ? 11 : 7);
+  setActionUI(game);
+}
+
+export function getBiteForecast(game) {
+  const { save } = game;
+  const loc = LOCATIONS[save.selectedLocation] || LOCATIONS[0];
+  const isNight = loc.id === 'nightpond' || game.timeCycle > 0.72 || game.timeCycle < 0.14;
+  const isRain = game.rainIntensity > 0.2;
+  const season = SEASONS[save.seasonIndex] || SEASONS[1];
+
+  const scored = FISH_SPECIES.map((sp) => {
+    let score = sp.locs.includes(loc.id) ? 55 : 12;
+    if (isNight && (sp.id === 'catfish' || sp.id === 'eel' || sp.id === 'zander')) score += 28;
+    if (!isNight && ['crucian', 'roach', 'perch', 'chub', 'trout', 'grayling'].includes(sp.id)) score += 16;
+    if (isRain && ['catfish', 'pike', 'carp', 'eel'].includes(sp.id)) score += 15;
+    if (season.id === 'autumn' && PREDATOR_IDS.includes(sp.id)) score += 14;
+    if (season.id === 'winter' && ['perch', 'roach', 'zander', 'pike'].includes(sp.id)) score += 14;
+    if (sp.id === save.fishOfDay) score += 12;
+    const bestBait = BAITS[sp.baits[sp.baits.length - 1]]?.name || 'Червь';
+    return { sp, pct: Math.min(98, score), bestBait };
+  }).sort((a, b) => b.pct - a.pct);
+
+  return {
+    locName: loc.name,
+    timeLabel: isNight ? 'Ночь' : 'День',
+    weatherLabel: isRain ? 'Дождь' : 'Ясно',
+    seasonLabel: season.name,
+    top: scored.slice(0, 3),
+  };
+}
+
+export function startTournament(game, modeIndex) {
+  const mode = TOURNAMENT_MODES[modeIndex % TOURNAMENT_MODES.length];
+  const shuffled = BOT_NAMES.slice().sort(() => Math.random() - 0.5).slice(0, 3);
+  game.tournament = {
+    mode,
+    timeLeft: mode.duration,
+    playerScore: 0,
+    bots: shuffled.map((name) => ({
+      name,
+      score: 0,
+      nextCatchIn: 14 + Math.random() * 18,
+    })),
+  };
+  showToast(game, `Турнир начался: ${mode.title} (3:00)`);
+  updateTournamentPill(game);
+}
+
+export function getTournamentStandings(tourney) {
+  if (!tourney) return [];
+  const rows = [
+    { name: 'Вы', score: Number(tourney.playerScore.toFixed(2)), isPlayer: true },
+    ...tourney.bots.map((b) => ({ name: b.name, score: Number(b.score.toFixed(2)), isPlayer: false })),
+  ];
+  rows.sort((a, b) => b.score - a.score);
+  return rows;
+}
+
+export function updateTournamentPill(game) {
+  const pill = game.ui.tourneyPill;
+  if (!pill) return;
+  const t = game.tournament;
+  if (!t) {
+    pill.classList.add('hidden');
+    return;
+  }
+  const standings = getTournamentStandings(t);
+  const rank = standings.findIndex((r) => r.isPlayer) + 1;
+  const mins = Math.floor(t.timeLeft / 60);
+  const secs = Math.floor(t.timeLeft % 60);
+  pill.textContent = `🏆 #${rank} • ${t.playerScore.toFixed(1)} ${t.mode.unit} • ${mins}:${secs < 10 ? '0' : ''}${secs}`;
+  pill.classList.remove('hidden');
 }
 
 function consumeSelectedBait(game) {
@@ -123,82 +303,8 @@ export function executeCastToPoint(game, tx, ty) {
 
 export function hookFish(game) {
   if (game.state !== 'bite') return;
-  const { save } = game;
-  const loc = LOCATIONS[save.selectedLocation] || LOCATIONS[0];
-  const tackle = TACKLES[save.tackleIndex] || TACKLES[0];
-  const baitId = save.selectedBait;
-  const isNight = loc.id === 'nightpond' || game.timeCycle > 0.72 || game.timeCycle < 0.14;
-  const isRain = game.rainIntensity > 0.2;
-  const isJerkSpinning = !isWinterSeason(game) && tackle.id === 'spinning' && save.spinTempo === 'jerk';
-
-  const rollSpecial = Math.random();
-  if (rollSpecial < 0.04) {
-    game.currentFish = {
-      id: 'boot',
-      name: 'Старый сапог',
-      rarity: 'common',
-      morph: 'normal',
-      weight: 1.2,
-      price: 5,
-      str: 0.45,
-      isSpecial: true,
-      isTrophy: false,
-    };
-  } else if (rollSpecial < 0.075) {
-    game.currentFish = {
-      id: 'chest',
-      name: 'Сундучок',
-      rarity: 'rare',
-      morph: 'normal',
-      weight: 2.8,
-      price: 95,
-      str: 0.85,
-      isSpecial: true,
-      isTrophy: false,
-    };
-  } else {
-    const pool = [];
-    for (const sp of FISH_SPECIES) {
-      let w = sp.locs.includes(loc.id) ? 3.5 : 0.7;
-      if (sp.baits.includes(baitId)) w *= 2.8;
-      if (baitId === 'nightcrawler' && (sp.id === 'catfish' || sp.id === 'eel') && (isNight || isRain)) w *= 2.5;
-      if (baitId === 'boilie' && (sp.id === 'carp' || sp.id === 'bream')) w *= 2.4;
-      if (baitId === 'wobbler' && PREDATOR_IDS.includes(sp.id)) w *= 2.2;
-      if (baitId === 'twister' && (sp.id === 'zander' || sp.id === 'pike' || sp.id === 'catfish' || sp.id === 'trout')) w *= 2.2;
-      if (isJerkSpinning && PREDATOR_IDS.includes(sp.id)) w *= 1.65;
-      if (isNight && (sp.id === 'catfish' || sp.id === 'eel')) w *= 2.0;
-      for (let c = 0; c < Math.max(1, Math.round(w)); c++) pool.push(sp);
-    }
-
-    const chosen = pool[Math.floor(Math.random() * pool.length)] || FISH_SPECIES[0];
-    const sizeExp = baitId === 'wobbler' || baitId === 'nightcrawler'
-      ? 1.05
-      : (isJerkSpinning && PREDATOR_IDS.includes(chosen.id) ? 1.15 : 1.35);
-    const wRatio = Math.pow(Math.random(), sizeExp);
-    const weight = Number((chosen.minW + (chosen.maxW - chosen.minW) * wRatio).toFixed(2));
-    const isTrophy = weight >= chosen.minW + (chosen.maxW - chosen.minW) * 0.78;
-
-    const morphChance = baitId === 'boilie' ? 0.22 : 0.1;
-    let morph = 'normal';
-    if (Math.random() < morphChance) {
-      const mr = Math.random();
-      morph = mr < 0.35 ? 'albino' : (mr < 0.7 ? 'golden' : 'scar');
-    }
-
-    const mObj = MORPHS[morph] || MORPHS.normal;
-    const price = Math.round(chosen.basePrice * (0.7 + weight * 0.55) * loc.mult * mObj.mult * (isTrophy ? 1.45 : 1));
-    game.currentFish = {
-      id: chosen.id,
-      name: chosen.name,
-      rarity: chosen.rarity,
-      morph,
-      weight,
-      price,
-      str: chosen.str * (0.85 + wRatio * 0.55),
-      isSpecial: false,
-      isTrophy,
-    };
-  }
+  game.currentFish = game.pendingBiteFish || rollBiteFish(game);
+  game.pendingBiteFish = null;
 
   game.state = 'fighting';
   game.fishDist = Math.max(2.5, game.fishDist || game.maxDist);
@@ -206,6 +312,8 @@ export function hookFish(game) {
   game.tension = 18;
   game.isReeling = false;
   game.isRetrieving = false;
+  game.dartTimer = 1.6 + Math.random() * 1.4;
+  game.dartDir = Math.random() < 0.5 ? -1 : 1;
   game.sound.playSplash();
   addSplash(game, game.bobberX, game.bobberY, 10);
   triggerShake(game, game.currentFish.isTrophy ? 7 : 3.5, game.currentFish.isTrophy ? 0.32 : 0.18);
@@ -272,9 +380,28 @@ export function onCatchSuccess(game, usedNet, openTrophyModal) {
       enc.maxW = fish.weight;
       enc.morph = fish.morph || 'normal';
     }
-    if (fish.isTrophy) enc.trophy = true;
+    if (fish.isTrophy) {
+      enc.trophy = true;
+      save.trophyCount = (save.trophyCount || 0) + 1;
+    }
+    if (fish.morph && fish.morph !== 'normal') {
+      save.morphCount = (save.morphCount || 0) + 1;
+    }
     save.encyclopedia[fish.id] = enc;
     save.caughtCount += 1;
+
+    // Учёт улова в активном турнире
+    if (game.tournament) {
+      const mId = game.tournament.mode.id;
+      if (mId === 'total_weight') {
+        game.tournament.playerScore += fish.weight;
+      } else if (mId === 'biggest_fish') {
+        game.tournament.playerScore = Math.max(game.tournament.playerScore, fish.weight);
+      } else if (mId === 'predator_hunt' && PREDATOR_IDS.includes(fish.id)) {
+        game.tournament.playerScore += fish.weight;
+      }
+      updateTournamentPill(game);
+    }
 
     const q = QUEST_POOL[save.questIndex % QUEST_POOL.length];
     if (q.check(fish)) {
@@ -477,6 +604,51 @@ export function updateGame(game, dt, openTrophyModal) {
     game.school.y = 0.48 + Math.random() * 0.22;
   }
 
+  // Перемещение трофейной точки эхолота
+  if (game.hotspot) {
+    game.hotspot.timer -= dt;
+    if (game.hotspot.timer <= 0) {
+      game.hotspot.timer = 38 + Math.random() * 18;
+      game.hotspot.x = 0.22 + Math.random() * 0.56;
+      game.hotspot.y = 0.44 + Math.random() * 0.28;
+      game.hotspot.depth = Number((2.4 + (0.78 - game.hotspot.y) * 14).toFixed(1));
+    }
+  }
+
+  // Обновление активного турнира и ботов
+  if (game.tournament) {
+    const t = game.tournament;
+    t.timeLeft -= dt;
+    for (const bot of t.bots) {
+      bot.nextCatchIn -= dt;
+      if (bot.nextCatchIn <= 0) {
+        bot.nextCatchIn = 18 + Math.random() * 24;
+        const w = Number((0.6 + Math.random() * 3.8).toFixed(2));
+        if (t.mode.id === 'biggest_fish') {
+          bot.score = Math.max(bot.score, w);
+        } else {
+          bot.score += w;
+        }
+      }
+    }
+    if (t.timeLeft <= 0) {
+      const standings = getTournamentStandings(t);
+      const rank = standings.findIndex((r) => r.isPlayer) + 1;
+      const prizes = [250, 130, 70, 20];
+      const reward = prizes[Math.min(prizes.length - 1, Math.max(0, rank - 1))];
+      save.coins += reward;
+      if (rank === 1) save.tournamentsWon = (save.tournamentsWon || 0) + 1;
+      persistSave(save);
+      game.tournament = null;
+      updateTournamentPill(game);
+      updateHud(game);
+      showToast(game, `Турнир завершён! ${rank} место • +${reward} 🪙`);
+      addFloatingText(game, `${rank} МЕСТО! +${reward} 🪙`, game.W * 0.5, game.H * 0.36, '#fbbf24');
+    } else {
+      updateTournamentPill(game);
+    }
+  }
+
   for (let i = game.ripples.length - 1; i >= 0; i--) {
     const rp = game.ripples[i];
     rp.r += dt * 28;
@@ -578,13 +750,7 @@ export function updateGame(game, dt, openTrophyModal) {
           (inChase ? 1.75 : 1);
 
         if (Math.random() < strikeRate * dt) {
-          game.isRetrieving = false;
-          game.state = 'bite';
-          game.biteTimer = 3.2;
-          game.sound.playBite();
-          safeVibrate([70, 40, 70]);
-          addRipple(game, game.bobberX, game.bobberY, 9);
-          setActionUI(game);
+          triggerBite(game);
           return;
         }
 
@@ -602,24 +768,14 @@ export function updateGame(game, dt, openTrophyModal) {
         game.rodBend = Math.max(0, game.rodBend - dt * 3);
         // Небольшой шанс атаки на паузе
         if (Math.random() < 0.08 * dt) {
-          game.state = 'bite';
-          game.biteTimer = 3.2;
-          game.sound.playBite();
-          safeVibrate([70, 40, 70]);
-          addRipple(game, game.bobberX, game.bobberY, 8);
-          setActionUI(game);
+          triggerBite(game);
         }
       }
     } else {
       game.waitTimer -= dt;
       if (Math.random() < dt * 0.6) addRipple(game, game.bobberX, game.bobberY, 3);
       if (game.waitTimer <= 0) {
-        game.state = 'bite';
-        game.biteTimer = 3.2;
-        game.sound.playBite();
-        safeVibrate([70, 40, 70]);
-        addRipple(game, game.bobberX, game.bobberY, 8);
-        setActionUI(game);
+        triggerBite(game);
       }
     }
   } else if (game.state === 'bite') {
@@ -630,7 +786,15 @@ export function updateGame(game, dt, openTrophyModal) {
     }
   } else if (game.state === 'fighting' && game.currentFish) {
     const drag = DRAG_LEVELS[save.dragIndex] || DRAG_LEVELS[1];
-    const fishPull = game.currentFish.str * (0.7 + 0.5 * Math.sin(game.elapsed * 3.2));
+    game.dartTimer -= dt;
+    let dartBoost = 1.0;
+    if (game.dartTimer <= 0) {
+      game.dartTimer = 2.0 + Math.random() * 2.2;
+      game.dartDir = -game.dartDir;
+      addSplash(game, game.bobberX, game.bobberY, 5);
+    }
+    if (game.dartTimer < 0.55) dartBoost = 1.32;
+    const fishPull = game.currentFish.str * dartBoost * (0.7 + 0.5 * Math.sin(game.elapsed * 3.2));
     const durMult = save.durability > 0 ? 1.0 : 0.72;
     const rodPowerMult = 1 + (save.rodPower - 1) * 0.18 + ((save.reelPower || 1) - 1) * 0.12;
     const lineResist = Math.max(0.45, 1 - ((save.linePower || 1) - 1) * 0.12);

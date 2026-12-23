@@ -93,6 +93,27 @@ export const CHALLENGE_POOL = [
   { title: 'Поймать хищника на рывках', target: 1, reward: 110, check: (f, ctx) => PREDATOR_IDS.includes(f.id) && ctx.tackleId === 'spinning' && ctx.tempo === 'jerk' },
 ];
 
+export const ACHIEVEMENTS = [
+  { id: 'first_catch', title: 'Первый улов', desc: 'Поймать первую рыбу', reward: 40, target: 1, getVal: (s) => s.caughtCount || 0 },
+  { id: 'trophies_5', title: 'Охотник за трофеями', desc: 'Поймать 5 трофейных рыб', reward: 150, target: 5, getVal: (s) => s.trophyCount || 0 },
+  { id: 'giant_8kg', title: 'Речной гигант', desc: 'Поймать рыбу весом от 8 кг', reward: 180, target: 8, getVal: (s) => Number((s.record?.weight || 0).toFixed(1)) },
+  { id: 'morphs_3', title: 'Редкий окрас', desc: 'Поймать 3 рыбы с редким окрасом', reward: 160, target: 3, getVal: (s) => s.morphCount || 0 },
+  { id: 'release_5', title: 'Поймал — отпусти', desc: 'Отпустить на волю 5 рыб', reward: 120, target: 5, getVal: (s) => s.releasedCount || 0 },
+  { id: 'all_locs', title: 'Путешественник', desc: 'Открыть все 6 водоёмов', reward: 250, target: 6, getVal: (s) => (s.unlockedLocations || []).length },
+  { id: 'tourney_win', title: 'Чемпион затона', desc: 'Выиграть 1 турнир', reward: 200, target: 1, getVal: (s) => s.tournamentsWon || 0 },
+  { id: 'collector_8', title: 'Ихтиолог', desc: 'Открыть 8 видов в альбоме', reward: 220, target: 8, getVal: (s) => Object.keys(s.encyclopedia || {}).length },
+];
+
+export const TOURNAMENT_MODES = [
+  { id: 'total_weight', title: 'Макс. общий вес', desc: 'Наберите наибольший суммарный вес за 3 мин.', unit: 'кг', duration: 180 },
+  { id: 'biggest_fish', title: 'Крупнейший трофей', desc: 'Поймайте самую тяжёлую рыбу за 3 мин.', unit: 'кг', duration: 180 },
+  { id: 'predator_hunt', title: 'Охота на хищника', desc: 'Суммарный вес хищников за 3 мин.', unit: 'кг', duration: 180 },
+];
+
+export const BOT_NAMES = ['Иван К.', 'Сергей М.', 'Алексей В.', 'Дмитрий С.', 'Олег Р.'];
+
+export const DAILY_REWARDS = [40, 60, 85, 110, 140, 180, 250];
+
 export const NPC_LINES = [
   'Попробуй закинуть в стайку!',
   'На хлеб карп идёт отлично!',

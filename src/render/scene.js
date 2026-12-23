@@ -738,6 +738,43 @@ export function renderFrame(ctx, game) {
         ctx.stroke();
       }
       ctx.globalAlpha = 1;
+
+      // Эхолот: подсветка трофейной точки и глубины на воде
+      if (save.hasSonar && game.hotspot) {
+        const hx = game.hotspot.x * W;
+        const hy = game.hotspot.y * H;
+        const pulse = (elapsed * 0.8) % 1;
+        ctx.save();
+        ctx.strokeStyle = `rgba(56, 189, 248, ${(0.55 * (1 - pulse)).toFixed(2)})`;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.ellipse(hx, hy, 12 + pulse * 34, 5 + pulse * 14, 0, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.strokeStyle = 'rgba(52, 211, 153, 0.65)';
+        ctx.setLineDash([4, 3]);
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.ellipse(hx, hy, 26, 11, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = 'rgba(8, 14, 24, 0.72)';
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+        ctx.lineWidth = 1;
+        const lbl = `${game.hotspot.depth.toFixed(1)} м • Трофей`;
+        ctx.font = '700 9px -apple-system, sans-serif';
+        const tw = ctx.measureText(lbl).width + 12;
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(hx - tw / 2, hy - 25, tw, 15, 7);
+        else ctx.rect(hx - tw / 2, hy - 25, tw, 15);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#7dd3fc';
+        ctx.textAlign = 'center';
+        ctx.fillText(lbl, hx, hy - 14.5);
+        ctx.restore();
+      }
     }
 
     drawGuest(ctx, game);
@@ -980,8 +1017,20 @@ export function renderFrame(ctx, game) {
   const rod = getRodBaseAndTip(game);
   const tackle = TACKLES[save.tackleIndex] || TACKLES[0];
   if (game.state === 'casting' || game.state === 'waiting' || game.state === 'bite' || game.state === 'fighting') {
-    const dip = game.state === 'bite' ? 7 + Math.sin(elapsed * 28) * 3.5 : Math.sin(elapsed * 2.8) * 1.1;
-    const bx = game.bobberX;
+    let dip = Math.sin(elapsed * 2.8) * 1.1;
+    let driftX = 0;
+    if (game.state === 'bite') {
+      const style = game.biteStyle || 'nibble';
+      if (style === 'plunge') {
+        dip = 11 + Math.sin(elapsed * 32) * 2.5;
+      } else if (style === 'pull') {
+        dip = 6 + Math.sin(elapsed * 18) * 2;
+        driftX = Math.sin(elapsed * 7) * 12;
+      } else {
+        dip = Math.sin(elapsed * 22) * 4.5 - 2;
+      }
+    }
+    const bx = game.bobberX + driftX;
     const by = game.bobberY + dip;
 
     // Тонкая реалистичная леска с лёгким провисанием

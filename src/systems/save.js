@@ -9,6 +9,9 @@ export function createDefaultSave() {
     level: 1,
     caughtCount: 0,
     releasedCount: 0,
+    trophyCount: 0,
+    morphCount: 0,
+    tournamentsWon: 0,
     record: null,
     locRecords: {},
     selectedBait: 'worm',
@@ -23,6 +26,7 @@ export function createDefaultSave() {
     rodPower: 1,
     reelPower: 1,
     linePower: 1,
+    hasSonar: false,
     hasPier: false,
     hasBoat: false,
     durability: 100,
@@ -35,6 +39,9 @@ export function createDefaultSave() {
     npcOrder: null,
     encyclopedia: {},
     bagHistory: [],
+    claimedAchievements: [],
+    lastDailyDate: '',
+    dailyStreak: 0,
     soundOn: true,
     tutorialDone: false,
   };
@@ -68,6 +75,7 @@ export function normalizeSave(rawObj) {
   if (!save.encyclopedia || typeof save.encyclopedia !== 'object') save.encyclopedia = {};
   if (!Array.isArray(save.unlockedLocations)) save.unlockedLocations = [0];
   if (!save.linePower || save.linePower < 1) save.linePower = 1;
+  if (!Array.isArray(save.claimedAchievements)) save.claimedAchievements = [];
   if (save.caughtCount > 0) save.tutorialDone = true;
 
   ensureNpcOrder(save);
