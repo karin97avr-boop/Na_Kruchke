@@ -1220,76 +1220,49 @@ html, body {
   text-align: center;
 }
 
-/* ТРОФЕЙНАЯ КАРТОЧКА УЛОВА (БИРКА РЫБОЛОВА) */
+/* ТРОФЕЙНАЯ КАРТОЧКА УЛОВА (ФОТОРЕАЛИСТИЧНАЯ БИРКА РЫБОЛОВА) */
 .catch-tag-card {
   position: relative;
   width: min(334px, 92vw);
-  background:
-    radial-gradient(circle at 22% 14%, rgba(255, 253, 246, 0.72), transparent 52%),
-    radial-gradient(circle at 84% 88%, rgba(196, 174, 136, 0.32), transparent 55%),
-    linear-gradient(180deg, #f4eddc 0%, #ede3cc 52%, #e6d9be 100%);
-  border: 1px solid rgba(138, 114, 82, 0.45);
-  border-radius: 18px;
-  padding: 40px 20px 20px;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  padding: 86px 26px 28px;
   text-align: center;
   color: #2b241d;
   gap: 8px;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.78),
-    inset 0 -2px 8px rgba(120, 96, 62, 0.16),
-    0 22px 48px rgba(4, 9, 18, 0.65);
+  box-shadow: none;
   overflow: visible;
 }
 
-/* Прошивка по периметру бирки */
-.catch-tag-card::before {
-  content: '';
+.catch-tag-bg {
   position: absolute;
-  inset: 7px;
-  border: 1.5px dashed rgba(138, 114, 82, 0.48);
-  border-radius: 12px;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
   pointer-events: none;
+  user-select: none;
+  z-index: 0;
+  filter: drop-shadow(0 24px 42px rgba(4, 9, 18, 0.72));
 }
 
-/* Латунный люверс сверху по центру */
-.catch-tag-grommet {
-  position: absolute;
-  top: 13px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 32%, #d9bd82 0%, #8f7242 52%, #4a3920 100%);
-  box-shadow:
-    0 2px 4px rgba(34, 24, 12, 0.42),
-    inset 0 1px 1px rgba(255, 248, 224, 0.6);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  pointer-events: none;
+.catch-tag-card > *:not(.catch-tag-bg):not(.catch-tag-close) {
+  position: relative;
+  z-index: 2;
 }
 
-.catch-tag-grommet::after {
-  content: '';
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 45% 45%, #1e293b 0%, #0a101a 100%);
-  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.85);
-}
-
-/* Кнопка закрытия X в правом верхнем углу */
+/* Кнопка закрытия X в правом верхнем углу внутри прошивки */
 .catch-tag-close {
   position: absolute;
-  top: 12px;
-  right: 13px;
+  top: 22px;
+  right: 24px;
   width: 28px;
   height: 28px;
   border: none;
   background: transparent;
   color: #7c6244;
-  font-size: 16px;
+  font-size: 18px;
   font-weight: 700;
   line-height: 1;
   cursor: pointer;
@@ -1298,7 +1271,7 @@ html, body {
   justify-content: center;
   border-radius: 8px;
   transition: background 0.15s ease, color 0.15s ease;
-  z-index: 4;
+  z-index: 6;
 }
 
 .catch-tag-close:hover {
@@ -1521,43 +1494,49 @@ html, body {
   color: #2b4358;
 }
 
-/* Кнопки Продать / Отпустить / Закрыть без иконок */
+/* Кнопки Продать / Отпустить / Закрыть без иконок с эффектом печати на бумаге */
 .catch-tag-actions {
   gap: 10px;
-  margin-top: 2px;
+  margin-top: 4px;
 }
 
 .catch-btn-sell {
-  background: linear-gradient(180deg, #df9c27 0%, #c68015 100%);
-  border: 1px solid rgba(146, 92, 12, 0.45);
+  background:
+    radial-gradient(circle at 20% 20%, rgba(255, 248, 220, 0.16), transparent 55%),
+    linear-gradient(180deg, #df9c27 0%, #c68015 100%);
+  border: 1px solid rgba(146, 92, 12, 0.42);
   color: #fffdf7;
-  font-size: 14px;
+  font-size: 14.5px;
   font-weight: 700;
   padding: 11px 14px;
-  border-radius: 10px;
-  box-shadow: 0 3px 10px rgba(168, 108, 16, 0.3);
+  border-radius: 9px;
+  box-shadow: 0 3px 8px rgba(130, 82, 12, 0.28), inset 0 1px 0 rgba(255, 245, 215, 0.28);
 }
 
 .catch-btn-release {
-  background: linear-gradient(180deg, #335670 0%, #244057 100%);
-  border: 1px solid rgba(24, 44, 62, 0.5);
+  background:
+    radial-gradient(circle at 20% 20%, rgba(226, 240, 255, 0.14), transparent 55%),
+    linear-gradient(180deg, #335670 0%, #244057 100%);
+  border: 1px solid rgba(24, 44, 62, 0.48);
   color: #f8fafc;
-  font-size: 14px;
+  font-size: 14.5px;
   font-weight: 700;
   padding: 11px 14px;
-  border-radius: 10px;
-  box-shadow: 0 3px 10px rgba(24, 44, 62, 0.3);
+  border-radius: 9px;
+  box-shadow: 0 3px 8px rgba(24, 44, 62, 0.28), inset 0 1px 0 rgba(220, 238, 255, 0.2);
 }
 
 .catch-btn-close {
-  background: linear-gradient(180deg, #2d6a4f 0%, #1f513b 100%);
-  border: 1px solid rgba(20, 62, 42, 0.5);
+  background:
+    radial-gradient(circle at 20% 20%, rgba(220, 255, 236, 0.14), transparent 55%),
+    linear-gradient(180deg, #2d6a4f 0%, #1f513b 100%);
+  border: 1px solid rgba(20, 62, 42, 0.48);
   color: #f8fafc;
-  font-size: 14px;
+  font-size: 14.5px;
   font-weight: 700;
   padding: 11px 14px;
-  border-radius: 10px;
-  box-shadow: 0 3px 10px rgba(24, 72, 48, 0.3);
+  border-radius: 9px;
+  box-shadow: 0 3px 8px rgba(24, 72, 48, 0.28), inset 0 1px 0 rgba(220, 255, 236, 0.2);
 }
 
 .toast {
