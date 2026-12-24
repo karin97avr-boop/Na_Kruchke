@@ -670,10 +670,13 @@ export function updateGame(game, dt, openTrophyModal) {
   // Обновление иконки времени суток в верхнем HUD
   if (ui.btnTime) {
     const tc = game.timeCycle;
-    const icon = (loc.id === 'nightpond' || tc > 0.76 || tc < 0.14)
-      ? '🌙'
-      : (tc < 0.30 ? '🌅' : (tc >= 0.62 ? '🌇' : '☀️'));
-    if (ui.btnTime.textContent !== icon) ui.btnTime.textContent = icon;
+    const key = (loc.id === 'nightpond' || tc > 0.76 || tc < 0.14)
+      ? 'night'
+      : (tc < 0.30 ? 'dawn' : (tc >= 0.62 ? 'sunset' : 'day'));
+    if (ui.btnTime.dataset.timeKey !== key) {
+      ui.btnTime.dataset.timeKey = key;
+      ui.btnTime.innerHTML = `<img class="time-img" src="./ui/icons/time-${key}.png" alt="Время суток" />`;
+    }
   }
   game.sound.updateRain(game.rainIntensity);
   game.sound.updateAmbient(dt, { isNight, isWinter, rainIntensity: game.rainIntensity });

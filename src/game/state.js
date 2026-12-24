@@ -359,8 +359,11 @@ export function updateHud(game) {
   }
 
   const drag = DRAG_LEVELS[save.dragIndex] || DRAG_LEVELS[1];
-  const dragSvg = save.dragIndex === 0 ? SVG_ICONS.dragLow : (save.dragIndex === 2 ? SVG_ICONS.dragHigh : SVG_ICONS.dragMid);
-  if (ui.dragIcon) ui.dragIcon.innerHTML = dragSvg;
+  const dragImg = save.dragIndex === 0 ? './ui/icons/drag-low.png' : (save.dragIndex === 2 ? './ui/icons/drag-high.png' : './ui/icons/drag-mid.png');
+  if (ui.dragIcon && ui.dragIcon.dataset.src !== dragImg) {
+    ui.dragIcon.dataset.src = dragImg;
+    ui.dragIcon.innerHTML = `<img class="drag-img" src="${dragImg}" alt="${drag.name}" />`;
+  }
   ui.dragLabel.textContent = `${drag.name} ${drag.pct}%`;
   ui.dragLabel.style.color = drag.color;
 
