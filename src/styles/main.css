@@ -2312,8 +2312,8 @@ html, body {
 .wall-trophy-plate {
   position: absolute;
   z-index: 3;
-  left: 50%;
-  bottom: 10%;
+  left: 49%;
+  bottom: 14%;
   transform: translateX(-50%);
   width: 42%;
   text-align: center;
