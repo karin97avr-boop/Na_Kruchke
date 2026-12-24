@@ -330,8 +330,16 @@ function drawGuest(ctx, game) {
   const { guest, W, H, elapsed } = game;
   if (!guest || isWinterSeason(game)) return;
 
+  const img = getCachedImage(`./wildlife/${guest.type}.png`);
+  if (!img) return;
+
+  const depthScale = 0.78 + Math.max(0, Math.min(1, (guest.y - 0.44) / 0.18)) * 0.34;
+  const baseW = guest.type === 'caiman' ? 92 : (guest.type === 'swan' ? 62 : (guest.type === 'nerpa' ? 58 : 54));
+  const dw = baseW * depthScale;
+  const dh = dw * (img.naturalHeight / Math.max(1, img.naturalWidth));
+
   const gx = guest.x * W;
-  const gy = guest.y * H + Math.sin(elapsed * 3.2) * 1.4;
+  const gy = guest.y * H + Math.sin(elapsed * 2.8) * 1.2;
   const dir = guest.vx >= 0 ? 1 : -1;
 
   ctx.save();
@@ -339,144 +347,76 @@ function drawGuest(ctx, game) {
   ctx.scale(dir, 1);
 
   // Реалистичный V-образный след на воде за плывущим животным
-  const wakeAlpha = 0.28 + Math.sin(elapsed * 4) * 0.06;
+  const wakeAlpha = 0.26 + Math.sin(elapsed * 3.8) * 0.05;
   ctx.strokeStyle = `rgba(226, 240, 250, ${wakeAlpha.toFixed(2)})`;
-  ctx.lineWidth = 1.2;
+  ctx.lineWidth = 1.15;
   ctx.beginPath();
-  ctx.moveTo(10, 3);
-  ctx.quadraticCurveTo(-10, 6, -42, 13);
-  ctx.moveTo(10, 2);
-  ctx.quadraticCurveTo(-10, -1, -40, -6);
+  ctx.moveTo(dw * 0.38, 1);
+  ctx.quadraticCurveTo(-dw * 0.15, 5, -dw * 0.95, 12);
+  ctx.moveTo(dw * 0.38, 0);
+  ctx.quadraticCurveTo(-dw * 0.15, -2, -dw * 0.9, -6);
   ctx.stroke();
 
-  if (guest.type === 'swan') {
-    // Мягкое отражение лебедя в воде
-    ctx.save();
-    ctx.scale(1, -0.42);
-    ctx.translate(0, -14);
-    ctx.globalAlpha = 0.24;
-    ctx.fillStyle = '#e2e8f0';
-    ctx.beginPath();
-    ctx.ellipse(-2, -6, 17, 7, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = '#e2e8f0';
-    ctx.lineWidth = 3.5;
-    ctx.beginPath();
-    ctx.moveTo(10, -8);
-    ctx.bezierCurveTo(16, -18, 9, -27, 17, -28);
-    ctx.stroke();
-    ctx.restore();
+  // Мягкое перевёрнутое отражение животного в воде
+  ctx.save();
+  ctx.translate(0, 1);
+  ctx.scale(1, -0.42);
+  ctx.globalAlpha = 0.24;
+  ctx.drawImage(img, -dw * 0.5, -dh, dw, dh);
+  ctx.restore();
 
-    // Тело белого лебедя с объёмными перьями крыльев
-    const bodyGrad = ctx.createLinearGradient(0, -14, 0, 4);
-    bodyGrad.addColorStop(0, '#ffffff');
-    bodyGrad.addColorStop(0.65, '#f1f5f9');
-    bodyGrad.addColorStop(1, '#94a3b8');
-    ctx.fillStyle = bodyGrad;
-    ctx.beginPath();
-    ctx.moveTo(-20, 1);
-    ctx.bezierCurveTo(-18, -11, 2, -13, 14, -3);
-    ctx.quadraticCurveTo(16, 2, 10, 3);
-    ctx.lineTo(-16, 3);
-    ctx.closePath();
-    ctx.fill();
+  // Само фотореалистичное животное точно по ватерлинии
+  ctx.drawImage(img, -dw * 0.5, -dh + 1, dw, dh);
 
-    // Сложенное крыло
-    ctx.fillStyle = 'rgba(226, 232, 240, 0.9)';
-    ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
-    ctx.lineWidth = 0.8;
-    ctx.beginPath();
-    ctx.moveTo(-15, -2);
-    ctx.quadraticCurveTo(-3, -12, 8, -4);
-    ctx.quadraticCurveTo(-4, -1, -15, -2);
-    ctx.fill();
-    ctx.stroke();
-
-    // Изящная S-образная шея и голова
-    ctx.strokeStyle = '#f8fafc';
-    ctx.lineWidth = 3.6;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(10, -3);
-    ctx.bezierCurveTo(15, -13, 8, -22, 16, -24);
-    ctx.stroke();
-
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath();
-    ctx.ellipse(17.5, -24, 3.8, 2.6, 0.1, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Клюв (оранжевый с чёрным основанием) и глаз
-    ctx.fillStyle = '#0f172a';
-    ctx.fillRect(19.5, -25.2, 2.2, 1.8);
-    ctx.fillStyle = '#f97316';
-    ctx.beginPath();
-    ctx.moveTo(21, -25);
-    ctx.lineTo(25.5, -23.6);
-    ctx.lineTo(21, -22.5);
-    ctx.closePath();
-    ctx.fill();
-    ctx.fillStyle = '#020617';
-    ctx.beginPath();
-    ctx.arc(18.6, -24.4, 0.7, 0, Math.PI * 2);
-    ctx.fill();
-  } else {
-    // Реалистичный плывущий бобёр (низко сидит в воде: спина, голова, нос, плоский хвост)
-    // Тёмное отражение в воде
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.32)';
-    ctx.beginPath();
-    ctx.ellipse(0, 4.5, 18, 3.5, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Плоский чешуйчатый хвост позади
-    ctx.fillStyle = '#292524';
-    ctx.beginPath();
-    ctx.ellipse(-18, 1.2 + Math.sin(elapsed * 6) * 0.7, 7, 2.1, -0.06, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Мокрая меховая спина
-    const furGrad = ctx.createLinearGradient(0, -7, 0, 3);
-    furGrad.addColorStop(0, '#78350f');
-    furGrad.addColorStop(0.55, '#451a03');
-    furGrad.addColorStop(1, '#1c1917');
-    ctx.fillStyle = furGrad;
-    ctx.beginPath();
-    ctx.moveTo(-12, 2);
-    ctx.quadraticCurveTo(-2, -6.5, 9, 1);
-    ctx.closePath();
-    ctx.fill();
-
-    // Голова бобра, маленькое ушко, нос и глаз
-    ctx.fillStyle = '#57280b';
-    ctx.beginPath();
-    ctx.ellipse(12.5, -1.6, 5.5, 3.8, 0.12, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#292524';
-    ctx.beginPath();
-    ctx.arc(9.8, -4.6, 1.3, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#0c0a09';
-    ctx.beginPath();
-    ctx.arc(17.4, -1.3, 1.2, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#020617';
-    ctx.beginPath();
-    ctx.arc(14.2, -2.5, 0.85, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = 'rgba(255,255,255,0.7)';
-    ctx.beginPath();
-    ctx.arc(14.0, -2.8, 0.35, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  // Тонкая линия соприкосновения с водой
-  ctx.strokeStyle = 'rgba(226, 240, 250, 0.42)';
+  // Тонкий светлый блик воды вдоль ватерлинии
+  ctx.strokeStyle = 'rgba(226, 244, 255, 0.32)';
   ctx.lineWidth = 1;
   ctx.beginPath();
-  ctx.moveTo(-16, 3);
-  ctx.lineTo(16, 3);
+  ctx.moveTo(-dw * 0.45, 1.5);
+  ctx.lineTo(dw * 0.45, 1.5);
   ctx.stroke();
 
+  ctx.restore();
+}
+
+function drawSkyBird(ctx, game, isNight) {
+  const { skyBird, W, H, elapsed } = game;
+  if (!skyBird) return;
+  const img = getCachedImage(`./wildlife/${skyBird.type}.png`);
+  if (!img) return;
+
+  const baseW = skyBird.type === 'eagle' ? 68 : (skyBird.type === 'owl' ? 60 : (skyBird.type === 'macaw' ? 54 : 52));
+  const dw = baseW;
+  const dh = dw * (img.naturalHeight / Math.max(1, img.naturalWidth));
+  const bx = skyBird.x * W;
+  const by = skyBird.y * H + Math.sin(elapsed * 2.2) * 5;
+  const dir = skyBird.vx >= 0 ? 1 : -1;
+  const glideTilt = Math.sin(elapsed * 2.2) * 0.06;
+
+  ctx.save();
+  ctx.translate(bx, by);
+  ctx.scale(dir, 1);
+  ctx.rotate(glideTilt);
+  if (isNight && skyBird.type === 'owl') {
+    ctx.globalAlpha = 0.86;
+  }
+  ctx.drawImage(img, -dw * 0.5, -dh * 0.5, dw, dh);
+  ctx.restore();
+}
+
+function drawJumpFish(ctx, game) {
+  const jf = game.jumpFish;
+  if (!jf) return;
+  const p = Math.max(0, Math.min(1, jf.t / jf.dur));
+  const x = (jf.startX + (jf.endX - jf.startX) * p) * game.W;
+  const arcH = 42;
+  const y = jf.baseY * game.H - Math.sin(p * Math.PI) * arcH;
+  const angle = (0.5 - p) * 1.15 * jf.dir;
+
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle);
+  drawRealisticFish(ctx, jf.fishId, 0, 0, 0.34, jf.dir < 0, 0, 'normal', false);
   ctx.restore();
 }
 
@@ -893,7 +833,9 @@ export function renderFrame(ctx, game) {
       }
     }
 
+    drawSkyBird(ctx, game, isNight);
     drawGuest(ctx, game);
+    drawJumpFish(ctx, game);
   } else {
     const sky = ctx.createLinearGradient(0, 0, 0, hY);
     if (isNight) {
@@ -1124,7 +1066,9 @@ export function renderFrame(ctx, game) {
       ctx.stroke();
     }
 
+    drawSkyBird(ctx, game, isNight);
     drawGuest(ctx, game);
+    drawJumpFish(ctx, game);
     drawNpc(ctx, game, hY);
   }
 
@@ -1409,20 +1353,21 @@ export function renderFrame(ctx, game) {
         ctx.arc(fx, fy, ff.r * 4.5, 0, Math.PI * 2);
         ctx.fill();
       }
-    } else {
-      for (const dr of game.dragonflies) {
-        const dx = dr.x * W + Math.sin(elapsed * dr.sp + dr.p) * 32;
-        const dy = dr.y * H + Math.cos(elapsed * dr.sp * 1.4 + dr.p) * 10;
-        ctx.strokeStyle = 'rgba(224,242,254,0.85)';
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.moveTo(dx - 5, dy);
-        ctx.lineTo(dx + 5, dy);
-        ctx.stroke();
-        ctx.fillStyle = '#38bdf8';
-        ctx.beginPath();
-        ctx.arc(dx, dy, 2.2, 0, Math.PI * 2);
-        ctx.fill();
+    } else if (rainIntensity < 0.15 && ['bay', 'river', 'lake', 'karelia'].includes(loc.id)) {
+      const dfImg = getCachedImage('./wildlife/dragonfly.png');
+      if (dfImg) {
+        const dw = 26;
+        const dh = dw * (dfImg.naturalHeight / Math.max(1, dfImg.naturalWidth));
+        for (const dr of game.dragonflies) {
+          const dx = dr.x * W;
+          const dy = dr.y * H + Math.sin(elapsed * 8 + dr.p) * 2.2;
+          ctx.save();
+          ctx.translate(dx, dy);
+          ctx.scale(dr.dir || 1, 1);
+          ctx.rotate(Math.sin(elapsed * 18 + dr.p) * 0.05);
+          ctx.drawImage(dfImg, -dw * 0.5, -dh * 0.5, dw, dh);
+          ctx.restore();
+        }
       }
     }
   }

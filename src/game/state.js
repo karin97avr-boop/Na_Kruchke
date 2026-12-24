@@ -146,12 +146,17 @@ export function createGameState(save, ui, sound) {
   }
 
   const dragonflies = [];
-  for (let d = 0; d < 3; d++) {
+  for (let d = 0; d < 2; d++) {
+    const sx = 0.22 + Math.random() * 0.56;
+    const sy = 0.48 + Math.random() * 0.22;
     dragonflies.push({
-      x: 0.2 + Math.random() * 0.6,
-      y: 0.46 + Math.random() * 0.22,
+      x: sx,
+      y: sy,
+      tx: sx,
+      ty: sy,
+      dir: Math.random() < 0.5 ? 1 : -1,
+      hoverTimer: 0.8 + Math.random() * 1.6,
       p: Math.random() * 6.28,
-      sp: 0.8 + Math.random() * 0.5,
     });
   }
 
@@ -244,7 +249,11 @@ export function createGameState(save, ui, sound) {
     chumSpots: [],
     chaseSwirl: null,
     guest: null,
-    nextGuestIn: 10,
+    nextGuestIn: 6,
+    skyBird: null,
+    nextBirdIn: 4,
+    jumpFish: null,
+    nextJumpIn: 12,
     zhorTimer: 0,
     nextZhorIn: 75,
     school: { x: 0.42, y: 0.56, timer: 25 },

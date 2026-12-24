@@ -697,25 +697,129 @@ export function updateGame(game, dt, openTrophyModal) {
     if (game.chaseSwirl.timer <= 0) game.chaseSwirl = null;
   }
 
+  // Региональные водные обитатели (лебедь, бобёр, байкальская нерпа, кайман)
+  const waterWildlifeByLoc = {
+    bay: ['swan'],
+    river: ['beaver'],
+    lake: ['swan'],
+    karelia: ['swan', 'beaver'],
+    baikal: ['nerpa'],
+    amazon: ['caiman'],
+  };
   if (game.guest) {
-    game.guest.x += game.guest.vx * dt;
-    game.guest.life -= dt;
-    if (game.guest.life <= 0 || game.guest.x < -0.15 || game.guest.x > 1.15) game.guest = null;
-  } else if (!isWinter) {
+    if (isWinter || game.guest.locId !== loc.id) {
+      game.guest = null;
+    } else {
+      game.guest.x += game.guest.vx * dt;
+      game.guest.life -= dt;
+      if (game.guest.life <= 0 || game.guest.x < -0.22 || game.guest.x > 1.22) game.guest = null;
+    }
+  } else if (!isWinter && waterWildlifeByLoc[loc.id]) {
     game.nextGuestIn -= dt;
     if (game.nextGuestIn <= 0) {
-      game.nextGuestIn = 26 + Math.random() * 24;
-      const types = ['swan', 'beaver'];
-      const gt = types[Math.floor(Math.random() * types.length)];
+      game.nextGuestIn = 22 + Math.random() * 18;
+      const pool = waterWildlifeByLoc[loc.id];
+      const gt = pool[Math.floor(Math.random() * pool.length)];
       const fromLeft = Math.random() < 0.5;
-      const speed = gt === 'swan' ? 0.028 : 0.036;
+      const speed = gt === 'caiman' ? 0.018 : (gt === 'swan' ? 0.025 : (gt === 'nerpa' ? 0.028 : 0.032));
       game.guest = {
         type: gt,
-        x: fromLeft ? -0.08 : 1.08,
-        y: 0.43 + Math.random() * 0.14,
+        locId: loc.id,
+        x: fromLeft ? -0.14 : 1.14,
+        y: 0.45 + Math.random() * 0.13,
         vx: fromLeft ? speed : -speed,
-        life: 45,
+        life: 60,
       };
+    }
+  }
+
+  // Региональные птицы в небе (орёл, чайка, попугай ара, ночная сова)
+  if (game.skyBird) {
+    if (game.skyBird.locId !== loc.id) {
+      game.skyBird = null;
+    } else {
+      game.skyBird.x += game.skyBird.vx * dt;
+      game.skyBird.y += game.skyBird.vy * dt;
+      game.skyBird.life -= dt;
+      if (game.skyBird.life <= 0 || game.skyBird.x < -0.22 || game.skyBird.x > 1.22) game.skyBird = null;
+    }
+  } else {
+    game.nextBirdIn -= dt;
+    if (game.nextBirdIn <= 0) {
+      game.nextBirdIn = 18 + Math.random() * 16;
+      let bPool = [];
+      if (isNight || loc.id === 'nightpond') {
+        bPool = ['owl'];
+      } else if (loc.id === 'mountain') {
+        bPool = ['eagle'];
+      } else if (loc.id === 'baikal') {
+        bPool = ['eagle', 'seagull'];
+      } else if (loc.id === 'amazon') {
+        bPool = ['macaw'];
+      } else if (loc.id === 'lake' || loc.id === 'karelia') {
+        bPool = ['seagull'];
+      } else if (Math.random() < 0.45) {
+        bPool = ['seagull'];
+      }
+      if (bPool.length) {
+        const bt = bPool[Math.floor(Math.random() * bPool.length)];
+        const fromLeft = Math.random() < 0.5;
+        const speed = bt === 'macaw' ? 0.072 : (bt === 'eagle' ? 0.042 : (bt === 'owl' ? 0.046 : 0.054));
+        game.skyBird = {
+          type: bt,
+          locId: loc.id,
+          x: fromLeft ? -0.14 : 1.14,
+          y: bt === 'macaw' ? (0.20 + Math.random() * 0.10) : (0.14 + Math.random() * 0.13),
+          vx: fromLeft ? speed : -speed,
+          vy: (Math.random() - 0.5) * 0.008,
+          life: 32,
+        };
+      }
+    }
+  }
+
+  // Выпрыгивающая форель / лосось на Горной реке, Карелии и Байкале
+  if (game.jumpFish) {
+    game.jumpFish.t += dt;
+    if (game.jumpFish.t >= game.jumpFish.dur) {
+      addSplash(game, game.jumpFish.endX * game.W, game.jumpFish.baseY * game.H, 8, '#e0f2fe');
+      addRipple(game, game.jumpFish.endX * game.W, game.jumpFish.baseY * game.H, 8);
+      game.jumpFish = null;
+    }
+  } else if (!isWinter && (loc.id === 'mountain' || loc.id === 'karelia' || loc.id === 'baikal')) {
+    game.nextJumpIn -= dt;
+    if (game.nextJumpIn <= 0) {
+      game.nextJumpIn = 22 + Math.random() * 20;
+      const startX = 0.24 + Math.random() * 0.52;
+      const dir = Math.random() < 0.5 ? 1 : -1;
+      const endX = Math.max(0.14, Math.min(0.86, startX + dir * (0.10 + Math.random() * 0.06)));
+      const baseY = 0.48 + Math.random() * 0.14;
+      const fishId = loc.id === 'mountain' ? 'trout' : (loc.id === 'karelia' ? 'salmon' : 'omul');
+      game.jumpFish = { fishId, startX, endX, baseY, dir, t: 0, dur: 0.72 };
+      addSplash(game, startX * game.W, baseY * game.H, 6, '#e0f2fe');
+      addRipple(game, startX * game.W, baseY * game.H, 6);
+    }
+  }
+
+  // Живое порхание стрекоз с зависанием и рывками (днём без дождя)
+  if (!isWinter && !isNight && game.rainIntensity < 0.15) {
+    for (const dr of game.dragonflies) {
+      const dx = dr.tx - dr.x;
+      const dy = dr.ty - dr.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist > 0.012) {
+        const step = Math.min(dist, dt * 0.24);
+        dr.x += (dx / dist) * step;
+        dr.y += (dy / dist) * step;
+        dr.dir = dx >= 0 ? 1 : -1;
+      } else {
+        dr.hoverTimer -= dt;
+        if (dr.hoverTimer <= 0) {
+          dr.hoverTimer = 1.4 + Math.random() * 2.0;
+          dr.tx = 0.16 + Math.random() * 0.68;
+          dr.ty = 0.46 + Math.random() * 0.24;
+        }
+      }
     }
   }
 
