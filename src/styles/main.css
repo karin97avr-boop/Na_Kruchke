@@ -2960,6 +2960,26 @@ html, body {
   cursor: pointer;
 }
 
+.daily-mystery-badge {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 900;
+  line-height: 1;
+  color: #3b240b;
+  background: radial-gradient(circle at 35% 30%, #f5d78e, #c59641 72%, #8e6421);
+  border: 1px solid #6b491a;
+  box-shadow: 0 1px 3px rgba(59, 36, 11, 0.35), inset 0 1px 0 rgba(255, 248, 220, 0.65);
+  pointer-events: none;
+}
+
 .daily-card.today {
   border: 2px solid #d97706;
   background: linear-gradient(180deg, #fff9e6, #fde68a);

@@ -1482,9 +1482,12 @@ export function createUIController(game, showErrorBanner) {
 
           const iconHtml = `<img class="daily-card-img" src="${r.icon}" alt="${r.title}" />`;
 
+          const qBadge = r.mystery ? '<span class="daily-mystery-badge" title="Что может выпасть">?</span>' : '';
+
           return (
             `<div class="${classes.join(' ')}" ${r.mystery ? `data-mystery-pool="${r.mystery}"` : ''}>` +
             `<span class="daily-card-num">${r.day}</span>` +
+            qBadge +
             badge +
             iconHtml +
             `<div><div class="daily-card-title">${r.title}</div>${r.sub ? `<div class="daily-card-sub">${r.sub}</div>` : ''}</div>` +
