@@ -23,7 +23,7 @@ import {
 } from '../data/config.js';
 import { drawRealisticFish, drawTrophyStage } from '../render/fish.js';
 import { closeModal, isAnyModalOpen, openModal } from '../systems/modals.js';
-import { exportSaveJson, parseImportedSave, persistSave, resetSaveStorage } from '../systems/save.js';
+import { ensureDailyMarket, exportSaveJson, parseImportedSave, persistSave, resetSaveStorage } from '../systems/save.js';
 import {
   addRipple,
   addSplash,
@@ -34,6 +34,8 @@ import {
   onCatchSuccess,
   resolvePendingCatch,
   startTournament,
+  toggleRodPod,
+  triggerNetScoop,
 } from './fishing.js';
 import {
   el,
@@ -187,6 +189,12 @@ export function createUIController(game, showErrorBanner) {
         ui.btnCatchSell.textContent = 'Продать';
         ui.btnCatchRelease.textContent = 'Отпустить';
       }
+    }
+    if (ui.btnCatchKeep) {
+      const keepCount = (game.save.keepnet || []).length;
+      const canKeep = needsChoice && keepCount < 15;
+      ui.btnCatchKeep.classList.toggle('hidden', !canKeep);
+      if (canKeep) ui.btnCatchKeep.textContent = `В садок (${keepCount}/15)`;
     }
     if (ui.btnCatchClose) {
       ui.btnCatchClose.classList.toggle('hidden', needsChoice);
@@ -541,7 +549,8 @@ export function createUIController(game, showErrorBanner) {
     ui.shopRepairList.innerHTML =
       `<div class="list-item"><div class="shop-item-info"><div class="shop-item-title">Ремонт снасти (${save.durability}%)</div><div class="shop-item-desc">Восстановить прочность до 100%</div></div><button type="button" id="buy-repair" class="btn shop-equip-btn">${repairCost} 🪙</button></div>` +
       `<div class="list-item"><div class="shop-item-info"><div class="shop-item-title">Деревянные мостки</div><div class="shop-item-desc">Бонус: +15% к максимальной дальности заброса</div></div>${save.hasPier ? '<span class="shop-owned-tag">Куплено</span>' : '<button type="button" id="buy-pier" class="btn shop-buy-btn">120 🪙</button>'}</div>` +
-      `<div class="list-item"><div class="shop-item-info"><div class="shop-item-title">Рыбацкая лодка</div><div class="shop-item-desc">Глубокие ямы: +25% к редкой рыбе и крупнее трофеи</div></div>${save.hasBoat ? '<span class="shop-owned-tag">Куплено</span>' : '<button type="button" id="buy-boat" class="btn shop-buy-btn">260 🪙</button>'}</div>`;
+      `<div class="list-item"><div class="shop-item-info"><div class="shop-item-title">Рыбацкая лодка</div><div class="shop-item-desc">Глубокие ямы: +25% к редкой рыбе и крупнее трофеи</div></div>${save.hasBoat ? '<span class="shop-owned-tag">Куплено</span>' : '<button type="button" id="buy-boat" class="btn shop-buy-btn">260 🪙</button>'}</div>` +
+      `<div class="list-item"><div class="shop-item-info"><div class="shop-item-title">Стойка для 2-й удочки (Род-под)</div><div class="shop-item-desc">Донка с колокольчиком на берегу — ловите на 2 удочки одновременно!</div></div>${save.hasRodPod ? '<span class="shop-owned-tag">Куплено</span>' : '<button type="button" id="buy-rodpod" class="btn shop-buy-btn">340 🪙</button>'}</div>`;
 
     el('buy-repair').addEventListener('click', () => {
       if (save.durability >= 100) { showToast(game, 'Снасть в идеале'); return; }
@@ -579,10 +588,24 @@ export function createUIController(game, showErrorBanner) {
         showToast(game, 'Лодка куплена!');
       });
     }
+
+    const brp = el('buy-rodpod');
+    if (brp) {
+      brp.addEventListener('click', () => {
+        if (save.coins < 340) { showToast(game, 'Недостаточно монет'); return; }
+        save.coins -= 340;
+        save.hasRodPod = true;
+        persistSave(save);
+        updateHud(game);
+        renderShopGearAndRepair();
+        showToast(game, 'Стойка (Род-под) куплена! Нажмите «🔔 Поставить донку».');
+      });
+    }
   }
 
   function renderBagModal() {
     const { save } = game;
+    ensureDailyMarket(save);
     const totalSpecies = FISH_SPECIES.length;
     const openedCount = FISH_SPECIES.filter((sp) => !!save.encyclopedia[sp.id]).length;
     ui.tabBagAlbum.textContent = `Альбом (${openedCount}/${totalSpecies})`;
@@ -592,25 +615,88 @@ export function createUIController(game, showErrorBanner) {
       `<div class="stat-box"><span class="hud-lbl">Износ</span><div class="hud-val ${save.durability < 30 ? 'j-accent-rust' : 'j-accent-green'}">${save.durability}%</div></div>` +
       `<div class="stat-box"><span class="hud-lbl">Репутация</span><div class="hud-val j-accent-teal">${save.npcRep}</div></div>`;
 
+    const demandIds = save.marketDemand || [];
+    const demandChips = demandIds
+      .map((id) => {
+        const sp = FISH_SPECIES.find((f) => f.id === id);
+        return sp ? `<span class="guide-chip warm">${sp.name} +35%</span>` : '';
+      })
+      .join('');
+
+    const keepnet = save.keepnet || [];
+    const getMarketPrice = (item) => (demandIds.includes(item.id) ? Math.round(item.price * 1.35) : item.price);
+    const totalKeepValue = keepnet.reduce((acc, it) => acc + getMarketPrice(it), 0);
+
+    let bagHtml =
+      `<div class="list-item" style="flex-direction:column;align-items:stretch;gap:6px;">` +
+      `<div class="j-row"><span class="shop-item-title j-accent-gold">Рыбный рынок • Спрос дня</span><span class="j-badge">Садок ${keepnet.length}/15</span></div>` +
+      `<div class="guide-chips">${demandChips}</div>` +
+      (keepnet.length
+        ? `<button type="button" id="btn-sell-keepnet" class="btn shop-buy-btn" style="width:100%;padding:8px 12px;font-size:12px;">Продать весь садок (+${totalKeepValue} 🪙)</button>`
+        : `<div class="shop-item-desc">Складывайте свежую рыбу кнопкой «В садок», чтобы выгодно продать на рынке!</div>`) +
+      `</div>`;
+
+    if (keepnet.length) {
+      bagHtml += keepnet
+        .map((item, idx) => {
+          const mp = getMarketPrice(item);
+          const hot = demandIds.includes(item.id);
+          return `<div class="list-item"><div class="shop-item-info"><div class="shop-item-title"><span>${item.name} — ${item.weight.toFixed(2)} кг</span>${hot ? '<span class="cat-tag">+35%</span>' : ''}</div><div class="shop-item-desc">${item.locName} • В садке</div></div><button type="button" class="btn shop-buy-btn" data-sell-keep="${idx}">+${mp} 🪙</button></div>`;
+        })
+        .join('');
+    }
+
     if (!save.bagHistory.length) {
-      ui.bagList.innerHTML = '<div class="list-item j-muted" style="justify-content:center;font-size:12px;">Садок пока пуст — поймайте первую рыбу!</div>';
+      bagHtml += '<div class="list-item j-muted" style="justify-content:center;font-size:12px;">История уловов пока пуста — поймайте первую рыбу!</div>';
     } else {
-      ui.bagList.innerHTML = save.bagHistory
+      bagHtml += `<div class="guide-lbl" style="padding:4px 2px 0;">История уловов</div>`;
+      bagHtml += save.bagHistory
         .map((item, i) => {
           const morphLbl = MORPHS[item.morph]?.label ? ` • ${MORPHS[item.morph].label}` : '';
           const relLbl = item.released ? ' • отпущена' : '';
           return `<div class="list-item clickable" data-bag-idx="${i}"><div class="shop-item-info"><div class="shop-item-title">${item.name} — ${item.weight.toFixed(2)} кг${relLbl}</div><div class="shop-item-desc">${item.locName} • ${item.seasonName} • ${item.tackleName}${morphLbl}</div></div><span class="j-badge">Карточка</span></div>`;
         })
         .join('');
+    }
+    ui.bagList.innerHTML = bagHtml;
 
-      ui.bagList.querySelectorAll('[data-bag-idx]').forEach((row) => {
-        row.addEventListener('click', () => {
-          const idx = Number(row.getAttribute('data-bag-idx'));
-          const entry = save.bagHistory[idx];
-          if (entry) openTrophyModal(entry, true);
-        });
+    const sellAllBtn = el('btn-sell-keepnet');
+    if (sellAllBtn) {
+      sellAllBtn.addEventListener('click', () => {
+        if (!save.keepnet || !save.keepnet.length) return;
+        const count = save.keepnet.length;
+        const sum = save.keepnet.reduce((acc, it) => acc + getMarketPrice(it), 0);
+        save.coins += sum;
+        save.keepnet = [];
+        persistSave(save);
+        updateHud(game);
+        renderBagModal();
+        showToast(game, `Продано ${count} рыб на рынке: +${sum} 🪙!`);
       });
     }
+
+    ui.bagList.querySelectorAll('[data-sell-keep]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const idx = Number(btn.getAttribute('data-sell-keep'));
+        const item = save.keepnet[idx];
+        if (!item) return;
+        const mp = getMarketPrice(item);
+        save.coins += mp;
+        save.keepnet.splice(idx, 1);
+        persistSave(save);
+        updateHud(game);
+        renderBagModal();
+        showToast(game, `Продано на рынке: ${item.name} (+${mp} 🪙)`);
+      });
+    });
+
+    ui.bagList.querySelectorAll('[data-bag-idx]').forEach((row) => {
+      row.addEventListener('click', () => {
+        const idx = Number(row.getAttribute('data-bag-idx'));
+        const entry = save.bagHistory[idx];
+        if (entry) openTrophyModal(entry, true);
+      });
+    });
 
     ui.bagAlbum.innerHTML = '';
     for (const sp of FISH_SPECIES) {
@@ -892,6 +978,13 @@ export function createUIController(game, showErrorBanner) {
       });
     }
 
+    if (ui.btnCatchKeep) {
+      ui.btnCatchKeep.addEventListener('click', () => {
+        resolvePendingCatch(game, 'keep');
+        closeModal(ui.catchModal);
+      });
+    }
+
     if (ui.btnTutorialClose) {
       ui.btnTutorialClose.addEventListener('click', () => {
         game.save.tutorialDone = true;
@@ -900,11 +993,29 @@ export function createUIController(game, showErrorBanner) {
       });
     }
 
+    if (ui.rodpodPill) {
+      ui.rodpodPill.addEventListener('click', () => toggleRodPod(game));
+    }
+
     ui.btnNet.addEventListener('click', () => {
       if (game.state === 'fighting' && game.currentFish) {
-        onCatchSuccess(game, true, openTrophyModal);
+        triggerNetScoop(game);
       }
     });
+
+    if (ui.btnTime) {
+      ui.btnTime.addEventListener('click', () => {
+        const tc = game.timeCycle;
+        let next = 0.45;
+        let label = 'День';
+        if (tc < 0.14 || tc > 0.76) { next = 0.21; label = 'Рассвет (туман)'; }
+        else if (tc < 0.30) { next = 0.45; label = 'День'; }
+        else if (tc < 0.62) { next = 0.69; label = 'Закат'; }
+        else { next = 0.86; label = 'Ночь (светлячки)'; }
+        game.timeCycle = next;
+        showToast(game, `Время суток: ${label}`);
+      });
+    }
 
     ui.btnTempo.addEventListener('click', () => {
       game.save.spinTempo = game.save.spinTempo === 'jerk' ? 'steady' : 'jerk';

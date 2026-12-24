@@ -37,6 +37,7 @@ export function createDefaultSave() {
     hasSonar: false,
     hasPier: false,
     hasBoat: false,
+    hasRodPod: false,
     durability: 100,
     questIndex: 0,
     questProgress: 0,
@@ -47,6 +48,9 @@ export function createDefaultSave() {
     npcOrder: null,
     encyclopedia: {},
     bagHistory: [],
+    keepnet: [],
+    marketDate: '',
+    marketDemand: [],
     claimedAchievements: [],
     lastDailyDate: '',
     dailyStreak: 0,
@@ -62,6 +66,14 @@ export function ensureNpcOrder(save) {
   const sp = FISH_SPECIES[Math.floor(Math.random() * FISH_SPECIES.length)];
   const minW = Number((sp.minW + (sp.maxW - sp.minW) * 0.45).toFixed(1));
   save.npcOrder = { speciesId: sp.id, name: sp.name, minW };
+}
+
+export function ensureDailyMarket(save) {
+  const today = new Date().toISOString().slice(0, 10);
+  if (save.marketDate === today && Array.isArray(save.marketDemand) && save.marketDemand.length === 3) return;
+  const pool = FISH_SPECIES.map((s) => s.id).sort(() => Math.random() - 0.5);
+  save.marketDate = today;
+  save.marketDemand = pool.slice(0, 3);
 }
 
 export function normalizeSave(rawObj) {
@@ -81,6 +93,9 @@ export function normalizeSave(rawObj) {
   }
   if (!save.unlockedBaits.includes(save.selectedBait)) save.selectedBait = 'worm';
   if (!Array.isArray(save.bagHistory)) save.bagHistory = [];
+  if (!Array.isArray(save.keepnet)) save.keepnet = [];
+  if (!Array.isArray(save.marketDemand)) save.marketDemand = [];
+  if (typeof save.hasRodPod !== 'boolean') save.hasRodPod = false;
   if (!save.locRecords || typeof save.locRecords !== 'object') save.locRecords = {};
   if (!save.encyclopedia || typeof save.encyclopedia !== 'object') save.encyclopedia = {};
   if (!Array.isArray(save.unlockedLocations)) save.unlockedLocations = [0];
@@ -111,6 +126,7 @@ export function normalizeSave(rawObj) {
   if (save.caughtCount > 0) save.tutorialDone = true;
 
   ensureNpcOrder(save);
+  ensureDailyMarket(save);
   return save;
 }
 

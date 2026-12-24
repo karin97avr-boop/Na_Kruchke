@@ -22,12 +22,14 @@ export function collectUI() {
     hudLevel: el('hud-level'),
     hudXpText: el('hud-xp-text'),
     hudXpFill: el('hud-xp-fill'),
+    btnTime: el('btn-time'),
     btnSound: el('btn-sound'),
     btnSettings: el('btn-settings'),
     tensionArcSvg: el('tension-arc-svg'),
     tensionArcFill: el('tension-arc-fill'),
     zhorPill: el('zhor-pill'),
     tourneyPill: el('tourney-pill'),
+    rodpodPill: el('rodpod-pill'),
     toast: el('toast'),
     tutorialBanner: el('tutorial-banner'),
     btnTutorialClose: el('btn-tutorial-close'),
@@ -85,6 +87,7 @@ export function collectUI() {
     catchNewRecord: el('catch-new-record'),
     btnCatchSell: el('btn-catch-sell'),
     btnCatchRelease: el('btn-catch-release'),
+    btnCatchKeep: el('btn-catch-keep'),
     btnCatchClose: el('btn-catch-close'),
     locModal: el('loc-modal'),
     locList: el('loc-list'),
@@ -149,6 +152,17 @@ export function createGameState(save, ui, sound) {
       y: 0.46 + Math.random() * 0.22,
       p: Math.random() * 6.28,
       sp: 0.8 + Math.random() * 0.5,
+    });
+  }
+
+  const fireflies = [];
+  for (let ff = 0; ff < 14; ff++) {
+    fireflies.push({
+      x: 0.06 + Math.random() * 0.88,
+      y: 0.36 + Math.random() * 0.44,
+      p: Math.random() * 6.28,
+      sp: 0.55 + Math.random() * 0.75,
+      r: 1.4 + Math.random() * 1.4,
     });
   }
 
@@ -220,8 +234,13 @@ export function createGameState(save, ui, sound) {
     weatherState: 'clear',
     targetRain: 0,
     rainIntensity: 0,
+    targetFog: 0,
+    fogIntensity: 0,
     weatherTimer: 25 + Math.random() * 30,
     windStrength: 0.3,
+    fireflies,
+    netScoop: null,
+    rodPod: null,
     chumSpots: [],
     chaseSwirl: null,
     guest: null,
@@ -351,6 +370,22 @@ export function updateHud(game) {
 
   if (ui.zhorPill) {
     ui.zhorPill.classList.toggle('hidden', game.zhorTimer <= 0);
+  }
+  if (ui.rodpodPill) {
+    const showPod = !!save.hasRodPod && !isWinterSeason(game);
+    ui.rodpodPill.classList.toggle('hidden', !showPod);
+    if (showPod) {
+      if (!game.rodPod) {
+        ui.rodpodPill.textContent = '🔔 Поставить донку';
+        ui.rodpodPill.classList.remove('biting');
+      } else if (game.rodPod.state === 'bite') {
+        ui.rodpodPill.textContent = '🔔 КЛЮЁТ НА ДОНКУ! Подсечь!';
+        ui.rodpodPill.classList.add('biting');
+      } else {
+        ui.rodpodPill.textContent = '🔔 2-я донка ждёт...';
+        ui.rodpodPill.classList.remove('biting');
+      }
+    }
   }
   if (ui.tutorialBanner) {
     ui.tutorialBanner.classList.toggle('hidden', !!save.tutorialDone);

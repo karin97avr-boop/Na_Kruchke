@@ -178,17 +178,22 @@ function triggerBite(game) {
 export function getBiteForecast(game) {
   const { save } = game;
   const loc = LOCATIONS[save.selectedLocation] || LOCATIONS[0];
-  const isNight = loc.id === 'nightpond' || game.timeCycle > 0.72 || game.timeCycle < 0.14;
+  const isNight = loc.id === 'nightpond' || game.timeCycle > 0.76 || game.timeCycle < 0.14;
+  const isDawn = !isNight && game.timeCycle >= 0.14 && game.timeCycle < 0.30;
+  const isSunset = !isNight && game.timeCycle >= 0.62 && game.timeCycle <= 0.76;
   const isRain = game.rainIntensity > 0.2;
+  const isFog = (game.fogIntensity || 0) > 0.25;
   const season = SEASONS[save.seasonIndex] || SEASONS[1];
 
   const scored = FISH_SPECIES.map((sp) => {
     let score = sp.locs.includes(loc.id) ? 55 : 12;
     if (isNight && (sp.id === 'catfish' || sp.id === 'eel' || sp.id === 'zander')) score += 28;
-    if (!isNight && ['crucian', 'roach', 'perch', 'chub', 'trout', 'grayling'].includes(sp.id)) score += 16;
+    if ((isDawn || isSunset) && ['pike', 'salmon', 'trout', 'taimen', 'perch'].includes(sp.id)) score += 18;
+    if (!isNight && ['crucian', 'roach', 'perch', 'chub', 'trout', 'grayling'].includes(sp.id)) score += 14;
     if (isRain && ['catfish', 'pike', 'carp', 'eel'].includes(sp.id)) score += 15;
+    if (isFog && ['bream', 'carp', 'crucian', 'zander'].includes(sp.id)) score += 16;
     if (season.id === 'autumn' && PREDATOR_IDS.includes(sp.id)) score += 14;
-    if (season.id === 'winter' && ['perch', 'roach', 'zander', 'pike'].includes(sp.id)) score += 14;
+    if (season.id === 'winter' && ['perch', 'roach', 'zander', 'pike', 'omul'].includes(sp.id)) score += 14;
     if (sp.id === save.fishOfDay) score += 12;
     const bestBait = BAITS[sp.baits[sp.baits.length - 1]]?.name || 'Червь';
     return { sp, pct: Math.min(98, score), bestBait };
@@ -196,8 +201,8 @@ export function getBiteForecast(game) {
 
   return {
     locName: loc.name,
-    timeLabel: isNight ? 'Ночь' : 'День',
-    weatherLabel: isRain ? 'Дождь' : 'Ясно',
+    timeLabel: isNight ? 'Ночь' : (isDawn ? 'Рассвет' : (isSunset ? 'Закат' : 'День')),
+    weatherLabel: isRain ? 'Дождь' : (isFog ? 'Туман' : 'Ясно'),
     seasonLabel: season.name,
     top: scored.slice(0, 3),
   };
@@ -346,6 +351,77 @@ export function hookFish(game) {
   );
   setActionUI(game);
   updateHud(game);
+}
+
+export function toggleRodPod(game) {
+  const { save } = game;
+  if (!save.hasRodPod || isWinterSeason(game)) return;
+
+  // Если на второй удочке сейчас поклёвка — переключаемся и подсекаем!
+  if (game.rodPod && game.rodPod.state === 'bite') {
+    if (game.state === 'fighting' || game.state === 'scooping') {
+      showToast(game, 'Сначала дотяните рыбу на основной удочке!');
+      return;
+    }
+    const fish = game.rodPod.fish || rollBiteFish(game);
+    const tx = game.rodPod.x * game.W;
+    const ty = game.rodPod.y * game.H;
+    game.rodPod = null;
+    game.castTargetX = tx;
+    game.castTargetY = ty;
+    game.bobberX = tx;
+    game.bobberY = ty;
+    game.maxDist = 11.5;
+    game.fishDist = 11.5;
+    game.pendingBiteFish = fish;
+    game.state = 'bite';
+    hookFish(game);
+    updateHud(game);
+    return;
+  }
+
+  // Если вторая удочка уже стоит и ждёт — убираем её
+  if (game.rodPod) {
+    game.rodPod = null;
+    updateHud(game);
+    showToast(game, '2-я донка снята со стойки');
+    return;
+  }
+
+  // Забрасываем вторую донку на правую сторону водоёма
+  const rx = 0.64 + Math.random() * 0.16;
+  const ry = 0.48 + Math.random() * 0.16;
+  game.rodPod = {
+    state: 'waiting',
+    x: rx,
+    y: ry,
+    waitTimer: 8 + Math.random() * 10,
+    biteTimer: 0,
+    fish: null,
+  };
+  game.sound.playCast();
+  addSplash(game, rx * game.W, ry * game.H, 6);
+  addRipple(game, rx * game.W, ry * game.H, 6);
+  updateHud(game);
+  showToast(game, '2-я донка установлена на стойку с колокольчиком!');
+}
+
+export function triggerNetScoop(game) {
+  if (game.state !== 'fighting' || !game.currentFish) return;
+  game.state = 'scooping';
+  game.isReeling = false;
+  game.netScoop = {
+    x: game.bobberX,
+    y: game.bobberY,
+    t: 0,
+    duration: 0.62,
+    fish: game.currentFish,
+  };
+  if (game.ui.btnNet) game.ui.btnNet.classList.add('hidden');
+  game.sound.playSplash();
+  addSplash(game, game.bobberX, game.bobberY, 16, '#e0f2fe');
+  addRipple(game, game.bobberX, game.bobberY, 14);
+  addFloatingText(game, 'В ПОДСАК!', game.bobberX, game.bobberY - 24, '#34d399');
 }
 
 export function onCatchSuccess(game, usedNet, openTrophyModal) {
@@ -509,6 +585,18 @@ export function resolvePendingCatch(game, action) {
     addSplash(game, game.W * 0.5, game.H * 0.62, 10);
     addFloatingText(game, `+${entry.xp} XP • +1 реп.`, game.W * 0.5, game.H * 0.46, '#34d399');
     showToast(game, `Отпущено на волю: +${entry.xp} XP и +1 репутация!`);
+  } else if (action === 'keep') {
+    if (!Array.isArray(save.keepnet)) save.keepnet = [];
+    if (save.keepnet.length >= 15) {
+      save.coins += entry.price;
+      addXp(game, entry.xp);
+      showToast(game, `Садок полон (15/15) — продано за +${entry.price} 🪙`);
+    } else {
+      save.keepnet.unshift(entry);
+      addXp(game, entry.xp);
+      addFloatingText(game, `В САДОК (${save.keepnet.length}/15)`, game.W * 0.5, game.H * 0.46, '#34d399');
+      showToast(game, `${entry.name} в садке (${save.keepnet.length}/15) • +${entry.xp} XP`);
+    }
   } else {
     save.coins += entry.price;
     addXp(game, entry.xp);
@@ -547,21 +635,46 @@ export function updateGame(game, dt, openTrophyModal) {
   if (game.weatherTimer <= 0) {
     game.weatherTimer = 25 + Math.random() * 30;
     const wr = Math.random();
-    if (wr < 0.52) {
+    if (wr < 0.42) {
       game.weatherState = 'clear';
       game.targetRain = 0;
-    } else if (wr < 0.78) {
+      game.targetFog = 0;
+    } else if (wr < 0.62) {
+      game.weatherState = 'fog';
+      game.targetRain = 0;
+      game.targetFog = 0.85;
+    } else if (wr < 0.82) {
       game.weatherState = 'drizzle';
       game.targetRain = 0.42;
+      game.targetFog = 0.25;
     } else {
       game.weatherState = 'rain';
       game.targetRain = 0.95;
+      game.targetFog = 0.15;
     }
   }
 
   const targetWind = game.weatherState === 'rain' ? 0.85 : (game.weatherState === 'drizzle' ? 0.52 : 0.25);
   game.windStrength += (targetWind + 0.2 * Math.sin(game.elapsed * 0.28) - game.windStrength) * Math.min(1, dt * 0.8);
   game.rainIntensity += (game.targetRain - game.rainIntensity) * Math.min(1, dt * 0.45);
+  game.fogIntensity = (game.fogIntensity || 0) + ((game.targetFog || 0) - (game.fogIntensity || 0)) * Math.min(1, dt * 0.35);
+
+  // Живые круги на воде от капель дождя
+  if (!isWinter && game.rainIntensity > 0.14 && Math.random() < dt * 11 * game.rainIntensity) {
+    const hY = getHorizonY(game) + 16;
+    const rx = game.W * (0.08 + Math.random() * 0.84);
+    const ry = hY + Math.random() * Math.max(40, game.H - hY - 80);
+    game.ripples.push({ x: rx, y: ry, r: 1.5, maxR: 9 + Math.random() * 7, a: 0.48 * game.rainIntensity });
+  }
+
+  // Обновление иконки времени суток в верхнем HUD
+  if (ui.btnTime) {
+    const tc = game.timeCycle;
+    const icon = (loc.id === 'nightpond' || tc > 0.76 || tc < 0.14)
+      ? '🌙'
+      : (tc < 0.30 ? '🌅' : (tc >= 0.62 ? '🌇' : '☀️'));
+    if (ui.btnTime.textContent !== icon) ui.btnTime.textContent = icon;
+  }
   game.sound.updateRain(game.rainIntensity);
   game.sound.updateAmbient(dt, { isNight, isWinter, rainIntensity: game.rainIntensity });
 
@@ -616,6 +729,37 @@ export function updateGame(game, dt, openTrophyModal) {
       game.zhorTimer = 30;
       showToast(game, '🔥 Начался ЖОР! Клёв x2');
       updateHud(game);
+    }
+  }
+
+  // Обновление второй удочки на стойке (Род-под)
+  if (game.rodPod) {
+    if (isWinter) {
+      game.rodPod = null;
+      updateHud(game);
+    } else if (game.rodPod.state === 'waiting') {
+      game.rodPod.waitTimer -= dt * (game.zhorTimer > 0 ? 1.6 : 1.0);
+      if (game.rodPod.waitTimer <= 0) {
+        game.rodPod.state = 'bite';
+        game.rodPod.biteTimer = 8.0;
+        game.rodPod.fish = rollBiteFish(game);
+        game.sound.playBite();
+        safeVibrate([50, 40, 50]);
+        addRipple(game, game.rodPod.x * game.W, game.rodPod.y * game.H, 9);
+        updateHud(game);
+        showToast(game, '🔔 Звенит колокольчик на 2-й донке!');
+      }
+    } else if (game.rodPod.state === 'bite') {
+      game.rodPod.biteTimer -= dt;
+      if (Math.random() < dt * 3) {
+        addRipple(game, game.rodPod.x * game.W, game.rodPod.y * game.H, 5);
+      }
+      if (game.rodPod.biteTimer <= 0) {
+        game.rodPod.state = 'waiting';
+        game.rodPod.fish = null;
+        game.rodPod.waitTimer = 10 + Math.random() * 10;
+        updateHud(game);
+      }
     }
   }
 
@@ -711,6 +855,15 @@ export function updateGame(game, dt, openTrophyModal) {
   }
 
   const tackle = TACKLES[save.tackleIndex] || TACKLES[0];
+
+  if (game.state === 'scooping' && game.netScoop) {
+    game.netScoop.t += dt;
+    if (game.netScoop.t >= game.netScoop.duration) {
+      game.netScoop = null;
+      onCatchSuccess(game, true, openTrophyModal);
+    }
+    return;
+  }
 
   if (game.state === 'charging') {
     game.chargePower += game.chargeDir * dt * 1.25;
@@ -928,6 +1081,10 @@ export function updateGame(game, dt, openTrophyModal) {
     }
     if (ui.actionDist) {
       ui.actionDist.textContent = `${game.fishDist.toFixed(1)} м`;
+    }
+    if (game.fishDist <= 3.0 && Math.random() < dt * 5.5) {
+      addSplash(game, game.bobberX, game.bobberY, 4, '#e0f2fe');
+      addRipple(game, game.bobberX, game.bobberY, 5);
     }
     ui.btnNet.classList.toggle('hidden', !(game.maxDist > 0 && game.fishDist / game.maxDist <= 0.22));
 
