@@ -1051,7 +1051,9 @@ export function renderFrame(ctx, game) {
   if (game.state === 'casting' || game.state === 'waiting' || game.state === 'bite' || game.state === 'fighting') {
     let dip = Math.sin(elapsed * 2.8) * 1.1;
     let driftX = 0;
-    if (game.state === 'bite') {
+    if (game.state === 'waiting' && game.nibbleTimer > 0 && tackle.id === 'float') {
+      dip = Math.sin(elapsed * 18) * 3.0;
+    } else if (game.state === 'bite') {
       const style = game.biteStyle || 'nibble';
       if (style === 'plunge') {
         dip = 11 + Math.sin(elapsed * 32) * 2.5;

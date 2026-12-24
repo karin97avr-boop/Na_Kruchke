@@ -32,6 +32,7 @@ import {
   getTournamentStandings,
   hookFish,
   onCatchSuccess,
+  pickBestBaitForTackle,
   resolvePendingCatch,
   startTournament,
   toggleRodPod,
@@ -1152,10 +1153,16 @@ export function createUIController(game, showErrorBanner) {
         return;
       }
       game.save.tackleIndex = (game.save.tackleIndex + 1) % TACKLES.length;
+      const newTackle = TACKLES[game.save.tackleIndex];
+      const autoBait = pickBestBaitForTackle(game.save, newTackle.id, false);
+      if (autoBait) {
+        game.save.selectedBait = autoBait;
+      }
       persistSave(game.save);
       updateHud(game);
       setActionUI(game);
-      showToast(game, `Снасть: ${TACKLES[game.save.tackleIndex].name}`);
+      const baitName = BAITS[game.save.selectedBait]?.name || '';
+      showToast(game, autoBait ? `${newTackle.name} • автоподбор: ${baitName}` : `Снасть: ${newTackle.name}`);
     });
 
     ui.btnDrag.addEventListener('click', () => {

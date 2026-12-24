@@ -213,6 +213,10 @@ export function createGameState(save, ui, sound) {
     bobberX: 0,
     bobberY: 0,
     waitTimer: 0,
+    nibbleTimer: 0,
+    didNibble: false,
+    spinPauseWindow: 0,
+    feederLastSpot: null,
     biteTimer: 0,
     biteStyle: 'nibble',
     pendingBiteFish: null,
@@ -292,8 +296,14 @@ export function getRodBaseAndTip(game) {
     return { baseX, baseY, tipX, tipY };
   }
   const lenMult = tackle.id === 'float' ? 1.0 : (tackle.id === 'spinning' ? 0.84 : 0.92);
-  const tipX = game.W * (0.48 * lenMult + 0.06) + tiltShift;
-  const tipY = game.H * (0.61 + (1 - lenMult) * 0.08) + game.rodBend * 28;
+  const quiverX = !isWinterSeason(game) && tackle.id === 'feeder' && game.state === 'bite'
+    ? Math.sin(game.elapsed * 38) * 6.5
+    : 0;
+  const quiverY = !isWinterSeason(game) && tackle.id === 'feeder' && game.state === 'bite'
+    ? Math.abs(Math.sin(game.elapsed * 38)) * 3.5
+    : 0;
+  const tipX = game.W * (0.48 * lenMult + 0.06) + tiltShift + quiverX;
+  const tipY = game.H * (0.61 + (1 - lenMult) * 0.08) + game.rodBend * 28 + quiverY;
   return { baseX, baseY, tipX, tipY };
 }
 
@@ -490,6 +500,9 @@ export function resetToIdle(game, toastMsg) {
   game.dartCueTime = 0;
   game.dartParried = false;
   game.currentFish = null;
+  game.nibbleTimer = 0;
+  game.didNibble = false;
+  game.spinPauseWindow = 0;
   game.tension = 0;
   game.rodBend = 0;
   setActionUI(game);
