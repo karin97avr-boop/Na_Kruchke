@@ -3149,3 +3149,131 @@ html, body {
   border: 1px solid #d97706;
   color: #92400e;
 }
+
+/* ===== КАЗНА (ПРЕМИУМ-МАГАЗИН) ===== */
+.treasury-modal {
+  max-width: 392px;
+}
+
+.treasury-tabs {
+  display: flex;
+  gap: 5px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  margin-bottom: 8px;
+  scrollbar-width: none;
+}
+
+.treasury-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.treasury-tab {
+  flex: 1 0 auto;
+  padding: 6px 9px;
+  border-radius: 9px;
+  border: 1px solid rgba(138, 114, 82, 0.42);
+  background: rgba(138, 114, 82, 0.12);
+  color: #5d4a34;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.treasury-tab.active {
+  background: linear-gradient(180deg, #b88a44, #8f6528);
+  border-color: #6b491a;
+  color: #fffdf8;
+}
+
+.treasury-content {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tr-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: 11px;
+  border: 1.5px solid rgba(138, 114, 82, 0.36);
+  background: linear-gradient(180deg, #fbf4e4, #efe2c4);
+  color: #2b241d;
+}
+
+.tr-card.highlight {
+  border-color: #c58f2b;
+  background: linear-gradient(180deg, #fff6db, #f2d896);
+}
+
+.tr-icon {
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.tr-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.tr-title {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #2b241d;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.tr-sub {
+  font-size: 10.5px;
+  color: #6b563e;
+  margin-top: 1px;
+}
+
+.tr-tag {
+  padding: 1px 6px;
+  border-radius: 99px;
+  font-size: 9px;
+  font-weight: 900;
+  background: #b45309;
+  color: #fffdf8;
+}
+
+.tr-progress-wrap {
+  padding: 9px 11px;
+  border-radius: 11px;
+  background: rgba(138, 114, 82, 0.14);
+  border: 1px solid rgba(138, 114, 82, 0.34);
+}
+
+.tr-progress-bar {
+  height: 9px;
+  border-radius: 99px;
+  background: rgba(107, 73, 26, 0.2);
+  overflow: hidden;
+  margin-top: 6px;
+}
+
+.tr-progress-fill {
+  height: 100%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #f59e0b, #d97706);
+}
+
+.tr-disabled-note {
+  padding: 16px 12px;
+  border-radius: 12px;
+  background: rgba(138, 114, 82, 0.12);
+  border: 1px dashed rgba(138, 114, 82, 0.48);
+  text-align: center;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: #5d4a34;
+}

@@ -1,13 +1,50 @@
 // Адаптер платежей для VK Mini Apps / VK Игры (VKWebAppShowOrderBox)
 // Вне VK (локальный тест / GitHub Pages) работает безопасный демо-режим для проверки всех товаров.
 
+export const VIP_PLANS = [
+  { id: 'vip_1d', days: 1, title: 'VIP • 1 день', votes: 5, priceLabel: '5 голосов' },
+  { id: 'vip_3d', days: 3, title: 'VIP • 3 дня', votes: 12, priceLabel: '12 голосов', tag: 'Старт' },
+  { id: 'vip_15d', days: 15, title: 'VIP • 15 дней', votes: 39, priceLabel: '39 голосов', tag: 'Хит' },
+  { id: 'vip_30d', days: 30, title: 'VIP • 30 дней', votes: 65, priceLabel: '65 голосов' },
+  { id: 'vip_90d', days: 90, title: 'VIP • 90 дней', votes: 149, priceLabel: '149 голосов', tag: '-58%' },
+  { id: 'vip_180d', days: 180, title: 'VIP • 180 дней', votes: 249, priceLabel: '249 голосов', tag: '-65%' },
+  { id: 'vip_365d', days: 365, title: 'VIP • 1 год', votes: 399, priceLabel: '399 голосов', tag: '-73%' },
+];
+
+export const GOLD_PACKS = [
+  { id: 'gold_4', title: '4 Золота', gold: 4, votes: 5, priceLabel: '5 голосов' },
+  { id: 'gold_11', title: '10 Золота (+1)', gold: 11, votes: 12, priceLabel: '12 голосов' },
+  { id: 'gold_27', title: '24 Золота (+3)', gold: 27, votes: 29, priceLabel: '29 голосов', tag: 'Выгода' },
+  { id: 'gold_58', title: '50 Золота (+8)', gold: 58, votes: 59, priceLabel: '59 голосов', tag: 'Хит' },
+  { id: 'gold_145', title: '120 Золота (+25)', gold: 145, votes: 135, priceLabel: '135 голосов', tag: '+21%' },
+];
+
+export const SILVER_PACKS = [
+  { id: 'sil_200', silver: 200, goldCost: 1, title: '200 серебра' },
+  { id: 'sil_1000', silver: 1000, goldCost: 5, title: '1 000 серебра' },
+  { id: 'sil_2200', silver: 2200, goldCost: 10, title: '2 200 серебра', tag: '+10%' },
+  { id: 'sil_6000', silver: 6000, goldCost: 25, title: '6 000 серебра', tag: '+20%' },
+  { id: 'sil_13000', silver: 13000, goldCost: 50, title: '13 000 серебра', tag: '+30%' },
+];
+
+export const FREE_AD_TIERS = [
+  { views: 2, silver: 100 },
+  { views: 4, silver: 200 },
+  { views: 6, silver: 350 },
+  { views: 8, silver: 500 },
+  { views: 10, silver: 700 },
+  { views: 12, silver: 1000 },
+];
+
 export const VK_PRODUCTS = {
-  vip_30d: {
-    id: 'vip_30d',
-    title: 'Клуб рыболова (VIP • 30 дней)',
-    votes: 19,
-    priceLabel: '19 голосов',
-    desc: '+30% к серебру и XP, садок 30 мест, бесплатный ремонт снастей и золотой значок.',
+  ...Object.fromEntries(VIP_PLANS.map((p) => [p.id, { ...p, desc: '+30% к серебру и XP, садок 30 мест, бесплатный ремонт и золотой значок.' }])),
+  ...Object.fromEntries(GOLD_PACKS.map((p) => [p.id, p])),
+  no_ads: {
+    id: 'no_ads',
+    title: 'Отключение рекламы навсегда',
+    votes: 30,
+    priceLabel: '30 голосов',
+    desc: 'Полностью убирает всю рекламу из игры.',
   },
   season_pass_pro: {
     id: 'season_pass_pro',
@@ -23,10 +60,6 @@ export const VK_PRODUCTS = {
     priceLabel: '9 голосов',
     desc: 'Удилище «Карбон Ладога», катушка 2000S, +15 топовых приманок и +500 серебра.',
   },
-  gold_50: { id: 'gold_50', title: '50 Золота', votes: 7, priceLabel: '7 голосов', gold: 50 },
-  gold_150: { id: 'gold_150', title: '150 Золота (+15 бонус)', votes: 19, priceLabel: '19 голосов', gold: 165 },
-  gold_400: { id: 'gold_400', title: '400 Золота (+60 бонус)', votes: 45, priceLabel: '45 голосов', gold: 460 },
-  gold_1000: { id: 'gold_1000', title: '1000 Золота (+200 бонус)', votes: 99, priceLabel: '99 голосов', gold: 1200 },
 };
 
 export const SEASON_PASS_LEVELS = Array.from({ length: 20 }, (_, i) => {
@@ -84,4 +117,19 @@ export async function purchaseVkProduct(productId) {
 
   // Демо-режим вне VK (для тестирования на localhost / GitHub Pages)
   return { ok: true, mode: 'demo', product: prod };
+}
+
+export async function showRewardedAd() {
+  if (typeof window !== 'undefined' && window.vkBridge && typeof window.vkBridge.send === 'function') {
+    try {
+      const res = await window.vkBridge.send('VKWebAppShowNativeAds', { ad_format: 'reward' });
+      if (res && res.result) return { ok: true, mode: 'vk' };
+      return { ok: false, reason: 'Просмотр рекламы не завершён' };
+    } catch (err) {
+      return { ok: false, reason: err?.error_data?.error_reason || 'Реклама сейчас недоступна' };
+    }
+  }
+  // Безопасный демо-просмотр вне VK (для теста на localhost / GitHub Pages)
+  await new Promise((r) => setTimeout(r, 1200));
+  return { ok: true, mode: 'demo' };
 }

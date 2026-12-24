@@ -26,12 +26,17 @@ import { drawRealisticFish, drawTrophyStage } from '../render/fish.js';
 import { closeModal, isAnyModalOpen, openModal } from '../systems/modals.js';
 import { ensureDailyMarket, exportSaveJson, parseImportedSave, persistSave, resetSaveStorage } from '../systems/save.js';
 import {
+  FREE_AD_TIERS,
   getKeepnetCap,
   getSeasonPassLevel,
+  GOLD_PACKS,
   isVipActive,
   isVkEnvironment,
   purchaseVkProduct,
   SEASON_PASS_LEVELS,
+  showRewardedAd,
+  SILVER_PACKS,
+  VIP_PLANS,
   VK_PRODUCTS,
 } from '../systems/vkPayments.js';
 import {
@@ -1816,6 +1821,224 @@ export function createUIController(game, showErrorBanner) {
       actuallyEnterCabin();
       showToast(game, 'Турнир завершён. Прогресс утерян.');
     });
+    let treasuryTab = 'free';
+    let adWatching = false;
+
+    function syncAdDay() {
+      const { save } = game;
+      const today = getTodayStr();
+      if (save.adWatchDate !== today) {
+        save.adWatchDate = today;
+        save.adWatchCount = 0;
+        save.adTierClaimed = [];
+        persistSave(save);
+      }
+    }
+
+    function renderTreasuryModal() {
+      const { save } = game;
+      const box = el('treasury-content');
+      const pill = el('treasury-bal-pill');
+      if (!box) return;
+      syncAdDay();
+      if (pill) pill.textContent = `${save.gold || 0} 🪙 • ${save.coins} сер.`;
+
+      document.querySelectorAll('[data-tr-tab]').forEach((btn) => {
+        btn.classList.toggle('active', btn.getAttribute('data-tr-tab') === treasuryTab);
+      });
+
+      if (treasuryTab === 'free') {
+        if (save.noAds) {
+          box.innerHTML =
+            '<div class="tr-disabled-note"><strong>Реклама отключена навсегда</strong><br />Бесплатные просмотры рекламы за серебро недоступны для аккаунтов с отключённой рекламой.</div>';
+          return;
+        }
+        const views = save.adWatchCount || 0;
+        const pct = Math.min(100, Math.round((views / 12) * 100));
+        const claimed = Array.isArray(save.adTierClaimed) ? save.adTierClaimed : [];
+
+        box.innerHTML =
+          `<div class="tr-progress-wrap">` +
+          `<div class="j-row" style="font-size:12px;font-weight:800;color:#2b241d;"><span>Просмотров сегодня</span><span>${views} / 12</span></div>` +
+          `<div class="tr-progress-bar"><div class="tr-progress-fill" style="width:${pct}%"></div></div>` +
+          `<div style="margin-top:8px;">` +
+          `<button id="btn-watch-ad" type="button" class="btn daily-claim-btn" ${views >= 12 || adWatching ? 'disabled' : ''}>` +
+          `${adWatching ? 'Загрузка ролика...' : (views >= 12 ? 'Лимит на сегодня достигнут' : 'Смотреть рекламу (+1 просмотр)')}` +
+          `</button></div></div>` +
+          FREE_AD_TIERS.map((t) => {
+            const isClaimed = claimed.includes(t.views);
+            const canClaim = !isClaimed && views >= t.views;
+            return (
+              `<div class="tr-card${canClaim ? ' highlight' : ''}">` +
+              `<img class="tr-icon" src="./ui/icons/silver.png" alt="" />` +
+              `<div class="tr-info"><div class="tr-title">+${t.silver} серебра</div><div class="tr-sub">За ${t.views} просм. сегодня</div></div>` +
+              (isClaimed
+                ? '<span class="shop-owned-tag">Получено</span>'
+                : `<button type="button" class="btn shop-buy-btn" data-claim-ad-tier="${t.views}" ${canClaim ? '' : 'disabled'}>${canClaim ? 'Забрать' : `${views}/${t.views}`}</button>`) +
+              `</div>`
+            );
+          }).join('');
+
+        const watchBtn = el('btn-watch-ad');
+        if (watchBtn) {
+          watchBtn.addEventListener('click', async () => {
+            if (adWatching || (save.adWatchCount || 0) >= 12 || save.noAds) return;
+            adWatching = true;
+            renderTreasuryModal();
+            const res = await showRewardedAd();
+            adWatching = false;
+            if (!res.ok) {
+              showToast(game, res.reason || 'Не удалось показать рекламу');
+              renderTreasuryModal();
+              return;
+            }
+            save.adWatchCount = Math.min(12, (save.adWatchCount || 0) + 1);
+            persistSave(save);
+            showToast(game, `Просмотр засчитан (${save.adWatchCount}/12)${res.mode === 'demo' ? ' (тест)' : ''}`);
+            renderTreasuryModal();
+          });
+        }
+
+        box.querySelectorAll('[data-claim-ad-tier]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const v = Number(btn.getAttribute('data-claim-ad-tier'));
+            const tier = FREE_AD_TIERS.find((x) => x.views === v);
+            if (!tier) return;
+            if (!Array.isArray(save.adTierClaimed)) save.adTierClaimed = [];
+            if (save.adTierClaimed.includes(v) || (save.adWatchCount || 0) < v) return;
+            save.adTierClaimed.push(v);
+            save.coins += tier.silver;
+            persistSave(save);
+            updateHud(game);
+            showToast(game, `Получено +${tier.silver} сер. за ${v} просм.!`);
+            renderTreasuryModal();
+          });
+        });
+        return;
+      }
+
+      if (treasuryTab === 'silver') {
+        box.innerHTML = SILVER_PACKS.map(
+          (p) =>
+            `<div class="tr-card${p.tag ? ' highlight' : ''}">` +
+            `<img class="tr-icon" src="./ui/icons/silver.png" alt="" />` +
+            `<div class="tr-info"><div class="tr-title">${p.title}${p.tag ? `<span class="tr-tag">${p.tag}</span>` : ''}</div><div class="tr-sub">Обмен Золота на Серебро</div></div>` +
+            `<button type="button" class="btn shop-buy-btn" data-buy-silver="${p.id}">${p.goldCost} 🪙</button>` +
+            `</div>`
+        ).join('');
+
+        box.querySelectorAll('[data-buy-silver]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const pack = SILVER_PACKS.find((x) => x.id === btn.getAttribute('data-buy-silver'));
+            if (!pack) return;
+            if ((save.gold || 0) < pack.goldCost) {
+              showToast(game, `Недостаточно Золота (нужно ${pack.goldCost} 🪙)`);
+              return;
+            }
+            save.gold -= pack.goldCost;
+            save.coins += pack.silver;
+            persistSave(save);
+            updateHud(game);
+            showToast(game, `Обменяно: +${pack.silver} сер. за ${pack.goldCost} 🪙`);
+            renderTreasuryModal();
+          });
+        });
+        return;
+      }
+
+      if (treasuryTab === 'gold') {
+        box.innerHTML = GOLD_PACKS.map(
+          (p) =>
+            `<div class="tr-card${p.tag ? ' highlight' : ''}">` +
+            `<img class="tr-icon" src="./ui/icons/gold.png" alt="" />` +
+            `<div class="tr-info"><div class="tr-title">${p.title}${p.tag ? `<span class="tr-tag">${p.tag}</span>` : ''}</div><div class="tr-sub">Зачисляется сразу на баланс</div></div>` +
+            `<button type="button" class="btn shop-buy-btn" data-tr-vk="${p.id}">${p.priceLabel}</button>` +
+            `</div>`
+        ).join('');
+
+        box.querySelectorAll('[data-tr-vk]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const pid = btn.getAttribute('data-tr-vk');
+            handleVkPurchase(pid, (prod, mode) => {
+              save.gold = (save.gold || 0) + prod.gold;
+              showToast(game, `Зачислено +${prod.gold} 🪙 Золота!${mode === 'demo' ? ' (тест)' : ''}`);
+              renderTreasuryModal();
+            });
+          });
+        });
+        return;
+      }
+
+      if (treasuryTab === 'vip') {
+        const vipOn = isVipActive(save);
+        const daysLeft = vipOn ? Math.max(1, Math.ceil((save.vipUntil - Date.now()) / 86400000)) : 0;
+        box.innerHTML =
+          `<div class="tr-progress-wrap" style="font-size:11.5px;color:#2b241d;line-height:1.4;">` +
+          `<strong>${vipOn ? `👑 VIP активен (осталось ${daysLeft} дн.)` : '👑 Преимущества VIP-клуба'}</strong><br />` +
+          `+30% к серебру и XP • садок 30 мест • бесплатный ремонт • ×1.5 серебра в подарках` +
+          `</div>` +
+          VIP_PLANS.map(
+            (p) =>
+              `<div class="tr-card${p.tag === 'Хит' ? ' highlight' : ''}">` +
+              `<img class="tr-icon" src="./ui/icons/vip.png" alt="" />` +
+              `<div class="tr-info"><div class="tr-title">${p.title}${p.tag ? `<span class="tr-tag">${p.tag}</span>` : ''}</div><div class="tr-sub">Срок суммируется при продлении</div></div>` +
+              `<button type="button" class="btn shop-buy-btn" data-tr-vip="${p.id}">${p.priceLabel}</button>` +
+              `</div>`
+          ).join('');
+
+        box.querySelectorAll('[data-tr-vip]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const pid = btn.getAttribute('data-tr-vip');
+            const plan = VIP_PLANS.find((x) => x.id === pid);
+            if (!plan) return;
+            handleVkPurchase(pid, (_prod, mode) => {
+              const now = Date.now();
+              const base = save.vipUntil && save.vipUntil > now ? save.vipUntil : now;
+              save.vipUntil = base + plan.days * 86400000;
+              showToast(game, `👑 VIP продлён на ${plan.days} дн.!${mode === 'demo' ? ' (тест)' : ''}`);
+              renderTreasuryModal();
+            });
+          });
+        });
+        return;
+      }
+
+      if (treasuryTab === 'noads') {
+        const prod = VK_PRODUCTS.no_ads;
+        box.innerHTML =
+          `<div class="tr-card highlight">` +
+          `<img class="tr-icon" src="./ui/icons/vip.png" alt="" />` +
+          `<div class="tr-info"><div class="tr-title">Отключить рекламу навсегда</div><div class="tr-sub">Полностью убирает всю рекламу из игры. Просмотры во вкладке «Бесплатно» также будут отключены.</div></div>` +
+          (save.noAds
+            ? '<span class="shop-owned-tag">Куплено</span>'
+            : `<button type="button" class="btn shop-buy-btn" id="btn-buy-noads">${prod.priceLabel}</button>`) +
+          `</div>`;
+        const buyBtn = el('btn-buy-noads');
+        if (buyBtn) {
+          buyBtn.addEventListener('click', () => {
+            handleVkPurchase('no_ads', (_p, mode) => {
+              save.noAds = true;
+              showToast(game, `Реклама отключена навсегда!${mode === 'demo' ? ' (тест)' : ''}`);
+              renderTreasuryModal();
+            });
+          });
+        }
+      }
+    }
+
+    function openTreasuryModal(tab = 'free') {
+      treasuryTab = tab;
+      renderTreasuryModal();
+      openModal(el('treasury-modal'));
+    }
+
+    bindClick('btn-home-treasury', () => openTreasuryModal('free'));
+    document.querySelectorAll('[data-tr-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        treasuryTab = btn.getAttribute('data-tr-tab') || 'free';
+        renderTreasuryModal();
+      });
+    });
     bindClick('btn-home-daily', openDailyModal);
     bindClick('tab-daily-w1', () => { dailyWeek = 1; renderDailyModal(); });
     bindClick('tab-daily-w2', () => { dailyWeek = 2; renderDailyModal(); });
@@ -1829,9 +2052,9 @@ export function createUIController(game, showErrorBanner) {
     bindClick('btn-home-records', () => { renderBagModal(); setBagTab('stats'); openModal(ui.bagModal); });
     bindClick('btn-home-quests', () => { renderQuestsMain(); setQuestsTab('main'); openModal(ui.questsModal); });
     bindClick('btn-home-tourney', () => { renderTourneyTab(); setQuestsTab('tourney'); openModal(ui.questsModal); });
-    bindClick('btn-home-vip', () => { renderVipModal(); openModal(ui.vipModal); });
+    bindClick('btn-home-vip', () => openTreasuryModal('vip'));
     bindClick('btn-home-pass', () => { renderPassModal(); openModal(ui.passModal); });
-    bindClick('btn-home-gold', () => { renderGoldModal(); openModal(ui.goldModal); });
+    bindClick('btn-home-gold', () => openTreasuryModal('gold'));
     bindClick('btn-home-starter', () => { renderGoldModal(); openModal(ui.goldModal); });
     bindClick('btn-home-sound', () => { ui.btnSound.click(); });
     bindClick('btn-home-settings', () => { ui.btnSettings.click(); });

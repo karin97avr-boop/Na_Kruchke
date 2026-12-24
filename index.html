@@ -402,6 +402,10 @@
         </div>
 
         <div class="home-right-col">
+          <button id="btn-home-treasury" type="button" class="home-side-btn glass-panel">
+            <img class="home-side-img" src="./ui/icons/gold.png" alt="Казна" />
+            <span>Казна</span>
+          </button>
           <button id="btn-home-daily" type="button" class="home-side-btn glass-panel">
             <img class="home-side-img" src="./ui/icons/stash.png" alt="Подарки" />
             <span>Подарки</span>
@@ -548,6 +552,27 @@
         </div>
         <div style="font-size:11px;color:#6e5a42;margin-top:-2px;margin-bottom:8px;">Выпадет один из вариантов</div>
         <div id="mystery-preview-list" class="mystery-list"></div>
+      </div>
+    </div>
+
+    <!-- КАЗНА (ПРЕМИУМ-МАГАЗИН: БЕСПЛАТНО, СЕРЕБРО, ЗОЛОТО, VIP, БЕЗ РЕКЛАМЫ) -->
+    <div id="treasury-modal" class="modal-backdrop hidden">
+      <div class="modal-card journal-modal treasury-modal">
+        <div class="journal-head">
+          <div class="journal-title-wrap">
+            <h2 class="journal-title">Казна</h2>
+            <span id="treasury-bal-pill" class="journal-coins-pill">0 🪙 • 0 сер.</span>
+          </div>
+          <button type="button" class="journal-close" data-close="treasury-modal" aria-label="Закрыть">✕</button>
+        </div>
+        <div class="treasury-tabs">
+          <button type="button" class="treasury-tab active" data-tr-tab="free">Бесплатно</button>
+          <button type="button" class="treasury-tab" data-tr-tab="silver">Серебро</button>
+          <button type="button" class="treasury-tab" data-tr-tab="gold">Золото</button>
+          <button type="button" class="treasury-tab" data-tr-tab="vip">VIP</button>
+          <button type="button" class="treasury-tab" data-tr-tab="noads">Без рекл.</button>
+        </div>
+        <div id="treasury-content" class="journal-scroll treasury-content"></div>
       </div>
     </div>
 
