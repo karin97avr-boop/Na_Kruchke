@@ -352,7 +352,7 @@
         <div class="home-profile glass-panel">
           <div class="home-lvl-badge">
             <span id="home-level">1</span>
-            <span id="home-vip-crown" class="home-vip-crown hidden" title="Клуб рыболова VIP">👑</span>
+            <img id="home-vip-crown" class="home-vip-crown hidden" src="./ui/icons/vip.png" alt="VIP" title="Клуб рыболова VIP" />
           </div>
           <div class="home-profile-info">
             <div class="home-game-name">Тихий Затон</div>
@@ -364,11 +364,11 @@
         <div class="home-top-right">
           <div class="home-curr-row">
             <div class="home-curr-pill home-silver-pill glass-panel" title="Серебро">
-              <span class="silver-dot"></span>
+              <img class="home-curr-icon" src="./ui/icons/silver.png" alt="Серебро" />
               <span id="home-coins">60</span>
             </div>
             <button id="btn-home-gold" type="button" class="home-curr-pill home-gold-pill glass-panel" title="Золото (покупка)">
-              <span class="gold-dot"></span>
+              <img class="home-curr-icon" src="./ui/icons/gold.png" alt="Золото" />
               <span id="home-gold">0</span>
               <span class="home-plus">+</span>
             </button>
@@ -384,7 +384,7 @@
         <div class="home-left-col">
           <button id="btn-home-pass" type="button" class="home-pass-card glass-panel">
             <div class="home-pass-top">
-              <span class="home-pass-title">Пасс сезона</span>
+              <span class="home-pass-title-wrap"><img class="home-pass-icon" src="./ui/icons/pass.png" alt="Пасс" /><span class="home-pass-title">Пасс сезона</span></span>
               <span id="home-pass-lvl" class="home-pass-lvl">ур. 0</span>
             </div>
             <div class="home-pass-bar"><div id="home-pass-fill" class="home-pass-fill"></div></div>
@@ -394,7 +394,7 @@
 
           <div class="home-promo-row">
             <button id="btn-home-vip" type="button" class="home-vip-btn">
-              <span class="home-vip-ico">👑</span>
+              <img class="home-vip-img" src="./ui/icons/vip.png" alt="VIP" />
               <span id="home-vip-lbl">VIP</span>
             </button>
             <button id="btn-home-starter" type="button" class="home-starter-btn glass-panel">
@@ -412,15 +412,15 @@
             <span id="home-quests-dot" class="home-notif-dot hidden">!</span>
           </button>
           <button id="btn-home-album" type="button" class="home-side-btn glass-panel">
-            <span class="home-side-emoji">📖</span>
+            <img class="home-side-img" src="./ui/icons/album.png" alt="Альбом" />
             <span id="home-album-lbl">0/17</span>
           </button>
           <button id="btn-home-tourney" type="button" class="home-side-btn glass-panel">
-            <span class="home-side-emoji">🏆</span>
+            <img class="home-side-img" src="./ui/icons/tourney.png" alt="Турнир" />
             <span>Турнир</span>
           </button>
           <button id="btn-home-records" type="button" class="home-side-btn glass-panel">
-            <span class="home-side-emoji">📊</span>
+            <img class="home-side-img" src="./ui/icons/records.png" alt="Рекорды" />
             <span>Рекорды</span>
           </button>
         </div>
@@ -448,6 +448,7 @@
             <span>Водоёмы</span>
           </button>
           <button id="btn-home-play" type="button" class="home-cta home-cta-play">
+            <img class="home-cta-hook" src="./ui/icons/hook.png" alt="" aria-hidden="true" />
             <span>На рыбалку</span>
           </button>
         </div>

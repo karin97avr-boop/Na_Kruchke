@@ -2375,10 +2375,12 @@ html, body {
 
 .home-vip-crown {
   position: absolute;
-  top: -8px;
-  right: -7px;
-  font-size: 13px;
-  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.7));
+  top: -10px;
+  right: -8px;
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.75));
 }
 
 .home-profile-info {
@@ -2470,6 +2472,61 @@ html, body {
 
 .chum-price .coin-dot {
   background: radial-gradient(circle at 35% 30%, #ffffff, #94a3b8);
+}
+
+.home-curr-icon {
+  width: 17px;
+  height: 17px;
+  object-fit: contain;
+  display: block;
+  flex-shrink: 0;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.55));
+}
+
+.hud-coin-img {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+  display: block;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.5));
+}
+
+.hud-brass-img {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+  display: block;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.55));
+}
+
+.home-pass-title-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.home-pass-icon {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+  display: block;
+  flex-shrink: 0;
+}
+
+.home-vip-img {
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
+  display: block;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.45));
+}
+
+.home-cta-hook {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+  display: block;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.35));
 }
 
 .home-gold-pill {
@@ -2667,9 +2724,10 @@ html, body {
 }
 
 .home-side-img {
-  width: 26px;
-  height: 26px;
+  width: 28px;
+  height: 28px;
   object-fit: contain;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.5));
 }
 
 .home-side-emoji {

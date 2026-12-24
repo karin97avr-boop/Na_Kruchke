@@ -190,9 +190,9 @@ export function createGameState(save, ui, sound) {
 
   if (ui.chumIcon) ui.chumIcon.innerHTML = '<img class="hud-photo-icon" src="./ui/icons/chum.png" alt="Прикормка" />';
   if (ui.bagIcon) ui.bagIcon.innerHTML = '<img class="hud-photo-icon" src="./ui/icons/bag.png" alt="Садок" />';
-  if (ui.hudCoinIcon) ui.hudCoinIcon.innerHTML = SVG_ICONS.coin;
-  if (ui.hudTrophyIcon) ui.hudTrophyIcon.innerHTML = SVG_ICONS.trophy;
-  if (ui.btnSettings) ui.btnSettings.innerHTML = SVG_ICONS.settings;
+  if (ui.hudCoinIcon) ui.hudCoinIcon.innerHTML = '<img class="hud-coin-img" src="./ui/icons/silver.png" alt="Серебро" />';
+  if (ui.hudTrophyIcon) ui.hudTrophyIcon.innerHTML = '<img class="hud-coin-img" src="./ui/icons/records.png" alt="Рекорд" />';
+  if (ui.btnSettings) ui.btnSettings.innerHTML = '<img class="hud-brass-img" src="./ui/icons/settings.png" alt="Настройки" />';
   if (ui.locIcon) ui.locIcon.innerHTML = '<img class="hud-photo-icon" src="./ui/icons/map.png" alt="Места" />';
   if (ui.shopIcon) ui.shopIcon.innerHTML = '<img class="hud-photo-icon" src="./ui/icons/shop.png" alt="Магазин" />';
   if (ui.questsIcon) ui.questsIcon.innerHTML = '<img class="hud-photo-icon" src="./ui/icons/quests.png" alt="Задания" />';
@@ -367,7 +367,11 @@ export function updateHud(game) {
   const need = xpNeed(save.level);
   ui.hudXpText.textContent = `${save.xp}/${need}`;
   ui.hudXpFill.style.width = `${Math.min(100, (save.xp / need) * 100)}%`;
-  ui.btnSound.innerHTML = save.soundOn ? SVG_ICONS.soundOn : SVG_ICONS.soundOff;
+  const soundImgSrc = save.soundOn ? './ui/icons/sound-on.png' : './ui/icons/sound-off.png';
+  if (ui.btnSound.dataset.src !== soundImgSrc) {
+    ui.btnSound.dataset.src = soundImgSrc;
+    ui.btnSound.innerHTML = `<img class="hud-brass-img" src="${soundImgSrc}" alt="Звук" />`;
+  }
 
   const bait = BAITS[save.selectedBait] || BAITS.worm;
   ui.baitIcon.innerHTML = bait.icon;
@@ -439,9 +443,15 @@ export function updateHud(game) {
   const homeGold = el('home-gold');
   if (homeGold) homeGold.textContent = String(save.gold || 0);
   const btnHomeSound = el('btn-home-sound');
-  if (btnHomeSound) btnHomeSound.innerHTML = save.soundOn ? SVG_ICONS.soundOn : SVG_ICONS.soundOff;
+  if (btnHomeSound && btnHomeSound.dataset.src !== soundImgSrc) {
+    btnHomeSound.dataset.src = soundImgSrc;
+    btnHomeSound.innerHTML = `<img class="hud-brass-img" src="${soundImgSrc}" alt="Звук" />`;
+  }
   const btnHomeSettings = el('btn-home-settings');
-  if (btnHomeSettings && !btnHomeSettings.innerHTML) btnHomeSettings.innerHTML = SVG_ICONS.settings;
+  if (btnHomeSettings && !btnHomeSettings.dataset.init) {
+    btnHomeSettings.dataset.init = '1';
+    btnHomeSettings.innerHTML = '<img class="hud-brass-img" src="./ui/icons/settings.png" alt="Настройки" />';
+  }
 
   const passLvl = getSeasonPassLevel(save);
   const passInLvl = (save.seasonPassXp || 0) % 40;
