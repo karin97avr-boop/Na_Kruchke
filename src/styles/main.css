@@ -2306,12 +2306,25 @@ html, body {
 .wall-trophy-fish {
   position: relative;
   z-index: 2;
-  width: 78%;
-  height: 56%;
+  width: 80%;
+  height: 58%;
   margin-top: 2px;
   object-fit: contain;
   display: block;
-  filter: brightness(0.86) saturate(0.92) sepia(0.08) drop-shadow(0 4px 5px rgba(0, 0, 0, 0.8));
+  /* Эффект лакированного чучела: тёплый свет лампы + двойная контактная тень на дубовой доске */
+  filter: brightness(0.93) contrast(1.14) saturate(1.1) sepia(0.18)
+    drop-shadow(1px 2px 1.2px rgba(24, 12, 4, 0.88))
+    drop-shadow(3px 6px 5px rgba(0, 0, 0, 0.74));
+}
+
+.home-wall-trophy::after {
+  content: '';
+  position: absolute;
+  inset: 14% 12% 30%;
+  z-index: 3;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 36% 24%, rgba(255, 232, 182, 0.16), transparent 62%);
+  pointer-events: none;
 }
 
 .wall-trophy-empty {
@@ -2326,24 +2339,25 @@ html, body {
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.75);
 }
 
-/* Гравировка веса точно поверх вшитой нижней латунной планки */
+/* Гравировка веса точно по центру вшитой нижней латунной планки */
 .wall-trophy-plate {
   position: absolute;
-  z-index: 3;
-  left: 49%;
+  z-index: 4;
+  left: 50%;
   bottom: 13.8%;
   transform: translateX(-50%) scale(0.74);
   transform-origin: center bottom;
   width: 58%;
   text-align: center;
-  color: #261606;
+  color: #241405;
   font-size: 8px;
   font-weight: 900;
+  letter-spacing: 0.02em;
   line-height: 1;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  text-shadow: 0 0.5px 0 rgba(255, 244, 214, 0.4);
+  text-shadow: 0 0.6px 0 rgba(255, 244, 214, 0.55), 0 -0.4px 0 rgba(18, 9, 2, 0.35);
   pointer-events: none;
 }
 
