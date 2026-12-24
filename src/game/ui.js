@@ -1480,14 +1480,14 @@ export function createUIController(game, showErrorBanner) {
           else if (isTomorrow) badge = '<span class="daily-card-badge">Завтра</span>';
           else if (r.day > todayDay) badge = `<span class="daily-card-badge">через ${r.day - todayDay} дн.</span>`;
 
-          const iconHtml = `<img class="daily-card-img" src="${r.icon}" alt="${r.title}" />`;
-
           const qBadge = r.mystery ? '<span class="daily-mystery-badge" title="Что может выпасть">?</span>' : '';
+          const iconHtml = r.mystery
+            ? `<div class="daily-icon-wrap"><img class="daily-card-img" src="${r.icon}" alt="${r.title}" />${qBadge}</div>`
+            : `<img class="daily-card-img" src="${r.icon}" alt="${r.title}" />`;
 
           return (
             `<div class="${classes.join(' ')}" ${r.mystery ? `data-mystery-pool="${r.mystery}"` : ''}>` +
             `<span class="daily-card-num">${r.day}</span>` +
-            qBadge +
             badge +
             iconHtml +
             `<div><div class="daily-card-title">${r.title}</div>${r.sub ? `<div class="daily-card-sub">${r.sub}</div>` : ''}</div>` +
