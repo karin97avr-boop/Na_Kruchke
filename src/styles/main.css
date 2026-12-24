@@ -2185,3 +2185,16 @@ html, body {
   object-fit: contain;
   display: block;
 }
+
+.hud-photo-icon {
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+  display: block;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.45));
+}
+
+.side-btn .side-svg:has(.hud-photo-icon) {
+  width: 34px;
+  height: 34px;
+}

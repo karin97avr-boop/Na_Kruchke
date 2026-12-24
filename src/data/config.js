@@ -52,9 +52,9 @@ export const BAIT_ORDER = [
 ];
 
 export const TACKLES = [
-  { id: 'float', name: 'Поплавок', icon: SVG_ICONS.float, rodImage: './rods/float.png', biteBonus: 1.0, speedMult: 1.0 },
-  { id: 'spinning', name: 'Спиннинг', icon: SVG_ICONS.spinning, rodImage: './rods/spinning.png', biteBonus: 1.12, speedMult: 1.15 },
-  { id: 'feeder', name: 'Донка', icon: SVG_ICONS.feeder, rodImage: './rods/feeder.png', biteBonus: 1.05, speedMult: 1.08 },
+  { id: 'float', name: 'Поплавок', icon: '<img class="hud-photo-icon" src="./ui/icons/tackle-float.png" alt="Поплавок" />', rodImage: './rods/float.png', biteBonus: 1.0, speedMult: 1.0 },
+  { id: 'spinning', name: 'Спиннинг', icon: '<img class="hud-photo-icon" src="./ui/icons/tackle-spinning.png" alt="Спиннинг" />', rodImage: './rods/spinning.png', biteBonus: 1.12, speedMult: 1.15 },
+  { id: 'feeder', name: 'Донка', icon: '<img class="hud-photo-icon" src="./ui/icons/tackle-feeder.png" alt="Донка" />', rodImage: './rods/feeder.png', biteBonus: 1.05, speedMult: 1.08 },
 ];
 
 export const WINTER_ROD_IMAGE = './rods/winter.png';

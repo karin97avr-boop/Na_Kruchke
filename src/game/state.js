@@ -175,14 +175,14 @@ export function createGameState(save, ui, sound) {
     { x: 0.87, y: 0.66, r: 12, flower: true },
   ];
 
-  if (ui.chumIcon) ui.chumIcon.innerHTML = SVG_ICONS.chum;
-  if (ui.bagIcon) ui.bagIcon.innerHTML = SVG_ICONS.bag;
+  if (ui.chumIcon) ui.chumIcon.innerHTML = '<img class="hud-photo-icon" src="./ui/icons/chum.png" alt="Прикормка" />';
+  if (ui.bagIcon) ui.bagIcon.innerHTML = '<img class="hud-photo-icon" src="./ui/icons/bag.png" alt="Садок" />';
   if (ui.hudCoinIcon) ui.hudCoinIcon.innerHTML = SVG_ICONS.coin;
   if (ui.hudTrophyIcon) ui.hudTrophyIcon.innerHTML = SVG_ICONS.trophy;
   if (ui.btnSettings) ui.btnSettings.innerHTML = SVG_ICONS.settings;
-  if (ui.locIcon) ui.locIcon.innerHTML = SVG_ICONS.map;
-  if (ui.shopIcon) ui.shopIcon.innerHTML = SVG_ICONS.shop;
-  if (ui.questsIcon) ui.questsIcon.innerHTML = SVG_ICONS.quests;
+  if (ui.locIcon) ui.locIcon.innerHTML = '<img class="hud-photo-icon" src="./ui/icons/map.png" alt="Места" />';
+  if (ui.shopIcon) ui.shopIcon.innerHTML = '<img class="hud-photo-icon" src="./ui/icons/shop.png" alt="Магазин" />';
+  if (ui.questsIcon) ui.questsIcon.innerHTML = '<img class="hud-photo-icon" src="./ui/icons/quests.png" alt="Задания" />';
   if (ui.netIcon) ui.netIcon.innerHTML = SVG_ICONS.actNet;
 
   return {
