@@ -67,9 +67,20 @@ function init() {
     const dt = Math.min(0.05, (now - game.lastTs) / 1000);
     game.lastTs = now;
     try {
-      updateGame(game, dt, controller.openTrophyModal);
-      ctx.clearRect(0, 0, game.W, game.H);
-      renderFrame(ctx, game);
+      const inCabin = Boolean(ui.homeScreen && !ui.homeScreen.classList.contains('hidden'));
+      if (inCabin) {
+        if (game.toastTimer > 0) {
+          game.toastTimer = Math.max(0, game.toastTimer - dt);
+          if (game.toastTimer <= 0 && ui.toast) ui.toast.classList.add('hidden');
+        }
+        game.sound.stopLakeAmbient?.();
+        game.sound.updateCabinAmbient?.(dt, { rainIntensity: game.rainIntensity || 0 });
+      } else {
+        game.sound.stopCabinAmbient?.();
+        updateGame(game, dt, controller.openTrophyModal);
+        ctx.clearRect(0, 0, game.W, game.H);
+        renderFrame(ctx, game);
+      }
     } catch (err) {
       showErrorBanner(err?.message || String(err));
     }

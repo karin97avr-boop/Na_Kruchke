@@ -46,6 +46,7 @@ import {
   startTournament,
   toggleRodPod,
   triggerNetScoop,
+  updateTournamentPill,
 } from './fishing.js';
 import {
   el,
@@ -1380,7 +1381,8 @@ export function createUIController(game, showErrorBanner) {
     // =========================================================
     function enterWaterFromHome() {
       if (!ui.homeScreen) return;
-      if (game.sound && game.sound.ensureReady) game.sound.ensureReady();
+      if (game.sound && game.sound.ensure) game.sound.ensure();
+      if (game.sound && game.sound.stopCabinAmbient) game.sound.stopCabinAmbient();
       ui.homeScreen.classList.add('closing');
       setTimeout(() => {
         ui.homeScreen.classList.add('hidden');
@@ -1388,11 +1390,28 @@ export function createUIController(game, showErrorBanner) {
       }, 260);
     }
 
-    function returnToHomeCabin() {
+    function actuallyEnterCabin() {
       if (!ui.homeScreen) return;
-      if (game.state !== 'idle') resetToIdle(game);
+      resetToIdle(game);
+      game.rodPod = null;
+      game.netScoop = null;
+      game.chaseSwirl = null;
+      if (game.sound && game.sound.stopLakeAmbient) game.sound.stopLakeAmbient();
       ui.homeScreen.classList.remove('hidden', 'closing');
       updateHud(game);
+    }
+
+    function returnToHomeCabin() {
+      if (!ui.homeScreen) return;
+      if (game.sound && game.sound.ensure) game.sound.ensure();
+      if (game.tournament) {
+        const leaveModal = el('leave-tourney-modal');
+        if (leaveModal) {
+          openModal(leaveModal);
+          return;
+        }
+      }
+      actuallyEnterCabin();
     }
 
     async function handleVkPurchase(productId, onGranted) {
@@ -1613,6 +1632,14 @@ export function createUIController(game, showErrorBanner) {
 
     if (ui.btnHome) ui.btnHome.addEventListener('click', returnToHomeCabin);
     const bindClick = (id, fn) => { const n = el(id); if (n) n.addEventListener('click', fn); };
+    bindClick('btn-stay-tourney', () => closeModal(el('leave-tourney-modal')));
+    bindClick('btn-confirm-leave-tourney', () => {
+      closeModal(el('leave-tourney-modal'));
+      game.tournament = null;
+      updateTournamentPill(game);
+      actuallyEnterCabin();
+      showToast(game, 'Турнир завершён. Прогресс утерян.');
+    });
     bindClick('btn-home-play', enterWaterFromHome);
     bindClick('btn-home-locs', () => { renderLocationsModal(); openModal(ui.locModal); });
     bindClick('btn-home-shop', () => { renderShopBaits(); renderShopGearAndRepair(); setShopTab('baits'); openModal(ui.shopModal); });

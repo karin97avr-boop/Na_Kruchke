@@ -494,6 +494,25 @@
       </div>
     </div>
 
+    <!-- ПОДТВЕРЖДЕНИЕ ВЫХОДА ИЗ ТУРНИРА В ИЗБУ -->
+    <div id="leave-tourney-modal" class="modal-backdrop hidden">
+      <div class="modal-card journal-modal" style="max-width:340px;">
+        <div class="journal-head">
+          <div class="journal-title-wrap">
+            <h2 class="journal-title">Покинуть турнир?</h2>
+          </div>
+          <button type="button" class="journal-close" data-close="leave-tourney-modal" aria-label="Закрыть">✕</button>
+        </div>
+        <div style="font-size:13px;line-height:1.45;color:#e7d9be;padding:6px 2px 12px;text-align:center;">
+          Если вернуться в избу сейчас, текущий турнир <strong>завершится</strong> с потерей всего прогресса и наград.
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button id="btn-stay-tourney" type="button" class="btn" style="flex:1;">Остаться</button>
+          <button id="btn-confirm-leave-tourney" type="button" class="btn" style="flex:1;background:linear-gradient(180deg,#b91c1c,#7f1d1d);border-color:#fca5a5;color:#fff;">Выйти в избу</button>
+        </div>
+      </div>
+    </div>
+
     <canvas id="share-card-canvas" width="600" height="390" class="hidden"></canvas>
   </div>
 

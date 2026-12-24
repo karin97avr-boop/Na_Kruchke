@@ -5,7 +5,13 @@ export function createSoundSystem(isSoundOn, getVolumes) {
     lastDragAt: 0,
     rainGain: null,
     waterGain: null,
+    fireGain: null,
+    cabinRainGain: null,
     ambientTimer: 2.5,
+    fireTimer: 0.9,
+    clockTimer: 0.5,
+    clockTickState: true,
+    creakTimer: 12.0,
 
     ensure() {
       if (!isSoundOn()) return null;
@@ -23,7 +29,7 @@ export function createSoundSystem(isSoundOn, getVolumes) {
       return this.ctx;
     },
 
-    stopAllAmbient() {
+    stopLakeAmbient() {
       try {
         if (this.rainGain && this.ctx) {
           this.rainGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.2);
@@ -34,6 +40,24 @@ export function createSoundSystem(isSoundOn, getVolumes) {
       } catch {
         // Ignore
       }
+    },
+
+    stopCabinAmbient() {
+      try {
+        if (this.fireGain && this.ctx) {
+          this.fireGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.25);
+        }
+        if (this.cabinRainGain && this.ctx) {
+          this.cabinRainGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.25);
+        }
+      } catch {
+        // Ignore
+      }
+    },
+
+    stopAllAmbient() {
+      this.stopLakeAmbient();
+      this.stopCabinAmbient();
     },
 
     updateRain(intensity) {
@@ -174,6 +198,177 @@ export function createSoundSystem(isSoundOn, getVolumes) {
           o.start(t0);
           o.stop(t0 + 0.06);
         }
+      } catch {
+        // Ignore
+      }
+    },
+
+    updateCabinAmbient(dt, { rainIntensity = 0 } = {}) {
+      if (!isSoundOn() || !this.ctx || this.ctx.state !== 'running') return;
+      try {
+        const amb = vols().ambient;
+        // 1) Тёплый фон камина (низкочастотный мягкий шум пламени)
+        if (!this.fireGain) {
+          const bufSize = this.ctx.sampleRate * 2;
+          const buf = this.ctx.createBuffer(1, bufSize, this.ctx.sampleRate);
+          const data = buf.getChannelData(0);
+          let last = 0;
+          for (let i = 0; i < bufSize; i++) {
+            const white = Math.random() * 2 - 1;
+            last = (last + 0.025 * white) / 1.025;
+            data[i] = last * 4.2;
+          }
+          const src = this.ctx.createBufferSource();
+          src.buffer = buf;
+          src.loop = true;
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = 'lowpass';
+          filter.frequency.value = 185;
+          this.fireGain = this.ctx.createGain();
+          this.fireGain.gain.value = 0;
+          src.connect(filter);
+          filter.connect(this.fireGain);
+          this.fireGain.connect(this.ctx.destination);
+          src.start();
+        }
+        this.fireGain.gain.setTargetAtTime(amb <= 0.01 ? 0 : 0.048 * amb, this.ctx.currentTime, 0.45);
+
+        // 2) Приглушённый дождь за стеклом окна избы (только если на озере шёл дождь)
+        if (rainIntensity > 0.04 && amb > 0.01) {
+          if (!this.cabinRainGain) {
+            const bufSize = this.ctx.sampleRate * 2;
+            const buf = this.ctx.createBuffer(1, bufSize, this.ctx.sampleRate);
+            const data = buf.getChannelData(0);
+            for (let i = 0; i < bufSize; i++) data[i] = Math.random() * 2 - 1;
+            const src = this.ctx.createBufferSource();
+            src.buffer = buf;
+            src.loop = true;
+            const filter = this.ctx.createBiquadFilter();
+            filter.type = 'lowpass';
+            filter.frequency.value = 340;
+            this.cabinRainGain = this.ctx.createGain();
+            this.cabinRainGain.gain.value = 0;
+            src.connect(filter);
+            filter.connect(this.cabinRainGain);
+            this.cabinRainGain.connect(this.ctx.destination);
+            src.start();
+          }
+          this.cabinRainGain.gain.setTargetAtTime(
+            Math.min(0.032, rainIntensity * 0.03 * amb),
+            this.ctx.currentTime,
+            0.5
+          );
+        } else if (this.cabinRainGain) {
+          this.cabinRainGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.35);
+        }
+
+        if (amb <= 0.02) return;
+
+        // 3) Потрескивание углей/дров в камине
+        this.fireTimer -= dt;
+        if (this.fireTimer <= 0) {
+          this.playFireCrackle(amb);
+          this.fireTimer = 0.45 + Math.random() * 1.9;
+        }
+
+        // 4) Спокойное тиканье настенных часов (раз в 1.0 сек)
+        this.clockTimer -= dt;
+        if (this.clockTimer <= 0) {
+          this.playClockTick(this.clockTickState, amb);
+          this.clockTickState = !this.clockTickState;
+          this.clockTimer = 1.0;
+        }
+
+        // 5) Редкий тихий скрип старого дерева
+        this.creakTimer -= dt;
+        if (this.creakTimer <= 0) {
+          this.playWoodCreak(amb);
+          this.creakTimer = 12 + Math.random() * 11;
+        }
+      } catch {
+        // Ignore
+      }
+    },
+
+    playFireCrackle(amb) {
+      const c = this.ctx;
+      if (!c) return;
+      try {
+        const bursts = Math.random() < 0.35 ? 2 : 1;
+        for (let b = 0; b < bursts; b++) {
+          const t0 = c.currentTime + b * (0.04 + Math.random() * 0.05);
+          const dur = 0.018 + Math.random() * 0.022;
+          const len = Math.max(128, Math.floor(c.sampleRate * dur));
+          const buf = c.createBuffer(1, len, c.sampleRate);
+          const d = buf.getChannelData(0);
+          for (let i = 0; i < len; i++) {
+            const env = Math.pow(1 - i / len, 2.2);
+            d[i] = (Math.random() * 2 - 1) * env;
+          }
+          const src = c.createBufferSource();
+          src.buffer = buf;
+          const bp = c.createBiquadFilter();
+          bp.type = 'bandpass';
+          bp.frequency.value = 1400 + Math.random() * 1900;
+          bp.Q.value = 1.4;
+          const g = c.createGain();
+          g.gain.value = (0.045 + Math.random() * 0.045) * amb;
+          src.connect(bp);
+          bp.connect(g);
+          g.connect(c.destination);
+          src.start(t0);
+        }
+      } catch {
+        // Ignore
+      }
+    },
+
+    playClockTick(isTick, amb) {
+      const c = this.ctx;
+      if (!c) return;
+      try {
+        const t = c.currentTime;
+        const o = c.createOscillator();
+        const g = c.createGain();
+        o.type = 'triangle';
+        o.frequency.setValueAtTime(isTick ? 920 : 740, t);
+        o.frequency.exponentialRampToValueAtTime(isTick ? 420 : 340, t + 0.026);
+        g.gain.setValueAtTime(0.001, t);
+        g.gain.linearRampToValueAtTime(0.018 * amb, t + 0.003);
+        g.gain.exponentialRampToValueAtTime(0.0004, t + 0.032);
+        o.connect(g);
+        g.connect(c.destination);
+        o.start(t);
+        o.stop(t + 0.036);
+      } catch {
+        // Ignore
+      }
+    },
+
+    playWoodCreak(amb) {
+      const c = this.ctx;
+      if (!c) return;
+      try {
+        const t = c.currentTime;
+        const o = c.createOscillator();
+        const filter = c.createBiquadFilter();
+        const g = c.createGain();
+        o.type = 'sawtooth';
+        const base = 95 + Math.random() * 35;
+        o.frequency.setValueAtTime(base, t);
+        o.frequency.linearRampToValueAtTime(base * 1.18, t + 0.16);
+        o.frequency.linearRampToValueAtTime(base * 0.92, t + 0.34);
+        filter.type = 'bandpass';
+        filter.frequency.value = 320;
+        filter.Q.value = 3.5;
+        g.gain.setValueAtTime(0.0005, t);
+        g.gain.linearRampToValueAtTime(0.009 * amb, t + 0.08);
+        g.gain.exponentialRampToValueAtTime(0.0004, t + 0.36);
+        o.connect(filter);
+        filter.connect(g);
+        g.connect(c.destination);
+        o.start(t);
+        o.stop(t + 0.38);
       } catch {
         // Ignore
       }
