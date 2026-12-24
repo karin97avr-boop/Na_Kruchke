@@ -402,6 +402,11 @@
         </div>
 
         <div class="home-right-col">
+          <button id="btn-home-daily" type="button" class="home-side-btn glass-panel">
+            <img class="home-side-img" src="./ui/icons/gold.png" alt="Подарки" />
+            <span>Подарки</span>
+            <span id="home-daily-dot" class="home-notif-dot hidden">!</span>
+          </button>
           <button id="btn-home-quests" type="button" class="home-side-btn glass-panel">
             <img class="home-side-img" src="./ui/icons/quests.png" alt="Задания" />
             <span>Задания</span>
@@ -510,6 +515,39 @@
           <button id="btn-stay-tourney" type="button" class="btn" style="flex:1;">Остаться</button>
           <button id="btn-confirm-leave-tourney" type="button" class="btn" style="flex:1;background:linear-gradient(180deg,#b91c1c,#7f1d1d);border-color:#fca5a5;color:#fff;">Выйти в избу</button>
         </div>
+      </div>
+    </div>
+
+    <!-- МОДАЛКА ЕЖЕДНЕВНЫХ ПОДАРКОВ (14 ДНЕЙ, ВАРИАНТ А — ПЕРГАМЕНТ) -->
+    <div id="daily-modal" class="modal-backdrop hidden">
+      <div class="modal-card journal-modal daily-modal">
+        <div class="journal-head">
+          <div class="journal-title-wrap">
+            <h2 class="journal-title">Ежедневный подарок</h2>
+            <span id="daily-day-pill" class="journal-coins-pill">День 1 из 14</span>
+          </div>
+          <button type="button" class="journal-close" data-close="daily-modal" aria-label="Закрыть">✕</button>
+        </div>
+        <div class="daily-tabs">
+          <button id="tab-daily-w1" type="button" class="daily-tab active">Неделя 1</button>
+          <button id="tab-daily-w2" type="button" class="daily-tab">Неделя 2</button>
+        </div>
+        <div id="daily-grid" class="daily-grid"></div>
+        <button id="btn-daily-claim" type="button" class="btn daily-claim-btn">Забрать</button>
+      </div>
+    </div>
+
+    <!-- ПОПАП «ЧТО МОЖЕТ ВЫПАСТЬ» ДЛЯ ТАЙНЫ -->
+    <div id="mystery-preview-modal" class="modal-backdrop hidden">
+      <div class="modal-card journal-modal" style="max-width:330px;">
+        <div class="journal-head">
+          <div class="journal-title-wrap">
+            <h2 class="journal-title">Что может выпасть</h2>
+          </div>
+          <button type="button" class="journal-close" data-close="mystery-preview-modal" aria-label="Закрыть">✕</button>
+        </div>
+        <div style="font-size:11px;color:#6e5a42;margin-top:-2px;margin-bottom:8px;">Выпадет один из вариантов</div>
+        <div id="mystery-preview-list" class="mystery-list"></div>
       </div>
     </div>
 

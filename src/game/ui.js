@@ -11,6 +11,7 @@ import {
   LINE_MODELS,
   LOCATIONS,
   MORPHS,
+  MYSTERY_POOLS,
   QUEST_POOL,
   RARITY,
   REEL_MODELS,
@@ -1244,9 +1245,8 @@ export function createUIController(game, showErrorBanner) {
       const fod = FISH_SPECIES.find((item) => item.id === save.fishOfDay) || FISH_SPECIES[0];
       const ord = save.npcOrder;
       const today = new Date().toISOString().slice(0, 10);
-      const canClaimDaily = save.lastDailyDate !== today;
-      const nextStreak = Math.min(DAILY_REWARDS.length, (save.dailyStreak || 0) + 1);
-      const dailyReward = DAILY_REWARDS[nextStreak - 1];
+      const canClaimDaily = save.dailyLastClaimDate !== today;
+      const nextDayNum = ((save.dailyDay || 0) % DAILY_REWARDS.length) + 1;
       const fc = getBiteForecast(game);
 
       const forecastRows = fc.top
@@ -1254,7 +1254,7 @@ export function createUIController(game, showErrorBanner) {
         .join('');
 
       ui.questsContent.innerHTML =
-        `<div class="list-item"><div class="shop-item-info"><div class="shop-item-title j-accent-gold">Ежедневный бонус (День ${nextStreak})</div><div class="shop-item-desc">Заходите каждый день за наградой</div></div>${canClaimDaily ? `<button type="button" id="btn-claim-daily" class="btn shop-buy-btn">+${dailyReward} сер.</button>` : '<span class="shop-owned-tag">Получено</span>'}</div>` +
+        `<div class="list-item"><div class="shop-item-info"><div class="shop-item-title j-accent-gold">Ежедневный подарок (День ${nextDayNum}/14)</div><div class="shop-item-desc">Серебро, наживки, тайны и VIP</div></div><button type="button" id="btn-claim-daily" class="btn shop-buy-btn">${canClaimDaily ? 'Открыть' : 'Календарь'}</button></div>` +
         `<div class="list-item" style="flex-direction:column;align-items:stretch;gap:4px;"><div class="j-row"><span class="shop-item-title j-accent-teal">Прогноз клёва • ${fc.locName}</span><span class="j-badge">${fc.timeLabel}, ${fc.weatherLabel}</span></div>${forecastRows}</div>` +
         `<div class="list-item"><div class="shop-item-info"><div class="shop-item-title">${q.title}</div><div class="shop-item-desc">Прогресс: ${save.questProgress}/${q.target}</div></div><span class="j-badge j-accent-gold">+${q.reward} сер.</span></div>` +
         `<div class="list-item"><div class="shop-item-info"><div class="shop-item-title j-accent-teal">Челлендж соседа: ${ch.title}</div><div class="shop-item-desc">Прогресс: ${save.challengeProgress}/${ch.target} • Реп: ${save.npcRep}</div></div><span class="j-badge j-accent-gold">+${ch.reward} сер.</span></div>` +
@@ -1263,13 +1263,8 @@ export function createUIController(game, showErrorBanner) {
       const claimBtn = el('btn-claim-daily');
       if (claimBtn) {
         claimBtn.addEventListener('click', () => {
-          save.lastDailyDate = today;
-          save.dailyStreak = nextStreak >= DAILY_REWARDS.length ? 0 : nextStreak;
-          save.coins += dailyReward;
-          persistSave(save);
-          updateHud(game);
-          renderQuestsMain();
-          showToast(game, `Ежедневный бонус получен: +${dailyReward} сер.!`);
+          closeModal(ui.questsModal);
+          openDailyModal();
         });
       }
     }
@@ -1379,6 +1374,178 @@ export function createUIController(game, showErrorBanner) {
     // =========================================================
     // ГЛАВНЫЙ ЭКРАН «ИЗБА РЫБОЛОВА» И МОДАЛКИ МОНЕТИЗАЦИИ (VK)
     // =========================================================
+    function getTodayStr() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function isDailyAvailable() {
+      return game.save.dailyLastClaimDate !== getTodayStr();
+    }
+
+    function updateDailyNotifDot() {
+      const dot = el('home-daily-dot');
+      if (dot) dot.classList.toggle('hidden', !isDailyAvailable());
+    }
+
+    let dailyWeek = 1;
+
+    function openMysteryPreview(poolKey) {
+      const pool = MYSTERY_POOLS[poolKey];
+      const modal = el('mystery-preview-modal');
+      const list = el('mystery-preview-list');
+      if (!pool || !modal || !list) return;
+      list.innerHTML = pool
+        .map(
+          (item) =>
+            `<div class="mystery-row">` +
+            `<img src="${item.icon}" alt="" />` +
+            `<span class="mystery-row-label">${item.label}</span>` +
+            `${item.rare ? '<span class="mystery-rare-pill">редко</span>' : ''}` +
+            `</div>`
+        )
+        .join('');
+      openModal(modal);
+    }
+
+    function grantDailyItem(item) {
+      const { save } = game;
+      if (item.type === 'coins') {
+        const mult = isVipActive(save) ? 1.5 : 1.0;
+        const amt = Math.round(item.qty * mult);
+        save.coins += amt;
+        return `+${amt} сер.`;
+      }
+      if (item.type === 'gold') {
+        save.gold = (save.gold || 0) + item.qty;
+        return `+${item.qty} 🪙`;
+      }
+      if (item.type === 'bait') {
+        save.baitCounts[item.id] = (save.baitCounts[item.id] || 0) + item.qty;
+        if (!save.unlockedBaits.includes(item.id)) save.unlockedBaits.push(item.id);
+        return `${BAITS[item.id]?.name || item.id} ×${item.qty}`;
+      }
+      if (item.type === 'xp_boost') {
+        save.xpBoostFish = (save.xpBoostFish || 0) + item.qty;
+        return `×2 опыта на ${item.qty} рыб`;
+      }
+      if (item.type === 'zhor') {
+        game.zhorTimer = Math.max(game.zhorTimer || 0, item.qty);
+        return `ЖОР ×2 (${Math.round(item.qty / 60)} мин)`;
+      }
+      if (item.type === 'vip') {
+        const now = Date.now();
+        const base = save.vipUntil && save.vipUntil > now ? save.vipUntil : now;
+        save.vipUntil = base + item.qty * 86400000;
+        return `VIP на ${item.qty} дн.`;
+      }
+      return '';
+    }
+
+    function renderDailyModal() {
+      const grid = el('daily-grid');
+      const pill = el('daily-day-pill');
+      const claimBtn = el('btn-daily-claim');
+      const w1 = el('tab-daily-w1');
+      const w2 = el('tab-daily-w2');
+      if (!grid || !claimBtn) return;
+
+      const { save } = game;
+      const available = isDailyAvailable();
+      const claimedCount = Math.min(14, Math.max(0, save.dailyDay || 0));
+      const todayDay = available ? ((claimedCount % 14) + 1) : claimedCount || 1;
+      if (pill) pill.textContent = `День ${todayDay} из 14`;
+
+      if (w1) w1.classList.toggle('active', dailyWeek === 1);
+      if (w2) w2.classList.toggle('active', dailyWeek === 2);
+
+      const startIdx = dailyWeek === 1 ? 0 : 7;
+      const slice = DAILY_REWARDS.slice(startIdx, startIdx + 7);
+      grid.innerHTML = slice
+        .map((r) => {
+          const isClaimed = available
+            ? r.day <= (claimedCount % 14)
+            : r.day <= claimedCount;
+          const isToday = available && r.day === todayDay;
+          const isTomorrow = available && r.day === ((todayDay % 14) + 1);
+          const classes = ['daily-card'];
+          if (r.wide) classes.push('wide');
+          if (r.mystery) classes.push('mystery');
+          if (isToday) classes.push('today');
+          else if (isClaimed) classes.push('claimed');
+
+          let badge = '';
+          if (isToday) badge = '<span class="daily-card-badge">Сегодня</span>';
+          else if (isClaimed) badge = '<span class="daily-card-badge">Получено ✓</span>';
+          else if (isTomorrow) badge = '<span class="daily-card-badge">Завтра</span>';
+          else if (r.day > todayDay) badge = `<span class="daily-card-badge">через ${r.day - todayDay} дн.</span>`;
+
+          const iconHtml = r.mystery
+            ? '<div class="daily-mystery-q">?</div>'
+            : `<img class="daily-card-img" src="${r.icon}" alt="" />`;
+
+          return (
+            `<div class="${classes.join(' ')}" ${r.mystery ? `data-mystery-pool="${r.mystery}"` : ''}>` +
+            `<span class="daily-card-num">${r.day}</span>` +
+            badge +
+            iconHtml +
+            `<div><div class="daily-card-title">${r.title}</div>${r.sub ? `<div class="daily-card-sub">${r.sub}</div>` : ''}</div>` +
+            `</div>`
+          );
+        })
+        .join('');
+
+      grid.querySelectorAll('[data-mystery-pool]').forEach((card) => {
+        card.addEventListener('click', () => {
+          openMysteryPreview(card.getAttribute('data-mystery-pool'));
+        });
+      });
+
+      claimBtn.disabled = !available;
+      claimBtn.textContent = available ? 'Забрать' : 'Получено сегодня ✓';
+    }
+
+    function openDailyModal() {
+      const modal = el('daily-modal');
+      if (!modal) return;
+      const available = isDailyAvailable();
+      const nextDay = ((game.save.dailyDay || 0) % 14) + 1;
+      dailyWeek = (available ? nextDay : (game.save.dailyDay || 1)) > 7 ? 2 : 1;
+      renderDailyModal();
+      openModal(modal);
+    }
+
+    function claimDailyReward() {
+      if (!isDailyAvailable()) return;
+      const { save } = game;
+      const nextDay = ((save.dailyDay || 0) % 14) + 1;
+      const reward = DAILY_REWARDS[nextDay - 1];
+      if (!reward) return;
+
+      const gained = [];
+      if (reward.mystery) {
+        const pool = MYSTERY_POOLS[reward.mystery] || MYSTERY_POOLS.week1;
+        const total = pool.reduce((s, x) => s + x.weight, 0);
+        let roll = Math.random() * total;
+        let picked = pool[0];
+        for (const it of pool) {
+          roll -= it.weight;
+          if (roll <= 0) { picked = it; break; }
+        }
+        gained.push(`Тайна: ${grantDailyItem(picked)}`);
+      } else if (reward.items) {
+        for (const it of reward.items) gained.push(grantDailyItem(it));
+      }
+
+      save.dailyDay = nextDay >= 14 ? 14 : nextDay;
+      save.dailyLastClaimDate = getTodayStr();
+      persistSave(save);
+      updateHud(game);
+      updateDailyNotifDot();
+      renderDailyModal();
+      showToast(game, `Подарок дня ${nextDay}: ${gained.join(', ')}`);
+    }
+
     function enterWaterFromHome() {
       if (!ui.homeScreen) return;
       if (game.sound && game.sound.ensure) game.sound.ensure();
@@ -1399,6 +1566,14 @@ export function createUIController(game, showErrorBanner) {
       if (game.sound && game.sound.stopLakeAmbient) game.sound.stopLakeAmbient();
       ui.homeScreen.classList.remove('hidden', 'closing');
       updateHud(game);
+      updateDailyNotifDot();
+      if (isDailyAvailable() && !isAnyModalOpen()) {
+        setTimeout(() => {
+          if (ui.homeScreen && !ui.homeScreen.classList.contains('hidden') && isDailyAvailable() && !isAnyModalOpen()) {
+            openDailyModal();
+          }
+        }, 350);
+      }
     }
 
     function returnToHomeCabin() {
@@ -1640,6 +1815,10 @@ export function createUIController(game, showErrorBanner) {
       actuallyEnterCabin();
       showToast(game, 'Турнир завершён. Прогресс утерян.');
     });
+    bindClick('btn-home-daily', openDailyModal);
+    bindClick('tab-daily-w1', () => { dailyWeek = 1; renderDailyModal(); });
+    bindClick('tab-daily-w2', () => { dailyWeek = 2; renderDailyModal(); });
+    bindClick('btn-daily-claim', claimDailyReward);
     bindClick('btn-home-play', enterWaterFromHome);
     bindClick('btn-home-locs', () => { renderLocationsModal(); openModal(ui.locModal); });
     bindClick('btn-home-shop', () => { renderShopBaits(); renderShopGearAndRepair(); setShopTab('baits'); openModal(ui.shopModal); });
@@ -1688,6 +1867,15 @@ export function createUIController(game, showErrorBanner) {
         true
       );
     });
+
+    updateDailyNotifDot();
+    if (ui.homeScreen && !ui.homeScreen.classList.contains('hidden') && isDailyAvailable()) {
+      setTimeout(() => {
+        if (ui.homeScreen && !ui.homeScreen.classList.contains('hidden') && isDailyAvailable() && !isAnyModalOpen()) {
+          openDailyModal();
+        }
+      }, 450);
+    }
   }
 
   return { openTrophyModal, bindEvents };

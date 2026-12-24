@@ -2899,3 +2899,221 @@ html, body {
   border-left: 1px dashed rgba(138, 114, 82, 0.32);
   padding-left: 6px;
 }
+
+/* ===== ЕЖЕДНЕВНЫЙ ПОДАРОК (ВАРИАНТ А — ПЕРГАМЕНТ) ===== */
+.daily-modal {
+  max-width: 372px;
+  padding-bottom: 14px;
+}
+
+.daily-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.daily-tab {
+  padding: 6px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(138, 114, 82, 0.42);
+  background: rgba(138, 114, 82, 0.12);
+  color: #5d4a34;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.daily-tab.active {
+  background: linear-gradient(180deg, #b88a44, #8f6528);
+  border-color: #6b491a;
+  color: #fffdf8;
+  box-shadow: 0 2px 6px rgba(90, 62, 24, 0.25);
+}
+
+.daily-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.daily-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 92px;
+  padding: 14px 6px 8px;
+  border-radius: 12px;
+  border: 1.5px solid rgba(138, 114, 82, 0.42);
+  background: linear-gradient(180deg, #fbf4e4, #efe2c4);
+  color: #2b241d;
+  text-align: center;
+}
+
+.daily-card.mystery {
+  border-color: rgba(126, 34, 206, 0.45);
+  background: linear-gradient(180deg, #f8f1fb, #e9d9f3);
+  cursor: pointer;
+}
+
+.daily-card.today {
+  border: 2px solid #d97706;
+  background: linear-gradient(180deg, #fff9e6, #fde68a);
+  box-shadow: 0 0 0 2px rgba(217, 119, 6, 0.22), 0 4px 12px rgba(180, 83, 9, 0.25);
+}
+
+.daily-card.claimed {
+  opacity: 0.62;
+  filter: grayscale(0.25);
+}
+
+.daily-card.wide {
+  grid-column: span 3;
+  flex-direction: row;
+  justify-content: flex-start;
+  min-height: 66px;
+  padding: 10px 14px;
+  gap: 12px;
+  text-align: left;
+  background: linear-gradient(180deg, #fff1c2, #e5b85c);
+  border: 2px solid #9a6d28;
+}
+
+.daily-card-badge {
+  position: absolute;
+  top: -7px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 1px 7px;
+  border-radius: 99px;
+  font-size: 9px;
+  font-weight: 900;
+  white-space: nowrap;
+  background: #6b563e;
+  color: #fffdf8;
+}
+
+.daily-card.today .daily-card-badge {
+  background: #d97706;
+}
+
+.daily-card.claimed .daily-card-badge {
+  background: #15803d;
+}
+
+.daily-card-num {
+  position: absolute;
+  top: 4px;
+  left: 6px;
+  font-size: 9px;
+  font-weight: 800;
+  color: #7c664a;
+}
+
+.daily-card-img {
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.18));
+}
+
+.daily-card.wide .daily-card-img {
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+}
+
+.daily-mystery-q {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(180deg, #9333ea, #6b21a8);
+  color: #fff;
+  font-weight: 900;
+  font-size: 16px;
+  box-shadow: 0 2px 5px rgba(107, 33, 168, 0.35);
+}
+
+.daily-card-title {
+  font-size: 10.5px;
+  font-weight: 800;
+  line-height: 1.15;
+  color: #2b241d;
+}
+
+.daily-card.wide .daily-card-title {
+  font-size: 13px;
+}
+
+.daily-card-sub {
+  font-size: 9px;
+  font-weight: 700;
+  color: #6b563e;
+}
+
+.daily-claim-btn {
+  width: 100%;
+  padding: 11px 14px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 900;
+  border: 1.5px solid #92400e;
+  background: linear-gradient(180deg, #fbbf24, #d97706);
+  color: #2b1d0c;
+  box-shadow: 0 3px 10px rgba(180, 83, 9, 0.3);
+}
+
+.daily-claim-btn:disabled {
+  opacity: 0.6;
+  background: #cbbca0;
+  border-color: #9e8a6b;
+  color: #4b3d2b;
+  box-shadow: none;
+}
+
+.mystery-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.mystery-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 9px;
+  border-radius: 10px;
+  background: rgba(138, 114, 82, 0.12);
+  border: 1px solid rgba(138, 114, 82, 0.28);
+}
+
+.mystery-row img {
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.mystery-row-label {
+  flex: 1;
+  font-size: 12px;
+  font-weight: 700;
+  color: #2b241d;
+}
+
+.mystery-rare-pill {
+  padding: 2px 7px;
+  border-radius: 99px;
+  font-size: 9.5px;
+  font-weight: 800;
+  background: rgba(217, 119, 6, 0.16);
+  border: 1px solid #d97706;
+  color: #92400e;
+}

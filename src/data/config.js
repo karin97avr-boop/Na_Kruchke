@@ -225,7 +225,41 @@ export const TOURNAMENT_MODES = [
 
 export const BOT_NAMES = ['Иван К.', 'Сергей М.', 'Алексей В.', 'Дмитрий С.', 'Олег Р.'];
 
-export const DAILY_REWARDS = [40, 60, 85, 110, 140, 180, 250];
+export const MYSTERY_POOLS = {
+  week1: [
+    { type: 'bait', id: 'maggot', qty: 20, label: 'Опарыш — 20 шт', icon: './baits/maggot.png', weight: 30 },
+    { type: 'bait', id: 'dough', qty: 15, label: 'Мастырка — 15 шт', icon: './baits/dough.png', weight: 28 },
+    { type: 'xp_boost', qty: 10, label: '×2 опыта на 10 рыб', icon: './ui/icons/pass.png', weight: 20 },
+    { type: 'coins', qty: 120, label: '120 серебра', icon: './ui/icons/silver.png', weight: 16 },
+    { type: 'gold', qty: 1, label: '1 золото', icon: './ui/icons/gold.png', weight: 4.5, rare: true },
+    { type: 'gold', qty: 3, label: '3 золота', icon: './ui/icons/gold.png', weight: 1.5, rare: true },
+  ],
+  week2: [
+    { type: 'bait', id: 'boilie', qty: 15, label: 'Бойл — 15 шт', icon: './baits/boilie.png', weight: 28 },
+    { type: 'bait', id: 'livebait', qty: 8, label: 'Живец — 8 шт', icon: './baits/livebait.png', weight: 26 },
+    { type: 'xp_boost', qty: 15, label: '×2 опыта на 15 рыб', icon: './ui/icons/pass.png', weight: 20 },
+    { type: 'coins', qty: 220, label: '220 серебра', icon: './ui/icons/silver.png', weight: 17 },
+    { type: 'gold', qty: 2, label: '2 золота', icon: './ui/icons/gold.png', weight: 6, rare: true },
+    { type: 'gold', qty: 5, label: '5 золота', icon: './ui/icons/gold.png', weight: 3, rare: true },
+  ],
+};
+
+export const DAILY_REWARDS = [
+  { day: 1, title: '75 сер.', icon: './ui/icons/silver.png', items: [{ type: 'coins', qty: 75 }] },
+  { day: 2, title: 'Опарыш + Кукуруза', sub: '×15 / ×10', icon: './baits/maggot.png', items: [{ type: 'bait', id: 'maggot', qty: 15 }, { type: 'bait', id: 'corn', qty: 10 }] },
+  { day: 3, title: 'Тайна', sub: 'до 3 🪙', mystery: 'week1', icon: './ui/icons/quests.png' },
+  { day: 4, title: 'Выползок', sub: '×10', icon: './baits/nightcrawler.png', items: [{ type: 'bait', id: 'nightcrawler', qty: 10 }] },
+  { day: 5, title: 'Мастырка + сер.', sub: '×12 / 100', icon: './baits/dough.png', items: [{ type: 'bait', id: 'dough', qty: 12 }, { type: 'coins', qty: 100 }] },
+  { day: 6, title: 'Живец', sub: '×5', icon: './baits/livebait.png', items: [{ type: 'bait', id: 'livebait', qty: 5 }] },
+  { day: 7, wide: true, title: '2 🪙 + Бойл ×10 + 150 сер.', icon: './ui/icons/gold.png', items: [{ type: 'gold', qty: 2 }, { type: 'bait', id: 'boilie', qty: 10 }, { type: 'coins', qty: 150 }] },
+  { day: 8, title: '120 сер.', icon: './ui/icons/silver.png', items: [{ type: 'coins', qty: 120 }] },
+  { day: 9, title: 'Мотыль + Вертушка', sub: '×20 / ×5', icon: './baits/bloodworm.png', items: [{ type: 'bait', id: 'bloodworm', qty: 20 }, { type: 'bait', id: 'spinner', qty: 5 }] },
+  { day: 10, title: 'Тайна', sub: 'до 5 🪙', mystery: 'week2', icon: './ui/icons/quests.png' },
+  { day: 11, title: 'Живец', sub: '×8', icon: './baits/livebait.png', items: [{ type: 'bait', id: 'livebait', qty: 8 }] },
+  { day: 12, title: 'Бойл + сер.', sub: '×12 / 200', icon: './baits/boilie.png', items: [{ type: 'bait', id: 'boilie', qty: 12 }, { type: 'coins', qty: 200 }] },
+  { day: 13, title: 'ЖОР ×2', sub: '5 мин', icon: './ui/icons/chum.png', items: [{ type: 'zhor', qty: 300 }] },
+  { day: 14, wide: true, title: '5 🪙 + VIP 1 день + 300 сер.', icon: './ui/icons/vip.png', items: [{ type: 'gold', qty: 5 }, { type: 'vip', qty: 1 }, { type: 'coins', qty: 300 }] },
+];
 
 export const NPC_LINES = [
   'Попробуй закинуть в стайку!',

@@ -651,6 +651,11 @@ export function onCatchSuccess(game, usedNet, openTrophyModal) {
     game.pendingCatch = null;
     addFloatingText(game, `+${price} сер.`, game.W * 0.5, game.H * 0.45, '#fbbf24');
   } else {
+    if ((save.xpBoostFish || 0) > 0) {
+      entry.xp = Math.round(entry.xp * 2);
+      if (entry.releaseXp) entry.releaseXp = Math.round(entry.releaseXp * 2);
+      save.xpBoostFish = Math.max(0, save.xpBoostFish - 1);
+    }
     game.pendingCatch = entry;
   }
 
