@@ -2,6 +2,7 @@ import './styles/main.css';
 import { loadSave } from './systems/save.js';
 import { createSoundSystem } from './systems/audio.js';
 import { bindModalGlobalEvents } from './systems/modals.js';
+import { getVkUserInfo, initVkBridge } from './systems/vkBridge.js';
 import { collectUI, createGameState, el, setActionUI, updateHud } from './game/state.js';
 import { updateGame } from './game/fishing.js';
 import { createUIController } from './game/ui.js';
@@ -91,6 +92,14 @@ function init() {
   setActionUI(game);
   renderFrame(ctx, game);
   requestAnimationFrame(loop);
+
+  // Инициализация VK Bridge и загрузка профиля игрока (аватарка + имя)
+  initVkBridge().then(() => {
+    getVkUserInfo().then((user) => {
+      game.vkUser = user;
+      updateHud(game);
+    });
+  });
 
   if (import.meta.env.PROD && 'serviceWorker' in navigator) {
     window.addEventListener('load', () => {

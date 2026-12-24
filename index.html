@@ -10,6 +10,7 @@
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   <link rel="apple-touch-icon" href="./favicon.svg" />
   <link rel="manifest" href="./manifest.webmanifest" />
+  <script src="https://unpkg.com/@vkontakte/vk-bridge/dist/browser.min.js" defer></script>
 </head>
 <body>
   <div id="error-banner" class="hidden">
@@ -346,14 +347,20 @@
 
       <div class="home-top">
         <div class="home-profile glass-panel">
-          <div class="home-lvl-badge">
-            <span id="home-level">1</span>
-            <img id="home-vip-crown" class="home-vip-crown hidden" src="./ui/icons/vip.png" alt="VIP" title="Клуб рыболова VIP" />
+          <div class="home-avatar-wrap">
+            <img id="home-avatar-img" class="home-avatar-img" src="./ui/icons/home.png" alt="Профиль" />
+            <span id="home-level" class="home-avatar-lvl">1</span>
+            <button id="home-profile-vip" type="button" class="home-avatar-vip" title="Клуб рыболова VIP">
+              <img src="./ui/icons/vip.png" alt="VIP" />
+            </button>
           </div>
           <div class="home-profile-info">
-            <div class="home-game-name">Тихий Затон</div>
-            <div id="home-loc-name" class="home-loc-sub">База: Тихий затон</div>
-            <div class="home-xp-bar"><div id="home-xp-fill" class="xp-fill"></div></div>
+            <div id="home-user-name" class="home-game-name">Рыболов</div>
+            <div id="home-loc-name" class="home-loc-sub">Тихий затон</div>
+            <div class="home-xp-bar">
+              <div id="home-xp-fill" class="xp-fill"></div>
+              <span id="home-xp-text" class="home-xp-text">0 / 100 XP</span>
+            </div>
           </div>
         </div>
 

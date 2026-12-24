@@ -2053,6 +2053,7 @@ export function createUIController(game, showErrorBanner) {
     bindClick('btn-home-quests', () => { renderQuestsMain(); setQuestsTab('main'); openModal(ui.questsModal); });
     bindClick('btn-home-tourney', () => { renderTourneyTab(); setQuestsTab('tourney'); openModal(ui.questsModal); });
     bindClick('btn-home-vip', () => openTreasuryModal('vip'));
+    bindClick('home-profile-vip', () => openTreasuryModal('vip'));
     bindClick('btn-home-pass', () => { renderPassModal(); openModal(ui.passModal); });
     bindClick('btn-home-gold', () => openTreasuryModal('gold'));
     bindClick('btn-home-starter', () => { renderGoldModal(); openModal(ui.goldModal); });

@@ -523,9 +523,16 @@ export function updateHud(game) {
   // Синхронизация главного экрана «Изба рыболова»
   const homeLvl = el('home-level');
   if (homeLvl) homeLvl.textContent = String(save.level);
-  const homeCrown = el('home-vip-crown');
+  const homeUser = el('home-user-name');
+  if (homeUser) homeUser.textContent = (game.vkUser && game.vkUser.name) || 'Рыболов';
+  const homeAvatar = el('home-avatar-img');
+  if (homeAvatar && game.vkUser && game.vkUser.avatar && homeAvatar.dataset.src !== game.vkUser.avatar) {
+    homeAvatar.dataset.src = game.vkUser.avatar;
+    homeAvatar.src = game.vkUser.avatar;
+  }
+  const homeProfileVip = el('home-profile-vip');
   const vipOn = isVipActive(save);
-  if (homeCrown) homeCrown.classList.toggle('hidden', !vipOn);
+  if (homeProfileVip) homeProfileVip.classList.toggle('active', vipOn);
   const homeLoc = el('home-loc-name');
   if (homeLoc) {
     const locObj = LOCATIONS[save.selectedLocation] || LOCATIONS[0];
@@ -533,6 +540,8 @@ export function updateHud(game) {
   }
   const homeXpFill = el('home-xp-fill');
   if (homeXpFill) homeXpFill.style.width = `${Math.min(100, (save.xp / need) * 100)}%`;
+  const homeXpText = el('home-xp-text');
+  if (homeXpText) homeXpText.textContent = `${save.xp} / ${need} XP`;
   const homeCoins = el('home-coins');
   if (homeCoins) homeCoins.textContent = String(save.coins);
   const homeGold = el('home-gold');
