@@ -504,26 +504,17 @@ function drawPlayerRod(ctx, game, rod, isNight) {
   const rodImg = getCachedImage(rodSrc);
 
   if (rodImg) {
-    // Преобразуем диагональный спрайт удочки один раз в горизонтальный offscreen-канвас,
-    // чтобы вертикальные срезы шли строго перпендикулярно бланку — без «лесенки» и разрывов.
-    const cacheKey = `__straight_${rodSrc}`;
-    let straight = imageCache.get(cacheKey);
-    if (!straight || straight.srcW !== rodImg.naturalWidth || straight.srcH !== rodImg.naturalHeight) {
-      const srcW = rodImg.naturalWidth;
-      const srcH = rodImg.naturalHeight;
-      const diagLen = Math.hypot(srcW, srcH);
-      const diagAngle = Math.atan2(-srcH, srcW);
-      const perpH = Math.ceil(Math.max(srcW, srcH) * 0.85);
-      const c = document.createElement('canvas');
-      c.width = Math.ceil(diagLen) + 4;
-      c.height = perpH * 2;
-      const g = c.getContext('2d');
-      g.translate(2, perpH);
-      g.rotate(-diagAngle);
-      g.drawImage(rodImg, 0, -srcH, srcW, srcH);
-      straight = { canvas: c, srcW, srcH, diagLen, halfH: perpH };
-      imageCache.set(cacheKey, straight);
-    }
+    // Гибридное удилище (Вариант 1):
+    // 1) Нижние ~50% (рукоять + катушка + стык) рисуются цельным фото-PNG без разрезов.
+    // 2) Верхние ~50% (гибкий бланк + кольца + цветной кончик) рисуются гладкой параболой.
+    const metaKey = isWinter ? 'winter' : (tackle.id || 'float');
+    const ROD_META = {
+      float:    { butt: [48.6, 596.9], joint: [320, 316.5], tip: [609.5, 21.3], blank: '#1b1f24', highlight: 'rgba(226,232,240,0.40)', tipColor: '#eab308', baseW: 4.8, tipW: 1.25 },
+      spinning: { butt: [36.5, 598.3], joint: [320, 312.5], tip: [606.9, 23.1], blank: '#2c2f33', highlight: 'rgba(203,213,225,0.44)', tipColor: '#cbd5e1', baseW: 4.4, tipW: 1.15 },
+      feeder:   { butt: [48.6, 596.9], joint: [320, 316.5], tip: [609.5, 21.3], blank: '#3b2614', highlight: 'rgba(254,243,199,0.38)', tipColor: '#f97316', baseW: 5.0, tipW: 1.3 },
+      winter:   { butt: [35.0, 448.1], joint: [240, 237.0], tip: [455.9, 16.9], blank: '#0f3b6c', highlight: 'rgba(186,230,253,0.48)', tipColor: '#f97316', baseW: 4.1, tipW: 1.15 },
+    };
+    const meta = ROD_META[metaKey] || ROD_META.float;
 
     const stTipX = rod.straightTipX ?? rod.tipX;
     const stTipY = rod.straightTipY ?? rod.tipY;
@@ -531,36 +522,104 @@ function drawPlayerRod(ctx, game, rod, isNight) {
     const dy = stTipY - rod.baseY;
     const len = Math.hypot(dx, dy);
     const angle = Math.atan2(dy, dx);
-    const scale = len / Math.max(1, straight.diagLen);
-    const drawLen = straight.diagLen * scale;
-    const drawHalfH = straight.halfH * scale;
+    const nx = Math.cos(angle + Math.PI * 0.5);
+    const ny = Math.sin(angle + Math.PI * 0.5);
     const bendPx = rod.bendPx || 0;
 
+    // Параметры оси внутри исходного PNG (комль -> стык -> тюльпан)
+    const srcW = rodImg.naturalWidth;
+    const srcH = rodImg.naturalHeight;
+    const [bx0, by0] = meta.butt;
+    const [jx0, jy0] = meta.joint;
+    const [tx0, ty0] = meta.tip;
+    const axisDX = tx0 - bx0;
+    const axisDY = ty0 - by0;
+    const axisLen = Math.hypot(axisDX, axisDY);
+    const axisAngle = Math.atan2(axisDY, axisDX);
+    const scale = len / Math.max(1, axisLen);
+    const jointDist = Math.hypot(jx0 - bx0, jy0 - by0) * scale;
+    const jointFrac = Math.min(0.62, Math.max(0.38, jointDist / Math.max(1, len)));
+
+    // 1) Цельный фотореалистичный комель + ручка + катушка (обрезается перпендикулярно оси на стыке)
     ctx.save();
     ctx.translate(rod.baseX, rod.baseY);
     ctx.rotate(angle);
-    ctx.shadowColor = 'rgba(2, 6, 23, 0.55)';
-    ctx.shadowBlur = 10;
-    ctx.shadowOffsetY = 4;
+    ctx.beginPath();
+    ctx.rect(-len * 0.25, -len * 0.65, jointDist + len * 0.25 + 1.5, len * 1.3);
+    ctx.clip();
+    ctx.rotate(-axisAngle);
+    ctx.shadowColor = 'rgba(2, 6, 23, 0.52)';
+    ctx.shadowBlur = 9;
+    ctx.shadowOffsetY = 3;
+    ctx.drawImage(rodImg, -bx0 * scale, -by0 * scale, srcW * scale, srcH * scale);
+    ctx.restore();
 
-    if (Math.abs(bendPx) < 1.2) {
-      ctx.drawImage(straight.canvas, 2, 0, straight.diagLen, straight.canvas.height, 0, -drawHalfH, drawLen, drawHalfH * 2);
-    } else {
-      const slices = 28;
-      const segSW = straight.diagLen / slices;
-      const segDW = drawLen / slices;
-      const cH = straight.canvas.height;
-      const dH = drawHalfH * 2;
+    // 2) Гладкий гибкий векторный бланк от точного стыка до (rod.tipX, rod.tipY)
+    const ux = dx / Math.max(1, len);
+    const uy = dy / Math.max(1, len);
+    const jx = rod.baseX + ux * jointDist;
+    const jy = rod.baseY + uy * jointDist;
+    const upperLen = len - jointDist;
+    const segs = 22;
+    const pts = [];
+    for (let i = 0; i <= segs; i++) {
+      const u = i / segs;
+      const flex = u * u;
+      const px = jx + ux * (upperLen * u) + nx * (flex * bendPx);
+      const py = jy + uy * (upperLen * u) + ny * (flex * bendPx);
+      pts.push({ x: px, y: py, u });
+    }
 
-      for (let i = 0; i < slices; i++) {
-        const t = (i + 0.5) / slices;
-        // Первые 36% (рукоять и катушка) жёсткие, верхние 64% — плавный параболический изгиб
-        const flex = t <= 0.36 ? 0 : Math.pow((t - 0.36) / 0.64, 2.0);
-        const shiftY = flex * bendPx;
-        const sx = 2 + i * segSW;
-        const dstX = i * segDW;
-        ctx.drawImage(straight.canvas, sx, 0, segSW + 1.2, cH, dstX, -drawHalfH + shiftY, segDW + 1.2, dH);
-      }
+    // Небольшая тень под бланком для глубины над водой
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = 'rgba(2, 6, 23, 0.34)';
+    ctx.lineWidth = meta.baseW * 0.9;
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x + 2, pts[0].y + 4);
+    for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x + 2, pts[i].y + 4);
+    ctx.stroke();
+
+    // Основное конусное тело бланка + цветной кончик
+    for (let i = 0; i < segs; i++) {
+      const a = pts[i];
+      const b = pts[i + 1];
+      const uMid = (a.u + b.u) * 0.5;
+      const w = meta.baseW + (meta.tipW - meta.baseW) * uMid;
+      ctx.strokeStyle = uMid > 0.82 ? meta.tipColor : meta.blank;
+      ctx.lineWidth = w;
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.stroke();
+
+      // Лёгкий глянцевый блик по верхней грани лакированного бланка
+      ctx.strokeStyle = uMid > 0.82 ? 'rgba(255,255,255,0.45)' : meta.highlight;
+      ctx.lineWidth = Math.max(0.5, w * 0.28);
+      ctx.beginPath();
+      ctx.moveTo(a.x - nx * (w * 0.24), a.y - ny * (w * 0.24));
+      ctx.lineTo(b.x - nx * (w * 0.24), b.y - ny * (w * 0.24));
+      ctx.stroke();
+    }
+
+    // Аккуратная металлическая гильза стыка (феррула) на границе фото-ручки и гибкого бланка
+    ctx.fillStyle = '#475569';
+    ctx.beginPath();
+    ctx.arc(jx, jy, meta.baseW * 0.56, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Пропускные кольца вдоль кривой бланка
+    const guideFracs = [0.2, 0.42, 0.64, 0.84, 1.0];
+    for (const gf of guideFracs) {
+      const idx = Math.min(segs, Math.round(gf * segs));
+      const p = pts[idx];
+      const r = gf === 1.0 ? 2.1 : Math.max(1.4, 2.7 - gf * 1.1);
+      ctx.strokeStyle = 'rgba(203, 213, 225, 0.78)';
+      ctx.lineWidth = 1.15;
+      ctx.beginPath();
+      ctx.arc(p.x + nx * (r * 0.9), p.y + ny * (r * 0.9), r, 0, Math.PI * 2);
+      ctx.stroke();
     }
     ctx.restore();
 
@@ -568,10 +627,8 @@ function drawPlayerRod(ctx, game, rod, isNight) {
     if (game.isReeling || game.isRetrieving || game.dragSlipping) {
       const vib = game.dragSlipping ? Math.sin(elapsed * 42) * 1.4 : 0;
       const ra = game.reelAngle || 0;
-      const nx = Math.cos(angle + Math.PI * 0.5);
-      const ny = Math.sin(angle + Math.PI * 0.5);
-      const reelX = rod.baseX + dx * 0.21 + nx * 6;
-      const reelY = rod.baseY + dy * 0.21 + ny * 6;
+      const reelX = rod.baseX + ux * (len * (jointFrac * 0.46)) + nx * 12;
+      const reelY = rod.baseY + uy * (len * (jointFrac * 0.46)) + ny * 12;
       ctx.save();
       ctx.translate(reelX + vib, reelY + vib * 0.5);
 
