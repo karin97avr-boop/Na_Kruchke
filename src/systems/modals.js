@@ -6,15 +6,22 @@ function resolveModalEl(target) {
   return target.nodeType === 1 ? target : null;
 }
 
-export function isAnyModalOpen() {
+const modalStack = [];
+
+function getTopOpenModal() {
   const modals = document.querySelectorAll('.modal-backdrop');
-  for (let i = 0; i < modals.length; i++) {
-    if (!modals[i].classList.contains('hidden')) return true;
+  for (let i = modals.length - 1; i >= 0; i--) {
+    if (!modals[i].classList.contains('hidden')) return modals[i];
   }
-  return false;
+  return null;
+}
+
+export function isAnyModalOpen() {
+  return Boolean(getTopOpenModal());
 }
 
 export function closeAllModals() {
+  modalStack.length = 0;
   const modals = document.querySelectorAll('.modal-backdrop');
   for (let i = 0; i < modals.length; i++) {
     modals[i].classList.remove('open');
@@ -26,7 +33,20 @@ export function closeAllModals() {
 export function openModal(id) {
   const m = resolveModalEl(id);
   if (!m) return;
-  closeAllModals();
+  const current = getTopOpenModal();
+  if (current && current !== m) {
+    if (current.id && modalStack[modalStack.length - 1] !== current.id) {
+      modalStack.push(current.id);
+    }
+    current.classList.remove('open');
+    current.classList.add('hidden');
+  }
+  // Убираем целевое окно из стека, если оно там уже было, чтобы не зацикливать историю
+  if (m.id) {
+    for (let i = modalStack.length - 1; i >= 0; i--) {
+      if (modalStack[i] === m.id) modalStack.splice(i, 1);
+    }
+  }
   m.classList.remove('hidden');
   m.classList.add('open');
   document.body.style.overflow = 'hidden';
@@ -37,8 +57,24 @@ export function closeModal(id) {
   if (m) {
     m.classList.remove('open');
     m.classList.add('hidden');
+    if (m.id) {
+      for (let i = modalStack.length - 1; i >= 0; i--) {
+        if (modalStack[i] === m.id) modalStack.splice(i, 1);
+      }
+    }
   }
+  // Если под закрытым окном есть родительское в стеке — возвращаем его
   if (!isAnyModalOpen()) {
+    while (modalStack.length > 0) {
+      const prevId = modalStack.pop();
+      const prevEl = resolveModalEl(prevId);
+      if (prevEl) {
+        prevEl.classList.remove('hidden');
+        prevEl.classList.add('open');
+        document.body.style.overflow = 'hidden';
+        return;
+      }
+    }
     document.body.style.overflow = '';
   }
 }
@@ -60,8 +96,9 @@ export function bindModalGlobalEvents() {
   });
 
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && isAnyModalOpen()) {
-      closeAllModals();
+    if (e.key === 'Escape') {
+      const top = getTopOpenModal();
+      if (top) closeModal(top);
     }
   });
 }
