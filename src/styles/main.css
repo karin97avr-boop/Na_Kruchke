@@ -2258,11 +2258,11 @@ html, body {
   50% { opacity: 1; transform: scale(1.1); }
 }
 
-/* Деревянная трофейная табличка с рекордной рыбой на стене избы */
+/* Фотореалистичная деревянная трофейная табличка на стене избы */
 .home-wall-trophy {
   position: absolute;
   left: 51%;
-  top: 46%;
+  top: 44%;
   transform: translate(-50%, -50%);
   z-index: 2;
   background: transparent;
@@ -2283,71 +2283,68 @@ html, body {
   transform: translate(-50%, -50%) scale(0.97);
 }
 
-.wall-trophy-ring {
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  border: 2px solid #b59258;
-  background: rgba(15, 10, 6, 0.55);
-  margin-bottom: -4px;
-  z-index: 1;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.6);
-}
-
 .wall-trophy-plaque {
   position: relative;
-  width: 138px;
-  min-height: 82px;
-  padding: 10px 10px 8px;
-  border-radius: 26px / 22px;
-  background:
-    radial-gradient(ellipse at 35% 28%, rgba(130, 82, 42, 0.55), transparent 62%),
-    linear-gradient(180deg, #5e391e 0%, #3d2310 54%, #271509 100%);
-  border: 2px solid #7d512c;
-  box-shadow:
-    inset 0 0 0 3px rgba(24, 12, 4, 0.55),
-    inset 0 0 0 4.5px rgba(196, 148, 84, 0.34),
-    0 12px 24px rgba(0, 0, 0, 0.72),
-    0 3px 8px rgba(0, 0, 0, 0.55);
+  width: 162px;
+  aspect-ratio: 380 / 316;
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 5px;
+  filter: drop-shadow(0 12px 20px rgba(0, 0, 0, 0.72));
+}
+
+.wall-trophy-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
 }
 
 .wall-trophy-fish {
+  position: relative;
+  z-index: 2;
   width: 112px;
-  height: 52px;
+  height: 54px;
+  margin-top: 6px;
   object-fit: contain;
   display: block;
-  filter: drop-shadow(0 5px 6px rgba(0, 0, 0, 0.75)) contrast(1.04);
+  filter: drop-shadow(0 5px 6px rgba(0, 0, 0, 0.78)) contrast(1.05);
 }
 
 .wall-trophy-empty {
+  position: relative;
+  z-index: 2;
+  margin-top: 6px;
   font-size: 9.5px;
   font-weight: 800;
   line-height: 1.25;
-  color: rgba(236, 212, 174, 0.58);
+  color: rgba(246, 224, 186, 0.78);
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  padding: 8px 0;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.75);
 }
 
+/* Гравировка веса прямо поверх нижней латунной планки */
 .wall-trophy-plate {
-  max-width: 122px;
-  padding: 2px 7px;
-  border-radius: 4px;
-  background: linear-gradient(180deg, #e5c683 0%, #b88c3e 55%, #8a6423 100%);
-  border: 1px solid rgba(58, 38, 12, 0.75);
-  box-shadow: inset 0 1px 0 rgba(255, 248, 224, 0.6), 0 2px 4px rgba(0, 0, 0, 0.55);
-  color: #231507;
-  font-size: 8.8px;
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  bottom: 9.5%;
+  transform: translateX(-50%);
+  width: 34%;
+  text-align: center;
+  color: #261606;
+  font-size: 8.5px;
   font-weight: 900;
+  line-height: 1;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  letter-spacing: 0.01em;
+  text-shadow: 0 0.5px 0 rgba(255, 244, 214, 0.45);
+  pointer-events: none;
 }
 
 .home-top,

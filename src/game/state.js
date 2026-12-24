@@ -500,11 +500,11 @@ export function updateHud(game) {
       }
       trophyImg.classList.remove('hidden');
       trophyEmpty.classList.add('hidden');
-      trophyPlate.textContent = `${save.record.name} • ${save.record.weight.toFixed(2)} кг`;
+      trophyPlate.textContent = `${save.record.weight.toFixed(2)} кг`;
     } else {
       trophyImg.classList.add('hidden');
       trophyEmpty.classList.remove('hidden');
-      trophyPlate.textContent = 'Рекорд: —';
+      trophyPlate.textContent = '—';
     }
   }
 }
