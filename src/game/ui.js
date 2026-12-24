@@ -1201,16 +1201,6 @@ export function createUIController(game, showErrorBanner) {
       showToast(game, 'Прикормка заброшена (пятно на 45 с)');
     });
 
-    ui.btnSeason.addEventListener('click', () => {
-      game.save.seasonIndex = (game.save.seasonIndex + 1) % SEASONS.length;
-      game.iceHole = null;
-      if (game.state !== 'idle') resetToIdle(game);
-      persistSave(game.save);
-      updateHud(game);
-      setActionUI(game);
-      showToast(game, `Сезон: ${SEASONS[game.save.seasonIndex].name}`);
-    });
-
     ui.btnLoc.addEventListener('click', () => {
       renderLocationsModal();
       openModal(ui.locModal);
