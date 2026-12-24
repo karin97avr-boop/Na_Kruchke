@@ -486,6 +486,27 @@ export function updateHud(game) {
     const hasDaily = save.lastDailyDate !== today;
     qDot.classList.toggle('hidden', !hasDaily);
   }
+
+  // Трофейная табличка на стене избы (главный рекорд игрока)
+  const trophyImg = el('home-trophy-img');
+  const trophyEmpty = el('home-trophy-empty');
+  const trophyPlate = el('home-trophy-plate');
+  if (trophyImg && trophyEmpty && trophyPlate) {
+    if (save.record && save.record.id) {
+      const src = `./fish/${save.record.id}.png`;
+      if (trophyImg.dataset.src !== src) {
+        trophyImg.dataset.src = src;
+        trophyImg.src = src;
+      }
+      trophyImg.classList.remove('hidden');
+      trophyEmpty.classList.add('hidden');
+      trophyPlate.textContent = `${save.record.name} • ${save.record.weight.toFixed(2)} кг`;
+    } else {
+      trophyImg.classList.add('hidden');
+      trophyEmpty.classList.remove('hidden');
+      trophyPlate.textContent = 'Рекорд: —';
+    }
+  }
 }
 
 export function setActionUI(game) {

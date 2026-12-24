@@ -1628,6 +1628,39 @@ export function createUIController(game, showErrorBanner) {
     bindClick('btn-home-starter', () => { renderGoldModal(); openModal(ui.goldModal); });
     bindClick('btn-home-sound', () => { ui.btnSound.click(); });
     bindClick('btn-home-settings', () => { ui.btnSettings.click(); });
+    bindClick('home-wall-trophy', () => {
+      const rec = game.save.record;
+      if (!rec || !rec.id) {
+        renderBagModal();
+        setBagTab('album');
+        openModal(ui.bagModal);
+        return;
+      }
+      const sp = FISH_SPECIES.find((f) => f.id === rec.id) || FISH_SPECIES[0];
+      const enc = game.save.encyclopedia[rec.id] || {};
+      const primaryLoc = LOCATIONS.find((l) => l.id === sp.locs[0]) || LOCATIONS[0];
+      openTrophyModal(
+        {
+          id: rec.id,
+          name: rec.name,
+          rarity: sp.rarity,
+          morph: enc.morph || 'normal',
+          weight: rec.weight,
+          price: Math.round(sp.basePrice * (0.7 + rec.weight * 0.55)),
+          xp: RARITY[sp.rarity]?.xp || 20,
+          tackleId: 'float',
+          tackleName: 'Личный рекорд',
+          baitId: 'worm',
+          baitName: 'Стена избы',
+          locName: primaryLoc.name,
+          seasonName: 'Трофей',
+          compareText: enc.count ? `Поймано всего: ${enc.count} шт.` : 'Ваш главный трофей!',
+          isTrophy: true,
+          isNewRecord: true,
+        },
+        true
+      );
+    });
   }
 
   return { openTrophyModal, bindEvents };
