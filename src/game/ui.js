@@ -891,14 +891,24 @@ export function createUIController(game, showErrorBanner) {
         return;
       }
       if (isAnyModalOpen()) return;
+      const rect = ui.canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+
+      // Прямой тап по 2-й донке / бубенчику при поклёвке — мгновенная подсечка!
+      if (game.rodPod && game.rodPod.state === 'bite' && game.rodPodBounds) {
+        const b = game.rodPodBounds;
+        if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) {
+          toggleRodPod(game);
+          return;
+        }
+      }
+
       if (game.state === 'fighting') {
         swipeStartX = e.clientX;
         return;
       }
       if (game.state !== 'idle' && game.state !== 'waiting') return;
-      const rect = ui.canvas.getBoundingClientRect();
-      const x = e.clientX - rect.left;
-      const y = e.clientY - rect.top;
       if (y >= getHorizonY(game) - 10 && y <= getNearWaterY(game) + 10) {
         executeCastToPoint(game, x, y);
       }

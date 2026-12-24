@@ -1227,60 +1227,112 @@ export function renderFrame(ctx, game) {
 
   drawPlayerRod(ctx, game, rod, isNight);
 
-  // Вторая удочка на стойке (Род-под) справа на берегу с колокольчиком
+  // Фотореалистичная вторая донка на стойке (Род-под) справа на берегу с живым бубенчиком
   if (game.rodPod && !isWinter) {
     const rp = game.rodPod;
     const isBiting = rp.state === 'bite';
-    const jingle = isBiting ? Math.sin(elapsed * 34) * 4 : Math.sin(elapsed * 2) * 0.4;
-    const baseX = W * 0.91;
-    const baseY = H * 0.89;
-    const tipX = W * 0.77 + jingle;
-    const tipY = H * 0.67 + (isBiting ? Math.abs(jingle) * 1.1 : 0);
+    const rockAngle = isBiting ? Math.sin(elapsed * 26) * 0.055 : Math.sin(elapsed * 1.8) * 0.006;
+    const dw = Math.min(182, W * 0.46);
+    const podImg = getCachedImage('./rods/rodpod.png');
+    const bellImg = getCachedImage('./ui/icons/bell.png');
+    const dh = podImg ? dw * (podImg.naturalHeight / Math.max(1, podImg.naturalWidth)) : dw * 0.81;
+
+    // Якорь: правый нижний край берега
+    const drawX = W - dw + 18;
+    const drawY = H * 0.885 - dh;
+    const pivotX = drawX + dw * 0.50;
+    const pivotY = drawY + dh * 0.52;
+
+    // Кончик удилища (top-left угол спрайта) с учётом покачивания
+    const relTipX = drawX + dw * 0.006 - pivotX;
+    const relTipY = drawY + dh * 0.014 - pivotY;
+    const tipX = pivotX + relTipX * Math.cos(rockAngle) - relTipY * Math.sin(rockAngle);
+    const tipY = pivotY + relTipX * Math.sin(rockAngle) + relTipY * Math.cos(rockAngle);
     const waterX = rp.x * W;
     const waterY = rp.y * H;
 
+    // Сохраняем область нажатия для подсечки тапом прямо по донке / бубенчику
+    game.rodPodBounds = {
+      x: Math.min(tipX, drawX) - 18,
+      y: Math.min(tipY, drawY) - 24,
+      w: Math.max(drawX + dw, tipX + 40) - Math.min(tipX, drawX) + 32,
+      h: Math.max(drawY + dh, tipY + 60) - Math.min(tipY, drawY) + 32,
+    };
+
     ctx.save();
-    // Тонкая леска к точке донки
-    ctx.strokeStyle = isNight ? 'rgba(186, 230, 253, 0.45)' : 'rgba(241, 245, 249, 0.55)';
-    ctx.lineWidth = 1;
+    // Тонкая леска от кончика донки к точке в воде
+    ctx.strokeStyle = isNight ? 'rgba(186, 230, 253, 0.5)' : 'rgba(241, 245, 249, 0.6)';
+    ctx.lineWidth = 1.05;
     ctx.beginPath();
     ctx.moveTo(tipX, tipY);
-    ctx.quadraticCurveTo((tipX + waterX) * 0.5, (tipY + waterY) * 0.5 + (isBiting ? 2 : 12), waterX, waterY);
+    const slackY = isBiting ? 0 : 12;
+    ctx.quadraticCurveTo((tipX + waterX) * 0.5, (tipY + waterY) * 0.5 + slackY, waterX, waterY);
     ctx.stroke();
 
-    // Тренога стойки (род-под)
-    ctx.strokeStyle = '#334155';
-    ctx.lineWidth = 2.6;
-    ctx.beginPath();
-    ctx.moveTo(baseX - 18, baseY - 22);
-    ctx.lineTo(baseX - 24, baseY + 6);
-    ctx.moveTo(baseX - 18, baseY - 22);
-    ctx.lineTo(baseX - 10, baseY + 6);
-    ctx.stroke();
+    // Рисуем фотореалистичный род-под с мягкой тенью
+    if (podImg) {
+      ctx.save();
+      ctx.translate(pivotX, pivotY);
+      ctx.rotate(rockAngle);
+      ctx.shadowColor = 'rgba(2, 6, 23, 0.58)';
+      ctx.shadowBlur = 10;
+      ctx.shadowOffsetY = 5;
+      ctx.drawImage(podImg, -dw * 0.50, -dh * 0.52, dw, dh);
+      ctx.restore();
+    }
 
-    // Бланк второй донки
-    ctx.strokeStyle = '#475569';
-    ctx.lineWidth = 3.2;
-    ctx.beginPath();
-    ctx.moveTo(baseX, baseY);
-    ctx.quadraticCurveTo(baseX - 26, baseY - 58, tipX, tipY);
-    ctx.stroke();
-
-    // Колокольчик на кончике донки
+    // Латунный бубенчик на кончике донки + золотые волны звука при поклёвке
+    const bellSwing = isBiting ? Math.sin(elapsed * 32) * 0.48 : Math.sin(elapsed * 2.2) * 0.05;
     if (isBiting) {
-      const glow = ctx.createRadialGradient(tipX, tipY, 2, tipX, tipY, 18);
+      const pulse = (elapsed * 2.4) % 1;
+      const glow = ctx.createRadialGradient(tipX, tipY + 6, 2, tipX, tipY + 6, 26);
       glow.addColorStop(0, 'rgba(251, 191, 36, 0.85)');
       glow.addColorStop(1, 'rgba(251, 191, 36, 0)');
       ctx.fillStyle = glow;
       ctx.beginPath();
-      ctx.arc(tipX, tipY, 18, 0, Math.PI * 2);
+      ctx.arc(tipX, tipY + 6, 26, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Расходящиеся волны звона
+      ctx.strokeStyle = `rgba(254, 240, 138, ${(0.8 * (1 - pulse)).toFixed(2)})`;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(tipX, tipY + 6, 8 + pulse * 18, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Подпись «ПОДСЕЧЬ!» над бубенчиком
+      ctx.font = '800 10px -apple-system, sans-serif';
+      const lbl = 'ПОДСЕЧЬ!';
+      const lw = ctx.measureText(lbl).width + 12;
+      const ly = tipY - 22;
+      ctx.fillStyle = 'rgba(217, 119, 6, 0.94)';
+      ctx.strokeStyle = 'rgba(254, 243, 199, 0.85)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(tipX - lw / 2, ly, lw, 16, 8);
+      else ctx.rect(tipX - lw / 2, ly, lw, 16);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#1c1306';
+      ctx.textAlign = 'center';
+      ctx.fillText(lbl, tipX, ly + 11.2);
+    }
+
+    ctx.save();
+    ctx.translate(tipX, tipY + 1);
+    ctx.rotate(bellSwing);
+    if (bellImg) {
+      ctx.drawImage(bellImg, -8.5, 0, 17, 17);
+    } else {
+      ctx.fillStyle = isBiting ? '#fde047' : '#d97706';
+      ctx.beginPath();
+      ctx.arc(0, 5, 4, 0, Math.PI * 2);
       ctx.fill();
     }
-    ctx.fillStyle = isBiting ? '#fde047' : '#d97706';
-    ctx.beginPath();
-    ctx.arc(tipX, tipY + 3, 3.6, 0, Math.PI * 2);
-    ctx.fill();
     ctx.restore();
+    ctx.restore();
+  } else {
+    game.rodPodBounds = null;
   }
 
   // Анимация подхвата рыбы настоящим подсаком прямо в воде

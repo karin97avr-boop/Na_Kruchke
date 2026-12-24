@@ -218,6 +218,7 @@ html, body {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 7px;
   font-size: 9.5px;
   font-weight: 700;
   color: #f1f5f9;
