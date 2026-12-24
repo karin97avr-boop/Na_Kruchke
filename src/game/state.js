@@ -404,14 +404,15 @@ export function updateHud(game) {
     const showPod = !!save.hasRodPod && !isWinterSeason(game);
     ui.rodpodPill.classList.toggle('hidden', !showPod);
     if (showPod) {
+      const bellHtml = '<img class="pill-bell-icon" src="./ui/icons/bell.png" alt="" />';
       if (!game.rodPod) {
-        ui.rodpodPill.textContent = '🔔 Поставить донку';
+        ui.rodpodPill.innerHTML = `${bellHtml}<span>Поставить донку</span>`;
         ui.rodpodPill.classList.remove('biting');
       } else if (game.rodPod.state === 'bite') {
-        ui.rodpodPill.textContent = '🔔 КЛЮЁТ НА ДОНКУ! Подсечь!';
+        ui.rodpodPill.innerHTML = `${bellHtml}<span>КЛЮЁТ НА ДОНКУ! Подсечь!</span>`;
         ui.rodpodPill.classList.add('biting');
       } else {
-        ui.rodpodPill.textContent = '🔔 2-я донка ждёт...';
+        ui.rodpodPill.innerHTML = `${bellHtml}<span>2-я донка ждёт...</span>`;
         ui.rodpodPill.classList.remove('biting');
       }
     }
