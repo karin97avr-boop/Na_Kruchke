@@ -2313,12 +2313,13 @@ html, body {
   position: absolute;
   z-index: 3;
   left: 49%;
-  bottom: 14%;
-  transform: translateX(-50%);
-  width: 42%;
+  bottom: 13.8%;
+  transform: translateX(-50%) scale(0.74);
+  transform-origin: center bottom;
+  width: 58%;
   text-align: center;
   color: #261606;
-  font-size: 7px;
+  font-size: 8px;
   font-weight: 900;
   line-height: 1;
   white-space: nowrap;
