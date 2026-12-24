@@ -1,5 +1,6 @@
 import {
   ACHIEVEMENTS,
+  ANGLER_RANKS,
   BAITS,
   BAIT_CATEGORIES,
   BAIT_ORDER,
@@ -12,6 +13,8 @@ import {
   LOCATIONS,
   MORPHS,
   MYSTERY_POOLS,
+  PROFILE_SKILLS,
+  PROFILE_TITLES,
   QUEST_POOL,
   RARITY,
   REEL_MODELS,
@@ -2032,6 +2035,187 @@ export function createUIController(game, showErrorBanner) {
       openModal(el('treasury-modal'));
     }
 
+    let profileTab = 'overview';
+
+    function getDaysInGame() {
+      const { save } = game;
+      if (!save.firstPlayDate) {
+        save.firstPlayDate = getTodayStr();
+        persistSave(save);
+      }
+      const start = new Date(`${save.firstPlayDate}T00:00:00`).getTime();
+      const now = new Date(`${getTodayStr()}T00:00:00`).getTime();
+      return Math.max(1, Math.floor((now - start) / 86400000) + 1);
+    }
+
+    function getSkillPointsLeft() {
+      const { save } = game;
+      const skills = save.skills || {};
+      const spent = PROFILE_SKILLS.reduce((sum, s) => sum + (skills[s.id] || 0), 0);
+      return Math.max(0, (save.level || 1) - spent);
+    }
+
+    function renderProfileModal() {
+      const { save } = game;
+      const head = el('profile-header');
+      const box = el('profile-content');
+      const pill = el('profile-skill-pts-pill');
+      if (!head || !box) return;
+
+      if (!save.skills) save.skills = { trophy: 0, power: 0, bite: 0, trade: 0 };
+      const freePts = getSkillPointsLeft();
+      if (pill) pill.textContent = `Очки: ${freePts}`;
+
+      const userName = (game.vkUser && game.vkUser.name) || 'Рыболов';
+      const userAvatar = (game.vkUser && game.vkUser.avatar) || './ui/icons/home.png';
+      const vipOn = isVipActive(save);
+      const vipDays = vipOn ? Math.max(1, Math.ceil((save.vipUntil - Date.now()) / 86400000)) : 0;
+      const titleObj = PROFILE_TITLES.find((t) => t.id === save.selectedTitle && t.check(save)) || PROFILE_TITLES[0];
+      const daysInGame = getDaysInGame();
+
+      head.innerHTML =
+        `<img class="profile-head-avatar" src="${userAvatar}" alt="" />` +
+        `<div class="profile-head-info">` +
+        `<div class="profile-head-name">${userName}</div>` +
+        `<div class="profile-head-chips">` +
+        `<span class="profile-chip">Ур. ${save.level}</span>` +
+        `<span class="profile-chip">${titleObj.name}</span>` +
+        `<span class="profile-chip">В игре: ${daysInGame} дн.</span>` +
+        `<button type="button" id="btn-profile-vip-chip" class="profile-chip vip">${vipOn ? `VIP: ${vipDays} дн.` : 'VIP: Нет'}</button>` +
+        `</div></div>`;
+
+      const vipChip = el('btn-profile-vip-chip');
+      if (vipChip) vipChip.addEventListener('click', () => openTreasuryModal('vip'));
+
+      document.querySelectorAll('[data-pf-tab]').forEach((btn) => {
+        btn.classList.toggle('active', btn.getAttribute('data-pf-tab') === profileTab);
+      });
+
+      if (profileTab === 'overview') {
+        let curRank = ANGLER_RANKS[0];
+        let nextRank = ANGLER_RANKS[1];
+        for (let i = 0; i < ANGLER_RANKS.length; i++) {
+          if (save.level >= ANGLER_RANKS[i].minLevel) {
+            curRank = ANGLER_RANKS[i];
+            nextRank = ANGLER_RANKS[i + 1] || null;
+          }
+        }
+        const rankPct = nextRank
+          ? Math.min(100, Math.round(((save.level - curRank.minLevel) / Math.max(1, nextRank.minLevel - curRank.minLevel)) * 100))
+          : 100;
+        const speciesCount = Object.keys(save.encyclopedia || {}).length;
+        const earnedAch = ACHIEVEMENTS.filter((a) => a.getVal(save) >= a.target).slice(0, 3);
+        const medalsHtml = [0, 1, 2]
+          .map((idx) => {
+            const a = earnedAch[idx];
+            if (!a) return '<div class="profile-medal-slot"><span>Пусто</span></div>';
+            return `<div class="profile-medal-slot earned"><img src="./ui/icons/tourney.png" style="width:22px;height:22px;object-fit:contain;" alt="" /><span>${a.title}</span></div>`;
+          })
+          .join('');
+        const recHtml = save.record && save.record.id
+          ? `<div class="tr-card highlight"><img class="tr-icon" style="width:46px;height:30px;" src="./fish/${save.record.id}.png" alt="" /><div class="tr-info"><div class="tr-title">Главный рекорд</div><div class="tr-sub">${save.record.name} • <strong>${Number(save.record.weight).toFixed(2)} кг</strong></div></div></div>`
+          : '<div class="tr-disabled-note" style="padding:10px;">Рекордов пока нет — пора на рыбалку!</div>';
+
+        box.innerHTML =
+          `<div class="tr-progress-wrap">` +
+          `<div class="j-row" style="font-size:12px;font-weight:800;color:#2b241d;"><span>Ранг ${curRank.rank} из ${ANGLER_RANKS.length}: ${curRank.name}</span><span>${nextRank ? `до «${nextRank.name}»: Ур. ${nextRank.minLevel}` : 'Макс.'}</span></div>` +
+          `<div class="tr-progress-bar"><div class="tr-progress-fill" style="width:${rankPct}%"></div></div>` +
+          `</div>` +
+          `<div class="profile-stats-grid">` +
+          `<div class="profile-stat-box"><div class="profile-stat-val">${save.caughtCount || 0}</div><div class="profile-stat-lbl">Поймано рыб</div></div>` +
+          `<div class="profile-stat-box"><div class="profile-stat-val">${speciesCount}/${FISH_SPECIES.length}</div><div class="profile-stat-lbl">Видов в альбоме</div></div>` +
+          `<div class="profile-stat-box"><div class="profile-stat-val">${save.trophyCount || 0}</div><div class="profile-stat-lbl">Трофеев</div></div>` +
+          `<div class="profile-stat-box"><div class="profile-stat-val">${save.tournamentsWon || 0}</div><div class="profile-stat-lbl">Побед в турнирах</div></div>` +
+          `</div>` +
+          recHtml +
+          `<div style="font-size:11.5px;font-weight:900;color:#4b3a28;margin-top:2px;">Витрина медалей</div>` +
+          `<div class="profile-medals-row">${medalsHtml}</div>` +
+          `<button type="button" id="btn-profile-all-ach" class="btn shop-buy-btn" style="width:100%;">Все достижения →</button>`;
+
+        const allAchBtn = el('btn-profile-all-ach');
+        if (allAchBtn) {
+          allAchBtn.addEventListener('click', () => {
+            renderAchieveTab();
+            setQuestsTab('achieve');
+            openModal(ui.questsModal);
+          });
+        }
+        return;
+      }
+
+      if (profileTab === 'skills') {
+        const skills = save.skills || {};
+        box.innerHTML =
+          `<div class="tr-progress-wrap" style="font-size:11.5px;color:#2b241d;">` +
+          `Свободных очков навыков: <strong>${freePts}</strong> (по +1 за каждый уровень)` +
+          `</div>` +
+          PROFILE_SKILLS.map((sk) => {
+            const val = skills[sk.id] || 0;
+            const canUp = freePts > 0 && val < sk.max;
+            return (
+              `<div class="tr-card">` +
+              `<div class="profile-skill-val">${val}</div>` +
+              `<div class="tr-info"><div class="tr-title">${sk.name}</div><div class="tr-sub">${sk.desc} (${val}/${sk.max})</div></div>` +
+              `<button type="button" class="btn shop-buy-btn" data-up-skill="${sk.id}" ${canUp ? '' : 'disabled'}>+</button>` +
+              `</div>`
+            );
+          }).join('');
+
+        box.querySelectorAll('[data-up-skill]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const sid = btn.getAttribute('data-up-skill');
+            const sk = PROFILE_SKILLS.find((x) => x.id === sid);
+            if (!sk) return;
+            if (getSkillPointsLeft() <= 0 || (save.skills[sid] || 0) >= sk.max) return;
+            save.skills[sid] = (save.skills[sid] || 0) + 1;
+            persistSave(save);
+            showToast(game, `Навык «${sk.name}» повышен до ${save.skills[sid]}!`);
+            renderProfileModal();
+          });
+        });
+        return;
+      }
+
+      if (profileTab === 'titles') {
+        box.innerHTML = PROFILE_TITLES.map((t) => {
+          const unlocked = t.check(save);
+          const selected = (save.selectedTitle || 'novice') === t.id;
+          return (
+            `<div class="tr-card${selected ? ' highlight' : ''}" style="${unlocked ? '' : 'opacity:0.6;'}">` +
+            `<div class="tr-info"><div class="tr-title">${t.name}</div><div class="tr-sub">${unlocked ? 'Открыт' : `Условие: ${t.req}`}</div></div>` +
+            (selected
+              ? '<span class="shop-owned-tag">Выбран</span>'
+              : `<button type="button" class="btn shop-buy-btn" data-pick-title="${t.id}" ${unlocked ? '' : 'disabled'}>Выбрать</button>`) +
+            `</div>`
+          );
+        }).join('');
+
+        box.querySelectorAll('[data-pick-title]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const tid = btn.getAttribute('data-pick-title');
+            save.selectedTitle = tid;
+            persistSave(save);
+            showToast(game, 'Титул обновлён!');
+            renderProfileModal();
+          });
+        });
+      }
+    }
+
+    function openProfileModal(tab = 'overview') {
+      profileTab = tab;
+      renderProfileModal();
+      openModal(el('profile-modal'));
+    }
+
+    bindClick('btn-home-profile', () => openProfileModal('overview'));
+    document.querySelectorAll('[data-pf-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        profileTab = btn.getAttribute('data-pf-tab') || 'overview';
+        renderProfileModal();
+      });
+    });
+
     bindClick('btn-home-treasury', () => openTreasuryModal('free'));
     document.querySelectorAll('[data-tr-tab]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -2053,7 +2237,13 @@ export function createUIController(game, showErrorBanner) {
     bindClick('btn-home-quests', () => { renderQuestsMain(); setQuestsTab('main'); openModal(ui.questsModal); });
     bindClick('btn-home-tourney', () => { renderTourneyTab(); setQuestsTab('tourney'); openModal(ui.questsModal); });
     bindClick('btn-home-vip', () => openTreasuryModal('vip'));
-    bindClick('home-profile-vip', () => openTreasuryModal('vip'));
+    const profileVipBtn = el('home-profile-vip');
+    if (profileVipBtn) {
+      profileVipBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openTreasuryModal('vip');
+      });
+    }
     bindClick('btn-home-pass', () => { renderPassModal(); openModal(ui.passModal); });
     bindClick('btn-home-gold', () => openTreasuryModal('gold'));
     bindClick('btn-home-starter', () => { renderGoldModal(); openModal(ui.goldModal); });

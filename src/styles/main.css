@@ -3383,3 +3383,140 @@ html, body {
   line-height: 1.45;
   color: #5d4a34;
 }
+
+/* ===== ПРОФИЛЬ РЫБОЛОВА ===== */
+.home-profile[role="button"] {
+  cursor: pointer;
+}
+
+.profile-modal {
+  max-width: 392px;
+}
+
+.profile-head-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #fbf4e4, #eee0c0);
+  border: 1.5px solid rgba(138, 114, 82, 0.44);
+}
+
+.profile-head-avatar {
+  width: 54px;
+  height: 54px;
+  border-radius: 12px;
+  object-fit: cover;
+  border: 2px solid #9a6d28;
+  flex-shrink: 0;
+}
+
+.profile-head-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.profile-head-name {
+  font-size: 14px;
+  font-weight: 900;
+  color: #2b241d;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.profile-head-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.profile-chip {
+  padding: 2px 6px;
+  border-radius: 99px;
+  font-size: 9.5px;
+  font-weight: 800;
+  background: rgba(138, 114, 82, 0.16);
+  border: 1px solid rgba(138, 114, 82, 0.36);
+  color: #4b3a28;
+}
+
+.profile-chip.vip {
+  background: rgba(217, 119, 6, 0.18);
+  border-color: #d97706;
+  color: #92400e;
+  cursor: pointer;
+}
+
+.profile-stats-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+}
+
+.profile-stat-box {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #fbf4e4, #efe2c4);
+  border: 1px solid rgba(138, 114, 82, 0.36);
+  text-align: center;
+}
+
+.profile-stat-val {
+  font-size: 16px;
+  font-weight: 900;
+  color: #2b241d;
+}
+
+.profile-stat-lbl {
+  font-size: 10px;
+  font-weight: 700;
+  color: #6b563e;
+  margin-top: 1px;
+}
+
+.profile-medals-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.profile-medal-slot {
+  padding: 8px 5px;
+  border-radius: 10px;
+  background: rgba(138, 114, 82, 0.12);
+  border: 1px dashed rgba(138, 114, 82, 0.42);
+  text-align: center;
+  font-size: 10px;
+  font-weight: 700;
+  color: #5d4a34;
+  min-height: 62px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+}
+
+.profile-medal-slot.earned {
+  border-style: solid;
+  border-color: #c58f2b;
+  background: linear-gradient(180deg, #fff6db, #f2d896);
+  color: #2b241d;
+}
+
+.profile-skill-val {
+  min-width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: rgba(138, 114, 82, 0.16);
+  border: 1px solid rgba(138, 114, 82, 0.42);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 900;
+  color: #2b241d;
+}

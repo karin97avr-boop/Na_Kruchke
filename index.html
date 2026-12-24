@@ -346,7 +346,7 @@
       </button>
 
       <div class="home-top">
-        <div class="home-profile glass-panel">
+        <div id="btn-home-profile" class="home-profile glass-panel" role="button" tabindex="0" title="Открыть профиль">
           <div class="home-avatar-wrap">
             <img id="home-avatar-img" class="home-avatar-img" src="./ui/icons/home.png" alt="Профиль" />
             <span id="home-level" class="home-avatar-lvl">1</span>
@@ -580,6 +580,26 @@
           <button type="button" class="treasury-tab" data-tr-tab="noads">Без рекл.</button>
         </div>
         <div id="treasury-content" class="journal-scroll treasury-content"></div>
+      </div>
+    </div>
+
+    <!-- ПРОФИЛЬ РЫБОЛОВА -->
+    <div id="profile-modal" class="modal-backdrop hidden">
+      <div class="modal-card journal-modal profile-modal">
+        <div class="journal-head">
+          <div class="journal-title-wrap">
+            <h2 class="journal-title">Профиль</h2>
+            <span id="profile-skill-pts-pill" class="journal-coins-pill">Очки: 0</span>
+          </div>
+          <button type="button" class="journal-close" data-close="profile-modal" aria-label="Закрыть">✕</button>
+        </div>
+        <div id="profile-header" class="profile-head-card"></div>
+        <div class="treasury-tabs" style="margin-top:8px;">
+          <button type="button" class="treasury-tab active" data-pf-tab="overview">Обзор</button>
+          <button type="button" class="treasury-tab" data-pf-tab="skills">Навыки</button>
+          <button type="button" class="treasury-tab" data-pf-tab="titles">Титулы</button>
+        </div>
+        <div id="profile-content" class="journal-scroll treasury-content"></div>
       </div>
     </div>
 

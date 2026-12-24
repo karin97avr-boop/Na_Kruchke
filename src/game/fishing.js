@@ -195,7 +195,8 @@ function rollBiteFish(game) {
     rawWeight = Math.min(chosen.maxW * 1.12, rawWeight * 1.25);
   }
   const weight = Number(rawWeight.toFixed(2));
-  const isTrophy = weight >= chosen.minW + (chosen.maxW - chosen.minW) * 0.78;
+  const trophySkill = Math.min(20, save.skills?.trophy || 0);
+  const isTrophy = weight >= chosen.minW + (chosen.maxW - chosen.minW) * Math.max(0.55, 0.78 - trophySkill * 0.01);
 
   const morphChance = baitId === 'boilie' ? 0.22 : (inHotspot ? 0.16 : 0.1);
   let morph = 'normal';
@@ -530,6 +531,10 @@ export function onCatchSuccess(game, usedNet, openTrophyModal) {
   if (isVipActive(save)) {
     price = Math.round(price * 1.3);
     baseXp = Math.round(baseXp * 1.3);
+  }
+  const tradeSkill = Math.min(20, save.skills?.trade || 0);
+  if (tradeSkill > 0) {
+    price = Math.round(price * (1 + tradeSkill * 0.02));
   }
   if (!fish.isSpecial) {
     save.seasonPassXp = (save.seasonPassXp || 0) + (fish.isTrophy ? 20 : 10);
@@ -1120,9 +1125,10 @@ export function updateGame(game, dt, openTrophyModal) {
       const baitMatchMult = isBaitMatchingTackle(save.selectedBait, tackle.id, false) ? 1.0 : 0.55;
       const feederCalm = tackle.id === 'feeder' ? 1.15 : 1.0;
 
+      const biteSkillMult = 1 + Math.min(20, save.skills?.bite || 0) * 0.02;
       game.waitTimer =
         ((2.2 + Math.random() * 3.4) * feederCalm) /
-        (tackle.biteBonus * cornSpeed * baitMatchMult * (inSchool ? 1.45 : 1) * (game.zhorTimer > 0 ? 1.7 : 1) * chumMult * (inChase ? 1.65 : 1));
+        (tackle.biteBonus * cornSpeed * baitMatchMult * biteSkillMult * (inSchool ? 1.45 : 1) * (game.zhorTimer > 0 ? 1.7 : 1) * chumMult * (inChase ? 1.65 : 1));
       game.nibbleTimer = 0;
       game.didNibble = false;
       game.spinPauseWindow = 0;
@@ -1273,7 +1279,8 @@ export function updateGame(game, dt, openTrophyModal) {
 
     if (game.isReeling) {
       const parrySpeed = isCountering ? 1.35 : 1.0;
-      const reelSpeed = 3.1 * drag.pullMult * tackle.speedMult * gearMult * durMult * parrySpeed;
+      const powerSkillMult = 1 + Math.min(20, save.skills?.power || 0) * 0.02;
+      const reelSpeed = 3.1 * drag.pullMult * tackle.speedMult * gearMult * durMult * parrySpeed * powerSkillMult;
       game.fishDist = Math.max(0, game.fishDist - reelSpeed * dt);
       game.tension += 28 * drag.tensionRate * lineResist * fishPull * dt;
       game.rodBend = Math.min(1, game.rodBend + dt * 5);

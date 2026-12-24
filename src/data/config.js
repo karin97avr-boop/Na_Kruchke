@@ -225,6 +225,32 @@ export const TOURNAMENT_MODES = [
 
 export const BOT_NAMES = ['Иван К.', 'Сергей М.', 'Алексей В.', 'Дмитрий С.', 'Олег Р.'];
 
+export const ANGLER_RANKS = [
+  { rank: 1, name: 'Новичок', minLevel: 1 },
+  { rank: 2, name: 'Любитель', minLevel: 3 },
+  { rank: 3, name: 'Рыболов', minLevel: 6 },
+  { rank: 4, name: 'Опытный', minLevel: 10 },
+  { rank: 5, name: 'Мастер', minLevel: 15 },
+  { rank: 6, name: 'Профи', minLevel: 22 },
+  { rank: 7, name: 'Легенда', minLevel: 30 },
+];
+
+export const PROFILE_SKILLS = [
+  { id: 'trophy', name: 'Трофейное чутьё', desc: '+1% к шансу поимки трофейной рыбы', max: 20 },
+  { id: 'power', name: 'Силовое вываживание', desc: '+2% к силе подтяжки и усталости рыбы', max: 20 },
+  { id: 'bite', name: 'Вкусная наживка', desc: '+2% к скорости поклёвки рыбы', max: 20 },
+  { id: 'trade', name: 'Выгодная торговля', desc: '+2% к цене продажи улова', max: 20 },
+];
+
+export const PROFILE_TITLES = [
+  { id: 'novice', name: 'Новичок', req: 'Доступен сразу', check: () => true },
+  { id: 'trophy_hunter', name: 'Охотник за трофеями', req: '5 трофеев', check: (s) => (s.trophyCount || 0) >= 5 },
+  { id: 'giant_slayer', name: 'Речной гигант', req: 'Рыба от 8 кг', check: (s) => (s.record?.weight || 0) >= 8 },
+  { id: 'champion', name: 'Чемпион затона', req: 'Победа в турнире', check: (s) => (s.tournamentsWon || 0) >= 1 },
+  { id: 'ichthyologist', name: 'Ихтиолог', req: '10+ видов в альбоме', check: (s) => Object.keys(s.encyclopedia || {}).length >= 10 },
+  { id: 'traveler', name: 'Путешественник', req: 'Все 8 водоёмов', check: (s) => (s.unlockedLocations || []).length >= 8 },
+];
+
 export const MYSTERY_POOLS = {
   week1: [
     { type: 'bait', id: 'maggot', qty: 20, label: 'Опарыш — 20 шт', icon: './baits/maggot.png', weight: 30 },
