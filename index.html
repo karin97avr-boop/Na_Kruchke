@@ -49,6 +49,7 @@
       </div>
 
       <div class="hud-group">
+        <button id="btn-home" type="button" class="icon-toggle glass-panel" title="В избу">🏠</button>
         <button id="btn-time" type="button" class="icon-toggle glass-panel" title="Время суток"><img class="time-img" src="./ui/icons/time-day.png" alt="Время суток" /></button>
         <button id="btn-sound" type="button" class="icon-toggle glass-panel" title="Звук"></button>
         <button id="btn-settings" type="button" class="icon-toggle glass-panel" title="Настройки"></button>
@@ -332,6 +333,161 @@
             <button id="btn-reset-save" type="button" class="btn j-btn-danger">Сбросить</button>
           </div>
         </div>
+      </div>
+    </div>
+
+    <!-- ГЛАВНЫЙ ЭКРАН: ИЗБА РЫБОЛОВА -->
+    <div id="home-screen" class="home-screen">
+      <img class="home-bg" src="./ui/cabin.jpg" alt="" aria-hidden="true" />
+      <div class="home-vignette" aria-hidden="true"></div>
+      <div class="home-lantern-glow" aria-hidden="true"></div>
+
+      <div class="home-top">
+        <div class="home-profile glass-panel">
+          <div class="home-lvl-badge">
+            <span id="home-level">1</span>
+            <span id="home-vip-crown" class="home-vip-crown hidden" title="Клуб рыболова VIP">👑</span>
+          </div>
+          <div class="home-profile-info">
+            <div class="home-game-name">Тихий Затон</div>
+            <div id="home-loc-name" class="home-loc-sub">База: Тихий затон</div>
+            <div class="home-xp-bar"><div id="home-xp-fill" class="xp-fill"></div></div>
+          </div>
+        </div>
+
+        <div class="home-top-right">
+          <div class="home-curr-row">
+            <div class="home-curr-pill glass-panel">
+              <span>🪙</span>
+              <span id="home-coins">60</span>
+            </div>
+            <button id="btn-home-gold" type="button" class="home-curr-pill home-gold-pill glass-panel" title="Магазин Золота">
+              <span class="gold-star">✦</span>
+              <span id="home-gold">0</span>
+              <span class="home-plus">+</span>
+            </button>
+          </div>
+          <div class="home-util-row">
+            <button id="btn-home-sound" type="button" class="icon-toggle glass-panel" title="Звук"></button>
+            <button id="btn-home-settings" type="button" class="icon-toggle glass-panel" title="Настройки"></button>
+          </div>
+        </div>
+      </div>
+
+      <div class="home-mid">
+        <div class="home-left-col">
+          <button id="btn-home-pass" type="button" class="home-pass-card glass-panel">
+            <div class="home-pass-top">
+              <span class="home-pass-title">Пасс сезона</span>
+              <span id="home-pass-lvl" class="home-pass-lvl">ур. 0</span>
+            </div>
+            <div class="home-pass-bar"><div id="home-pass-fill" class="home-pass-fill"></div></div>
+            <div id="home-pass-sub" class="home-pass-sub">0 / 40 XP</div>
+            <span id="home-pass-dot" class="home-notif-dot hidden">!</span>
+          </button>
+
+          <div class="home-promo-row">
+            <button id="btn-home-vip" type="button" class="home-vip-btn">
+              <span class="home-vip-ico">👑</span>
+              <span id="home-vip-lbl">VIP</span>
+            </button>
+            <button id="btn-home-starter" type="button" class="home-starter-btn glass-panel">
+              <span class="home-starter-tag">-70%</span>
+              <span class="home-starter-title">Набор новичка</span>
+              <span class="home-starter-sub">Снасть + 500 🪙</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="home-right-col">
+          <button id="btn-home-quests" type="button" class="home-side-btn glass-panel">
+            <img class="home-side-img" src="./ui/icons/quests.png" alt="Задания" />
+            <span>Задания</span>
+            <span id="home-quests-dot" class="home-notif-dot hidden">!</span>
+          </button>
+          <button id="btn-home-album" type="button" class="home-side-btn glass-panel">
+            <span class="home-side-emoji">📖</span>
+            <span id="home-album-lbl">0/17</span>
+          </button>
+          <button id="btn-home-tourney" type="button" class="home-side-btn glass-panel">
+            <span class="home-side-emoji">🏆</span>
+            <span>Турнир</span>
+          </button>
+          <button id="btn-home-records" type="button" class="home-side-btn glass-panel">
+            <span class="home-side-emoji">📊</span>
+            <span>Рекорды</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="home-bottom">
+        <div class="home-quick-row">
+          <button id="btn-home-shop" type="button" class="home-quick-btn glass-panel">
+            <img src="./ui/icons/shop.png" alt="Лавка" />
+            <span>Лавка</span>
+          </button>
+          <button id="btn-home-market" type="button" class="home-quick-btn glass-panel">
+            <img src="./ui/icons/bag.png" alt="Рынок" />
+            <span id="home-keep-lbl">Садок 0/15</span>
+          </button>
+          <button id="btn-home-gear" type="button" class="home-quick-btn glass-panel">
+            <img src="./ui/icons/tackle-spinning.png" alt="Снасти" />
+            <span>Снасти</span>
+          </button>
+        </div>
+
+        <div class="home-cta-row">
+          <button id="btn-home-locs" type="button" class="home-cta home-cta-locs">
+            <img src="./ui/icons/map.png" alt="Водоёмы" />
+            <span>Водоёмы</span>
+          </button>
+          <button id="btn-home-play" type="button" class="home-cta home-cta-play">
+            <span>На рыбалку</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- МОДАЛКА VIP (КЛУБ РЫБОЛОВА) -->
+    <div id="vip-modal" class="modal-backdrop hidden">
+      <div class="modal-card journal-modal">
+        <div class="journal-head">
+          <div class="journal-title-wrap">
+            <h2 class="journal-title">👑 Клуб рыболова</h2>
+            <span id="vip-status-pill" class="journal-coins-pill">Не активен</span>
+          </div>
+          <button type="button" class="journal-close" data-close="vip-modal" aria-label="Закрыть">✕</button>
+        </div>
+        <div id="vip-content" class="journal-scroll" style="display:flex;flex-direction:column;gap:8px;"></div>
+      </div>
+    </div>
+
+    <!-- МОДАЛКА ПАССА СЕЗОНА -->
+    <div id="pass-modal" class="modal-backdrop hidden">
+      <div class="modal-card journal-modal">
+        <div class="journal-head">
+          <div class="journal-title-wrap">
+            <h2 class="journal-title">Пасс сезона</h2>
+            <span id="pass-lvl-pill" class="journal-coins-pill">Ур. 0 / 20</span>
+          </div>
+          <button type="button" class="journal-close" data-close="pass-modal" aria-label="Закрыть">✕</button>
+        </div>
+        <div id="pass-header-box" style="flex-shrink:0;"></div>
+        <div id="pass-list" class="journal-scroll" style="display:flex;flex-direction:column;gap:7px;"></div>
+      </div>
+    </div>
+
+    <!-- МОДАЛКА ЗОЛОТА И НАБОРА НОВИЧКА -->
+    <div id="gold-modal" class="modal-backdrop hidden">
+      <div class="modal-card journal-modal">
+        <div class="journal-head">
+          <div class="journal-title-wrap">
+            <h2 class="journal-title">Золото и наборы</h2>
+            <span id="gold-modal-pill" class="journal-coins-pill">0 ✦</span>
+          </div>
+          <button type="button" class="journal-close" data-close="gold-modal" aria-label="Закрыть">✕</button>
+        </div>
+        <div id="gold-content" class="journal-scroll" style="display:flex;flex-direction:column;gap:8px;"></div>
       </div>
     </div>
 

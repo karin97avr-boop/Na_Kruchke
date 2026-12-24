@@ -19,6 +19,7 @@ import {
 } from '../data/config.js';
 import { safeVibrate } from '../systems/audio.js';
 import { ensureNpcOrder, persistSave } from '../systems/save.js';
+import { getKeepnetCap, isVipActive } from '../systems/vkPayments.js';
 import {
   addFloatingText,
   addXp,
@@ -508,7 +509,14 @@ export function onCatchSuccess(game, usedNet, openTrophyModal) {
   let isFod = false;
   let isNpcOrder = false;
   let isNewRecord = false;
-  const baseXp = fish.isSpecial ? 10 : ((RARITY[fish.rarity]?.xp || 14) + (fish.isTrophy ? 20 : 0));
+  let baseXp = fish.isSpecial ? 10 : ((RARITY[fish.rarity]?.xp || 14) + (fish.isTrophy ? 20 : 0));
+  if (isVipActive(save)) {
+    price = Math.round(price * 1.3);
+    baseXp = Math.round(baseXp * 1.3);
+  }
+  if (!fish.isSpecial) {
+    save.seasonPassXp = (save.seasonPassXp || 0) + (fish.isTrophy ? 20 : 10);
+  }
   let compareText = `${loc.name} • ${season.name}`;
 
   if (!fish.isSpecial) {
@@ -654,15 +662,16 @@ export function resolvePendingCatch(game, action) {
     showToast(game, `Отпущено на волю: +${entry.xp} XP и +1 репутация!`);
   } else if (action === 'keep') {
     if (!Array.isArray(save.keepnet)) save.keepnet = [];
-    if (save.keepnet.length >= 15) {
+    const cap = getKeepnetCap(save);
+    if (save.keepnet.length >= cap) {
       save.coins += entry.price;
       addXp(game, entry.xp);
-      showToast(game, `Садок полон (15/15) — продано за +${entry.price} 🪙`);
+      showToast(game, `Садок полон (${cap}/${cap}) — продано за +${entry.price} 🪙`);
     } else {
       save.keepnet.unshift(entry);
       addXp(game, entry.xp);
-      addFloatingText(game, `В САДОК (${save.keepnet.length}/15)`, game.W * 0.5, game.H * 0.46, '#34d399');
-      showToast(game, `${entry.name} в садке (${save.keepnet.length}/15) • +${entry.xp} XP`);
+      addFloatingText(game, `В САДОК (${save.keepnet.length}/${cap})`, game.W * 0.5, game.H * 0.46, '#34d399');
+      showToast(game, `${entry.name} в садке (${save.keepnet.length}/${cap}) • +${entry.xp} XP`);
     }
   } else {
     save.coins += entry.price;

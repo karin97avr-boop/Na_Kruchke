@@ -1631,7 +1631,7 @@ html, body {
   top: calc(max(8px, env(safe-area-inset-top)) + 116px);
   left: 50%;
   transform: translateX(-50%);
-  z-index: 40;
+  z-index: 65;
   padding: 7px 14px;
   border-radius: 99px;
   font-size: 12px;
@@ -2197,4 +2197,523 @@ html, body {
 .side-btn .side-svg:has(.hud-photo-icon) {
   width: 34px;
   height: 34px;
+}
+
+/* =========================================================
+   ГЛАВНЫЙ ЭКРАН: ИЗБА РЫБОЛОВА (CABIN HUB)
+   ========================================================= */
+.home-screen {
+  position: absolute;
+  inset: 0;
+  z-index: 45;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: max(10px, env(safe-area-inset-top)) 10px max(12px, env(safe-area-inset-bottom));
+  overflow: hidden;
+  transition: opacity 0.28s ease, transform 0.28s ease;
+}
+
+.home-screen.closing {
+  opacity: 0;
+  transform: scale(1.03);
+  pointer-events: none;
+}
+
+.home-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: 0;
+  pointer-events: none;
+  user-select: none;
+}
+
+.home-vignette {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(8, 12, 20, 0.62) 0%, rgba(8, 12, 20, 0.08) 26%, rgba(8, 12, 20, 0.06) 66%, rgba(8, 12, 20, 0.78) 100%);
+}
+
+.home-lantern-glow {
+  position: absolute;
+  right: 14%;
+  top: 47%;
+  width: 130px;
+  height: 130px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(251, 191, 36, 0.34) 0%, rgba(245, 158, 11, 0.1) 48%, transparent 72%);
+  z-index: 1;
+  pointer-events: none;
+  animation: lanternBreath 3.4s ease-in-out infinite;
+}
+
+@keyframes lanternBreath {
+  0%, 100% { opacity: 0.75; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.1); }
+}
+
+.home-top,
+.home-mid,
+.home-bottom {
+  position: relative;
+  z-index: 2;
+}
+
+.home-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.home-profile {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px 6px 6px;
+  border-radius: 16px;
+  background: rgba(10, 15, 26, 0.68);
+  border-color: rgba(255, 255, 255, 0.18);
+  min-width: 0;
+  flex: 1;
+  max-width: 215px;
+}
+
+.home-lvl-badge {
+  position: relative;
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  background: linear-gradient(180deg, #df9c27 0%, #b87112 100%);
+  border: 1.5px solid rgba(254, 243, 199, 0.7);
+  color: #fffdf8;
+  font-size: 15px;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+}
+
+.home-vip-crown {
+  position: absolute;
+  top: -8px;
+  right: -7px;
+  font-size: 13px;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.7));
+}
+
+.home-profile-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.home-game-name {
+  font-size: 13px;
+  font-weight: 900;
+  color: #fef3c7;
+  line-height: 1.1;
+  letter-spacing: 0.01em;
+}
+
+.home-loc-sub {
+  font-size: 9.5px;
+  font-weight: 700;
+  color: #cbd5e1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-top: 1px;
+}
+
+.home-xp-bar {
+  height: 4px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.16);
+  overflow: hidden;
+  margin-top: 4px;
+}
+
+.home-top-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 5px;
+}
+
+.home-curr-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.home-curr-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: 99px;
+  background: rgba(10, 15, 26, 0.72);
+  border-color: rgba(255, 255, 255, 0.18);
+  color: #f8fafc;
+  font-size: 11.5px;
+  font-weight: 800;
+}
+
+.home-gold-pill {
+  cursor: pointer;
+  border-color: rgba(251, 191, 36, 0.52);
+  padding-right: 4px;
+}
+
+.gold-star {
+  color: #fbbf24;
+  font-size: 12px;
+}
+
+.home-plus {
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #df9c27, #b87112);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+.home-util-row {
+  display: flex;
+  gap: 5px;
+}
+
+.home-mid {
+  flex: 1;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding-top: 8px;
+  gap: 8px;
+}
+
+.home-left-col {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  width: 168px;
+}
+
+.home-pass-card {
+  position: relative;
+  text-align: left;
+  padding: 8px 10px;
+  border-radius: 14px;
+  background: rgba(10, 15, 26, 0.72);
+  border: 1px solid rgba(251, 191, 36, 0.55);
+  color: #f8fafc;
+  cursor: pointer;
+  width: 100%;
+}
+
+.home-pass-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.home-pass-title {
+  color: #fde68a;
+}
+
+.home-pass-lvl {
+  color: #e2e8f0;
+  font-size: 10px;
+}
+
+.home-pass-bar {
+  height: 5px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.16);
+  overflow: hidden;
+  margin-top: 5px;
+}
+
+.home-pass-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #fbbf24, #34d399);
+  border-radius: 99px;
+}
+
+.home-pass-sub {
+  font-size: 9.5px;
+  color: #cbd5e1;
+  margin-top: 3px;
+  font-weight: 700;
+}
+
+.home-promo-row {
+  display: flex;
+  gap: 6px;
+  align-items: stretch;
+}
+
+.home-vip-btn {
+  width: 50px;
+  flex-shrink: 0;
+  border-radius: 13px;
+  border: 1.5px solid rgba(254, 243, 199, 0.72);
+  background: linear-gradient(180deg, #f59e0b 0%, #b45309 100%);
+  color: #fffdf7;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  padding: 6px 4px;
+  font-size: 10px;
+  font-weight: 900;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(180, 83, 9, 0.45);
+}
+
+.home-vip-ico {
+  font-size: 16px;
+  line-height: 1;
+}
+
+.home-starter-btn {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  border-radius: 13px;
+  padding: 6px 8px;
+  text-align: left;
+  background: rgba(14, 22, 36, 0.78);
+  border: 1px solid rgba(56, 189, 248, 0.55);
+  color: #f8fafc;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.home-starter-tag {
+  position: absolute;
+  top: -6px;
+  right: 6px;
+  background: #dc2626;
+  color: #fff;
+  font-size: 8.5px;
+  font-weight: 900;
+  padding: 1px 5px;
+  border-radius: 99px;
+}
+
+.home-starter-title {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #fef3c7;
+  line-height: 1.15;
+}
+
+.home-starter-sub {
+  font-size: 9px;
+  color: #7dd3fc;
+  font-weight: 700;
+  margin-top: 2px;
+}
+
+.home-right-col {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.home-side-btn {
+  position: relative;
+  width: 54px;
+  height: 54px;
+  border-radius: 15px;
+  background: rgba(10, 15, 26, 0.64);
+  border-color: rgba(255, 255, 255, 0.2);
+  color: #f8fafc;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 4px;
+  font-size: 9px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.home-side-img {
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
+}
+
+.home-side-emoji {
+  font-size: 19px;
+  line-height: 1;
+}
+
+.home-notif-dot {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 16px;
+  height: 16px;
+  border-radius: 99px;
+  background: #ef4444;
+  border: 1.5px solid #fff;
+  color: #fff;
+  font-size: 9.5px;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 3px;
+}
+
+.home-bottom {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.home-quick-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 7px;
+}
+
+.home-quick-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 6px;
+  border-radius: 13px;
+  background: rgba(10, 15, 26, 0.72);
+  border-color: rgba(255, 255, 255, 0.2);
+  color: #f8fafc;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.home-quick-btn img {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.home-cta-row {
+  display: grid;
+  grid-template-columns: 1fr 1.28fr;
+  gap: 8px;
+}
+
+.home-cta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 13px 12px;
+  border-radius: 15px;
+  font-size: 15px;
+  font-weight: 900;
+  cursor: pointer;
+  letter-spacing: 0.01em;
+  transition: transform 0.12s ease;
+}
+
+.home-cta:active {
+  transform: scale(0.97);
+}
+
+.home-cta img {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+}
+
+.home-cta-locs {
+  background: linear-gradient(180deg, #335670 0%, #20394f 100%);
+  border: 1.5px solid rgba(186, 230, 253, 0.4);
+  color: #f8fafc;
+  box-shadow: 0 6px 18px rgba(15, 32, 48, 0.55);
+}
+
+.home-cta-play {
+  background: linear-gradient(180deg, #e5a32b 0%, #c27812 100%);
+  border: 1.5px solid rgba(254, 243, 199, 0.7);
+  color: #fffdf8;
+  box-shadow: 0 6px 22px rgba(194, 120, 18, 0.55);
+}
+
+/* Строки Пасса сезона в винтажном журнале */
+.pass-row {
+  display: grid;
+  grid-template-columns: 36px 1fr 1fr;
+  gap: 6px;
+  align-items: center;
+  background: rgba(251, 248, 240, 0.86);
+  border: 1px solid rgba(138, 114, 82, 0.32);
+  border-radius: 11px;
+  padding: 7px 8px;
+}
+
+.pass-row.reached {
+  border-color: rgba(180, 118, 18, 0.55);
+  background: rgba(255, 251, 238, 0.96);
+}
+
+.pass-lvl-num {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: rgba(138, 114, 82, 0.16);
+  color: #463a2c;
+  font-size: 12px;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pass-row.reached .pass-lvl-num {
+  background: linear-gradient(180deg, #df9c27, #c27812);
+  color: #fffdf8;
+}
+
+.pass-track-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  font-size: 10px;
+  font-weight: 800;
+  color: #2b241d;
+}
+
+.pass-track-cell.pro {
+  border-left: 1px dashed rgba(138, 114, 82, 0.32);
+  padding-left: 6px;
 }

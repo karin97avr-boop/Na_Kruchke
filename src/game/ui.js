@@ -25,6 +25,15 @@ import { drawRealisticFish, drawTrophyStage } from '../render/fish.js';
 import { closeModal, isAnyModalOpen, openModal } from '../systems/modals.js';
 import { ensureDailyMarket, exportSaveJson, parseImportedSave, persistSave, resetSaveStorage } from '../systems/save.js';
 import {
+  getKeepnetCap,
+  getSeasonPassLevel,
+  isVipActive,
+  isVkEnvironment,
+  purchaseVkProduct,
+  SEASON_PASS_LEVELS,
+  VK_PRODUCTS,
+} from '../systems/vkPayments.js';
+import {
   addRipple,
   addSplash,
   executeCastToPoint,
@@ -193,9 +202,10 @@ export function createUIController(game, showErrorBanner) {
     }
     if (ui.btnCatchKeep) {
       const keepCount = (game.save.keepnet || []).length;
-      const canKeep = needsChoice && keepCount < 15;
+      const keepCap = getKeepnetCap(game.save);
+      const canKeep = needsChoice && keepCount < keepCap;
       ui.btnCatchKeep.classList.toggle('hidden', !canKeep);
-      if (canKeep) ui.btnCatchKeep.textContent = `В садок (${keepCount}/15)`;
+      if (canKeep) ui.btnCatchKeep.textContent = `В садок (${keepCount}/${keepCap})`;
     }
     if (ui.btnCatchClose) {
       ui.btnCatchClose.classList.toggle('hidden', needsChoice);
@@ -393,7 +403,8 @@ export function createUIController(game, showErrorBanner) {
   function renderShopGearAndRepair() {
     const { save } = game;
     syncShopCoins();
-    const repairCost = Math.max(10, Math.round((100 - save.durability) * 0.6));
+    const vipFreeRepair = isVipActive(save);
+    const repairCost = vipFreeRepair ? 0 : Math.max(10, Math.round((100 - save.durability) * 0.6));
 
     const gearCats = [
       { id: 'rods', name: 'Удилища' },
@@ -548,7 +559,7 @@ export function createUIController(game, showErrorBanner) {
     }
 
     ui.shopRepairList.innerHTML =
-      `<div class="list-item"><div class="shop-item-info"><div class="shop-item-title">Ремонт снасти (${save.durability}%)</div><div class="shop-item-desc">Восстановить прочность до 100%</div></div><button type="button" id="buy-repair" class="btn shop-equip-btn">${repairCost} 🪙</button></div>` +
+      `<div class="list-item"><div class="shop-item-info"><div class="shop-item-title">Ремонт снасти (${save.durability}%)</div><div class="shop-item-desc">${vipFreeRepair ? 'Бесплатно по Клубу рыболова (VIP)' : 'Восстановить прочность до 100%'}</div></div><button type="button" id="buy-repair" class="btn shop-equip-btn">${vipFreeRepair ? 'Бесплатно' : `${repairCost} 🪙`}</button></div>` +
       `<div class="list-item"><div class="shop-item-info"><div class="shop-item-title">Деревянные мостки</div><div class="shop-item-desc">Бонус: +15% к максимальной дальности заброса</div></div>${save.hasPier ? '<span class="shop-owned-tag">Куплено</span>' : '<button type="button" id="buy-pier" class="btn shop-buy-btn">120 🪙</button>'}</div>` +
       `<div class="list-item"><div class="shop-item-info"><div class="shop-item-title">Рыбацкая лодка</div><div class="shop-item-desc">Глубокие ямы: +25% к редкой рыбе и крупнее трофеи</div></div>${save.hasBoat ? '<span class="shop-owned-tag">Куплено</span>' : '<button type="button" id="buy-boat" class="btn shop-buy-btn">260 🪙</button>'}</div>` +
       `<div class="list-item"><div class="shop-item-info"><div class="shop-item-title">Стойка для 2-й удочки (Род-под)</div><div class="shop-item-desc">Донка с колокольчиком на берегу — ловите на 2 удочки одновременно!</div></div>${save.hasRodPod ? '<span class="shop-owned-tag">Куплено</span>' : '<button type="button" id="buy-rodpod" class="btn shop-buy-btn">340 🪙</button>'}</div>`;
@@ -625,12 +636,13 @@ export function createUIController(game, showErrorBanner) {
       .join('');
 
     const keepnet = save.keepnet || [];
+    const keepCap = getKeepnetCap(save);
     const getMarketPrice = (item) => (demandIds.includes(item.id) ? Math.round(item.price * 1.35) : item.price);
     const totalKeepValue = keepnet.reduce((acc, it) => acc + getMarketPrice(it), 0);
 
     let bagHtml =
       `<div class="list-item" style="flex-direction:column;align-items:stretch;gap:6px;">` +
-      `<div class="j-row"><span class="shop-item-title j-accent-gold">Рыбный рынок • Спрос дня</span><span class="j-badge">Садок ${keepnet.length}/15</span></div>` +
+      `<div class="j-row"><span class="shop-item-title j-accent-gold">Рыбный рынок • Спрос дня</span><span class="j-badge">Садок ${keepnet.length}/${keepCap}</span></div>` +
       `<div class="guide-chips">${demandChips}</div>` +
       (keepnet.length
         ? `<button type="button" id="btn-sell-keepnet" class="btn shop-buy-btn" style="width:100%;padding:8px 12px;font-size:12px;">Продать весь садок (+${totalKeepValue} 🪙)</button>`
@@ -1362,6 +1374,260 @@ export function createUIController(game, showErrorBanner) {
       setBagTab('list');
       openModal(ui.bagModal);
     });
+
+    // =========================================================
+    // ГЛАВНЫЙ ЭКРАН «ИЗБА РЫБОЛОВА» И МОДАЛКИ МОНЕТИЗАЦИИ (VK)
+    // =========================================================
+    function enterWaterFromHome() {
+      if (!ui.homeScreen) return;
+      if (game.sound && game.sound.ensureReady) game.sound.ensureReady();
+      ui.homeScreen.classList.add('closing');
+      setTimeout(() => {
+        ui.homeScreen.classList.add('hidden');
+        ui.homeScreen.classList.remove('closing');
+      }, 260);
+    }
+
+    function returnToHomeCabin() {
+      if (!ui.homeScreen) return;
+      if (game.state !== 'idle') resetToIdle(game);
+      ui.homeScreen.classList.remove('hidden', 'closing');
+      updateHud(game);
+    }
+
+    async function handleVkPurchase(productId, onGranted) {
+      const res = await purchaseVkProduct(productId);
+      if (!res.ok) {
+        showToast(game, res.reason || 'Покупка отменена');
+        return;
+      }
+      onGranted(res.product, res.mode);
+      persistSave(game.save);
+      updateHud(game);
+    }
+
+    function applyRewardObj(rew) {
+      const { save } = game;
+      if (rew.type === 'coins') {
+        save.coins += rew.amount;
+      } else if (rew.type === 'gold') {
+        save.gold = (save.gold || 0) + rew.amount;
+      } else if (rew.type === 'bait') {
+        if (!save.unlockedBaits.includes(rew.baitId)) save.unlockedBaits.push(rew.baitId);
+        save.baitCounts[rew.baitId] = (save.baitCounts[rew.baitId] || 0) + rew.amount;
+      }
+    }
+
+    function renderVipModal() {
+      const { save } = game;
+      const box = el('vip-content');
+      const pill = el('vip-status-pill');
+      if (!box) return;
+      const vipOn = isVipActive(save);
+      const daysLeft = vipOn ? Math.max(1, Math.ceil((save.vipUntil - Date.now()) / 86400000)) : 0;
+      if (pill) pill.textContent = vipOn ? `Активен (${daysLeft} д.)` : 'Не активен';
+
+      const prod = VK_PRODUCTS.vip_30d;
+      const modeHint = isVkEnvironment() ? 'Оплата через VK Pay' : 'Демо-режим VK Pay (вне ВК)';
+      box.innerHTML =
+        `<div class="list-item" style="flex-direction:column;align-items:stretch;gap:6px;">` +
+        `<div class="shop-item-title j-accent-gold">Преимущества Клуба рыболова</div>` +
+        `<div class="j-row"><span>Бонус к монетам и опыту за улов</span><strong class="j-accent-green">+30%</strong></div>` +
+        `<div class="j-row"><span>Вместимость садка</span><strong class="j-accent-green">30 мест</strong></div>` +
+        `<div class="j-row"><span>Ремонт снастей в Лавке</span><strong class="j-accent-green">Бесплатно</strong></div>` +
+        `<div class="j-row"><span>Золотая корона в профиле</span><strong class="j-accent-gold">👑 VIP</strong></div>` +
+        `</div>` +
+        `<div class="list-item"><div class="shop-item-info"><div class="shop-item-title">${prod.title}</div><div class="shop-item-desc">${modeHint}</div></div><button type="button" id="btn-buy-vip" class="btn shop-buy-btn">${prod.priceLabel}</button></div>`;
+
+      const buyBtn = el('btn-buy-vip');
+      if (buyBtn) {
+        buyBtn.addEventListener('click', () => {
+          handleVkPurchase('vip_30d', (_, mode) => {
+            const base = Math.max(Date.now(), save.vipUntil || 0);
+            save.vipUntil = base + 30 * 86400000;
+            showToast(game, `👑 Клуб рыболова активирован на 30 дней!${mode === 'demo' ? ' (тест)' : ''}`);
+            renderVipModal();
+          });
+        });
+      }
+    }
+
+    function renderPassModal() {
+      const { save } = game;
+      const headBox = el('pass-header-box');
+      const list = el('pass-list');
+      const pill = el('pass-lvl-pill');
+      if (!list) return;
+      const curLvl = getSeasonPassLevel(save);
+      if (pill) pill.textContent = `Ур. ${curLvl} / 20`;
+
+      if (headBox) {
+        const prod = VK_PRODUCTS.season_pass_pro;
+        headBox.innerHTML = save.seasonPassPremium
+          ? `<div class="list-item" style="justify-content:center;"><span class="shop-owned-tag">✦ Золотой Пасс сезона активен</span></div>`
+          : `<div class="list-item"><div class="shop-item-info"><div class="shop-item-title j-accent-gold">Золотой Пасс сезона</div><div class="shop-item-desc">Откройте 20 элитных наград: Золото, крэнки, живец и монеты</div></div><button type="button" id="btn-buy-pass" class="btn shop-buy-btn">${prod.priceLabel}</button></div>`;
+        const buyPass = el('btn-buy-pass');
+        if (buyPass) {
+          buyPass.addEventListener('click', () => {
+            handleVkPurchase('season_pass_pro', (_, mode) => {
+              save.seasonPassPremium = true;
+              showToast(game, `✦ Золотой Пасс сезона открыт!${mode === 'demo' ? ' (тест)' : ''}`);
+              renderPassModal();
+            });
+          });
+        }
+      }
+
+      list.innerHTML = SEASON_PASS_LEVELS.map((row) => {
+        const reached = curLvl >= row.level;
+        const freeClaimed = (save.seasonPassClaimedFree || []).includes(row.level);
+        const proClaimed = (save.seasonPassClaimedPro || []).includes(row.level);
+
+        const freeBtn = freeClaimed
+          ? '<span class="shop-owned-tag">Забрано</span>'
+          : (reached
+            ? `<button type="button" class="btn shop-equip-btn" style="padding:4px 8px;font-size:10px;" data-claim-free="${row.level}">Забрать</button>`
+            : '<span class="j-muted" style="font-size:9.5px;">Бесплатно</span>');
+
+        const proBtn = proClaimed
+          ? '<span class="shop-owned-tag">Забрано</span>'
+          : (reached && save.seasonPassPremium
+            ? `<button type="button" class="btn shop-buy-btn" style="padding:4px 8px;font-size:10px;" data-claim-pro="${row.level}">Забрать</button>`
+            : `<span class="j-accent-gold" style="font-size:9.5px;">${save.seasonPassPremium ? 'Золотой' : '🔒 Золотой'}</span>`);
+
+        return `<div class="pass-row${reached ? ' reached' : ''}"><div class="pass-lvl-num">${row.level}</div><div class="pass-track-cell"><span>${row.freeReward.label}</span>${freeBtn}</div><div class="pass-track-cell pro"><span>${row.proReward.label}</span>${proBtn}</div></div>`;
+      }).join('');
+
+      list.querySelectorAll('[data-claim-free]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const lvl = Number(btn.getAttribute('data-claim-free'));
+          const row = SEASON_PASS_LEVELS.find((r) => r.level === lvl);
+          if (!row || save.seasonPassClaimedFree.includes(lvl)) return;
+          save.seasonPassClaimedFree.push(lvl);
+          applyRewardObj(row.freeReward);
+          persistSave(save);
+          updateHud(game);
+          renderPassModal();
+          showToast(game, `Награда Пасса (ур. ${lvl}): ${row.freeReward.label}`);
+        });
+      });
+
+      list.querySelectorAll('[data-claim-pro]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const lvl = Number(btn.getAttribute('data-claim-pro'));
+          const row = SEASON_PASS_LEVELS.find((r) => r.level === lvl);
+          if (!row || !save.seasonPassPremium || save.seasonPassClaimedPro.includes(lvl)) return;
+          save.seasonPassClaimedPro.push(lvl);
+          applyRewardObj(row.proReward);
+          persistSave(save);
+          updateHud(game);
+          renderPassModal();
+          showToast(game, `Золотая награда (ур. ${lvl}): ${row.proReward.label}`);
+        });
+      });
+    }
+
+    function renderGoldModal() {
+      const { save } = game;
+      const box = el('gold-content');
+      const pill = el('gold-modal-pill');
+      if (!box) return;
+      if (pill) pill.textContent = `${save.gold || 0} ✦`;
+
+      const modeHint = isVkEnvironment() ? 'Оплата голосами VK' : 'Демо-режим VK Pay (вне ВК)';
+      const starterHtml = save.starterPackBought
+        ? ''
+        : `<div class="list-item j-player-row"><div class="shop-item-info"><div class="shop-item-title j-accent-rust">🎁 Набор новичка (-70%)</div><div class="shop-item-desc">${VK_PRODUCTS.starter_pack.desc}</div></div><button type="button" id="btn-buy-starter" class="btn shop-buy-btn">${VK_PRODUCTS.starter_pack.priceLabel}</button></div>`;
+
+      const goldSpendHtml =
+        `<div class="guide-lbl" style="padding:2px 2px 0;">Потратить Золото (✦)</div>` +
+        `<div class="list-item"><div class="shop-item-info"><div class="shop-item-title">Элитный прикорм (ЖОР ×2)</div><div class="shop-item-desc">Мгновенно включает ЖОР ×2 на 5 минут</div></div><button type="button" id="btn-spend-zhor" class="btn shop-equip-btn">15 ✦</button></div>` +
+        `<div class="list-item"><div class="shop-item-info"><div class="shop-item-title">Расширение садка (+15 мест)</div><div class="shop-item-desc">Увеличивает садок навсегда (сейчас ${getKeepnetCap(save)} мест)</div></div><button type="button" id="btn-spend-keepcap" class="btn shop-equip-btn">35 ✦</button></div>`;
+
+      const goldPacks = ['gold_50', 'gold_150', 'gold_400', 'gold_1000']
+        .map((id) => {
+          const p = VK_PRODUCTS[id];
+          return `<div class="list-item"><div class="shop-item-info"><div class="shop-item-title"><span class="j-accent-gold">✦</span> ${p.title}</div><div class="shop-item-desc">${modeHint}</div></div><button type="button" class="btn shop-buy-btn" data-buy-gold="${id}">${p.priceLabel}</button></div>`;
+        })
+        .join('');
+
+      box.innerHTML = starterHtml + goldSpendHtml + `<div class="guide-lbl" style="padding:4px 2px 0;">Пополнить Золото</div>` + goldPacks;
+
+      const starterBtn = el('btn-buy-starter');
+      if (starterBtn) {
+        starterBtn.addEventListener('click', () => {
+          handleVkPurchase('starter_pack', (_, mode) => {
+            save.starterPackBought = true;
+            save.coins += 500;
+            if (!save.ownedRods.includes('carbon_match')) save.ownedRods.push('carbon_match');
+            save.selectedRod = 'carbon_match';
+            if (!save.ownedReels.includes('silver_2000')) save.ownedReels.push('silver_2000');
+            save.selectedReel = 'silver_2000';
+            for (const [bid, qty] of [['wobbler', 5], ['boilie', 5], ['livebait', 5]]) {
+              if (!save.unlockedBaits.includes(bid)) save.unlockedBaits.push(bid);
+              save.baitCounts[bid] = (save.baitCounts[bid] || 0) + qty;
+            }
+            showToast(game, `🎁 Набор новичка получен! +500 🪙 и снасти${mode === 'demo' ? ' (тест)' : ''}`);
+            renderGoldModal();
+          });
+        });
+      }
+
+      const zhorBtn = el('btn-spend-zhor');
+      if (zhorBtn) {
+        zhorBtn.addEventListener('click', () => {
+          if ((save.gold || 0) < 15) { showToast(game, 'Недостаточно Золота (нужно 15 ✦)'); return; }
+          save.gold -= 15;
+          game.zhorTimer = 300;
+          persistSave(save);
+          updateHud(game);
+          renderGoldModal();
+          showToast(game, '🔥 Элитный прикорм активирован: ЖОР ×2 на 5 минут!');
+        });
+      }
+
+      const capBtn = el('btn-spend-keepcap');
+      if (capBtn) {
+        capBtn.addEventListener('click', () => {
+          if ((save.gold || 0) < 35) { showToast(game, 'Недостаточно Золота (нужно 35 ✦)'); return; }
+          save.gold -= 35;
+          save.keepnetExtraCap = (save.keepnetExtraCap || 0) + 15;
+          persistSave(save);
+          updateHud(game);
+          renderGoldModal();
+          showToast(game, `Садок расширен! Теперь ${getKeepnetCap(save)} мест.`);
+        });
+      }
+
+      box.querySelectorAll('[data-buy-gold]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const pid = btn.getAttribute('data-buy-gold');
+          handleVkPurchase(pid, (prod, mode) => {
+            save.gold = (save.gold || 0) + prod.gold;
+            showToast(game, `Зачислено +${prod.gold} ✦ Золота!${mode === 'demo' ? ' (тест)' : ''}`);
+            renderGoldModal();
+          });
+        });
+      });
+    }
+
+    if (ui.btnHome) ui.btnHome.addEventListener('click', returnToHomeCabin);
+    const bindClick = (id, fn) => { const n = el(id); if (n) n.addEventListener('click', fn); };
+    bindClick('btn-home-play', enterWaterFromHome);
+    bindClick('btn-home-locs', () => { renderLocationsModal(); openModal(ui.locModal); });
+    bindClick('btn-home-shop', () => { renderShopBaits(); renderShopGearAndRepair(); setShopTab('baits'); openModal(ui.shopModal); });
+    bindClick('btn-home-gear', () => { renderShopBaits(); renderShopGearAndRepair(); setShopTab('gear'); openModal(ui.shopModal); });
+    bindClick('btn-home-market', () => { renderBagModal(); setBagTab('list'); openModal(ui.bagModal); });
+    bindClick('btn-home-album', () => { renderBagModal(); setBagTab('album'); openModal(ui.bagModal); });
+    bindClick('btn-home-records', () => { renderBagModal(); setBagTab('stats'); openModal(ui.bagModal); });
+    bindClick('btn-home-quests', () => { renderQuestsMain(); setQuestsTab('main'); openModal(ui.questsModal); });
+    bindClick('btn-home-tourney', () => { renderTourneyTab(); setQuestsTab('tourney'); openModal(ui.questsModal); });
+    bindClick('btn-home-vip', () => { renderVipModal(); openModal(ui.vipModal); });
+    bindClick('btn-home-pass', () => { renderPassModal(); openModal(ui.passModal); });
+    bindClick('btn-home-gold', () => { renderGoldModal(); openModal(ui.goldModal); });
+    bindClick('btn-home-starter', () => { renderGoldModal(); openModal(ui.goldModal); });
+    bindClick('btn-home-sound', () => { ui.btnSound.click(); });
+    bindClick('btn-home-settings', () => { ui.btnSettings.click(); });
   }
 
   return { openTrophyModal, bindEvents };

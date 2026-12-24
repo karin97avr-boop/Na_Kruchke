@@ -5,8 +5,16 @@ export const SAVE_KEY = 'quiet_bay_fishing_v7';
 export function createDefaultSave() {
   return {
     coins: 60,
+    gold: 0,
     xp: 0,
     level: 1,
+    vipUntil: 0,
+    starterPackBought: false,
+    seasonPassPremium: false,
+    seasonPassXp: 0,
+    seasonPassClaimedFree: [],
+    seasonPassClaimedPro: [],
+    keepnetExtraCap: 0,
     caughtCount: 0,
     releasedCount: 0,
     totalWeight: 0,
@@ -96,6 +104,14 @@ export function normalizeSave(rawObj) {
   if (!Array.isArray(save.keepnet)) save.keepnet = [];
   if (!Array.isArray(save.marketDemand)) save.marketDemand = [];
   if (typeof save.hasRodPod !== 'boolean') save.hasRodPod = false;
+  if (typeof save.gold !== 'number') save.gold = 0;
+  if (typeof save.vipUntil !== 'number') save.vipUntil = 0;
+  if (typeof save.starterPackBought !== 'boolean') save.starterPackBought = false;
+  if (typeof save.seasonPassPremium !== 'boolean') save.seasonPassPremium = false;
+  if (typeof save.seasonPassXp !== 'number') save.seasonPassXp = 0;
+  if (!Array.isArray(save.seasonPassClaimedFree)) save.seasonPassClaimedFree = [];
+  if (!Array.isArray(save.seasonPassClaimedPro)) save.seasonPassClaimedPro = [];
+  if (typeof save.keepnetExtraCap !== 'number') save.keepnetExtraCap = 0;
   if (!save.locRecords || typeof save.locRecords !== 'object') save.locRecords = {};
   if (!save.encyclopedia || typeof save.encyclopedia !== 'object') save.encyclopedia = {};
   if (!Array.isArray(save.unlockedLocations)) save.unlockedLocations = [0];

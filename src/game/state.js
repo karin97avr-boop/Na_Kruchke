@@ -2,11 +2,14 @@ import {
   BAITS,
   BASE_BAITS,
   DRAG_LEVELS,
+  FISH_SPECIES,
+  LOCATIONS,
   NPC_LINES,
   SEASONS,
   TACKLES,
 } from '../data/config.js';
 import { SVG_ICONS } from '../data/icons.js';
+import { getKeepnetCap, getSeasonPassLevel, isVipActive, SEASON_PASS_LEVELS } from '../systems/vkPayments.js';
 
 export function el(id) {
   return document.getElementById(id);
@@ -22,9 +25,14 @@ export function collectUI() {
     hudLevel: el('hud-level'),
     hudXpText: el('hud-xp-text'),
     hudXpFill: el('hud-xp-fill'),
+    btnHome: el('btn-home'),
     btnTime: el('btn-time'),
     btnSound: el('btn-sound'),
     btnSettings: el('btn-settings'),
+    homeScreen: el('home-screen'),
+    vipModal: el('vip-modal'),
+    passModal: el('pass-modal'),
+    goldModal: el('gold-modal'),
     tensionArcSvg: el('tension-arc-svg'),
     tensionArcFill: el('tension-arc-fill'),
     zhorPill: el('zhor-pill'),
@@ -411,6 +419,72 @@ export function updateHud(game) {
   }
   if (ui.tutorialBanner) {
     ui.tutorialBanner.classList.toggle('hidden', !!save.tutorialDone);
+  }
+
+  // Синхронизация главного экрана «Изба рыболова»
+  const homeLvl = el('home-level');
+  if (homeLvl) homeLvl.textContent = String(save.level);
+  const homeCrown = el('home-vip-crown');
+  const vipOn = isVipActive(save);
+  if (homeCrown) homeCrown.classList.toggle('hidden', !vipOn);
+  const homeLoc = el('home-loc-name');
+  if (homeLoc) {
+    const locObj = LOCATIONS[save.selectedLocation] || LOCATIONS[0];
+    homeLoc.textContent = `${locObj.name} • ${season.name}`;
+  }
+  const homeXpFill = el('home-xp-fill');
+  if (homeXpFill) homeXpFill.style.width = `${Math.min(100, (save.xp / need) * 100)}%`;
+  const homeCoins = el('home-coins');
+  if (homeCoins) homeCoins.textContent = String(save.coins);
+  const homeGold = el('home-gold');
+  if (homeGold) homeGold.textContent = String(save.gold || 0);
+  const btnHomeSound = el('btn-home-sound');
+  if (btnHomeSound) btnHomeSound.innerHTML = save.soundOn ? SVG_ICONS.soundOn : SVG_ICONS.soundOff;
+  const btnHomeSettings = el('btn-home-settings');
+  if (btnHomeSettings && !btnHomeSettings.innerHTML) btnHomeSettings.innerHTML = SVG_ICONS.settings;
+
+  const passLvl = getSeasonPassLevel(save);
+  const passInLvl = (save.seasonPassXp || 0) % 40;
+  const homePassLvl = el('home-pass-lvl');
+  if (homePassLvl) homePassLvl.textContent = `ур. ${passLvl}`;
+  const homePassFill = el('home-pass-fill');
+  if (homePassFill) homePassFill.style.width = passLvl >= 20 ? '100%' : `${Math.min(100, (passInLvl / 40) * 100)}%`;
+  const homePassSub = el('home-pass-sub');
+  if (homePassSub) homePassSub.textContent = passLvl >= 20 ? 'Макс. уровень!' : `${passInLvl} / 40 XP`;
+
+  let unclaimedPass = 0;
+  for (const row of SEASON_PASS_LEVELS) {
+    if (row.level <= passLvl) {
+      if (!(save.seasonPassClaimedFree || []).includes(row.level)) unclaimedPass++;
+      if (save.seasonPassPremium && !(save.seasonPassClaimedPro || []).includes(row.level)) unclaimedPass++;
+    }
+  }
+  const passDot = el('home-pass-dot');
+  if (passDot) {
+    passDot.classList.toggle('hidden', unclaimedPass === 0);
+    passDot.textContent = String(unclaimedPass);
+  }
+
+  const starterBtn = el('btn-home-starter');
+  if (starterBtn) starterBtn.classList.toggle('hidden', !!save.starterPackBought);
+
+  const vipLbl = el('home-vip-lbl');
+  if (vipLbl) vipLbl.textContent = vipOn ? 'VIP ✓' : 'VIP';
+
+  const albumLbl = el('home-album-lbl');
+  if (albumLbl) {
+    const opened = FISH_SPECIES.filter((sp) => !!save.encyclopedia[sp.id]).length;
+    albumLbl.textContent = `${opened}/${FISH_SPECIES.length}`;
+  }
+  const keepLbl = el('home-keep-lbl');
+  if (keepLbl) {
+    keepLbl.textContent = `Садок ${(save.keepnet || []).length}/${getKeepnetCap(save)}`;
+  }
+  const qDot = el('home-quests-dot');
+  if (qDot) {
+    const today = new Date().toISOString().slice(0, 10);
+    const hasDaily = save.lastDailyDate !== today;
+    qDot.classList.toggle('hidden', !hasDaily);
   }
 }
 
