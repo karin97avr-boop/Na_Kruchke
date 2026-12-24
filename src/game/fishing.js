@@ -101,7 +101,7 @@ function rollBiteFish(game) {
   const loc = LOCATIONS[save.selectedLocation] || LOCATIONS[0];
   const tackle = TACKLES[save.tackleIndex] || TACKLES[0];
   const baitId = save.selectedBait;
-  const isNight = loc.id === 'nightpond' || game.timeCycle > 0.72 || game.timeCycle < 0.14;
+  const isNight = loc.id === 'nightpond' || game.timeCycle > 0.76 || game.timeCycle < 0.14;
   const isRain = game.rainIntensity > 0.2;
   const isJerkSpinning = !isWinterSeason(game) && tackle.id === 'spinning' && save.spinTempo === 'jerk';
   const inHotspot = isInHotspot(game, game.bobberX, game.bobberY);
@@ -690,10 +690,10 @@ export function updateGame(game, dt, openTrophyModal) {
   const { save, ui } = game;
   const loc = LOCATIONS[save.selectedLocation] || LOCATIONS[0];
   const isWinter = isWinterSeason(game);
-  const isNight = loc.id === 'nightpond' || game.timeCycle > 0.72 || game.timeCycle < 0.14;
+  const isNight = loc.id === 'nightpond' || game.timeCycle > 0.76 || game.timeCycle < 0.14;
 
   game.elapsed += dt;
-  game.timeCycle = (game.timeCycle + dt / 100) % 1;
+  game.timeCycle = (game.timeCycle + dt / 480) % 1;
 
   if (game.shakeTime > 0) {
     game.shakeTime = Math.max(0, game.shakeTime - dt);
