@@ -429,7 +429,7 @@ export function updateHud(game) {
   const homeLoc = el('home-loc-name');
   if (homeLoc) {
     const locObj = LOCATIONS[save.selectedLocation] || LOCATIONS[0];
-    homeLoc.textContent = `${locObj.name} • ${season.name}`;
+    homeLoc.textContent = locObj.name;
   }
   const homeXpFill = el('home-xp-fill');
   if (homeXpFill) homeXpFill.style.width = `${Math.min(100, (save.xp / need) * 100)}%`;
