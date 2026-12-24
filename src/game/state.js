@@ -215,6 +215,10 @@ export function createGameState(save, ui, sound) {
     castTargetX: 0,
     castTargetY: 0,
     castAnim: 0,
+    castWhipTimer: 0,
+    hooksetJerkTimer: 0,
+    reelAngle: 0,
+    dragSlipping: false,
     bobberX: 0,
     bobberY: 0,
     waitTimer: 0,
@@ -293,23 +297,95 @@ export function getNearWaterY(game) {
 export function getRodBaseAndTip(game) {
   const tackle = TACKLES[game.save.tackleIndex] || TACKLES[0];
   const tiltShift = (game.smoothTilt || 0) * 52;
-  const baseX = game.W * 0.08 + (game.smoothTilt || 0) * 8;
-  const baseY = game.H * 0.98;
-  if (isWinterSeason(game)) {
-    const tipX = (game.iceHole ? game.iceHole.x * game.W : game.W * 0.46) + tiltShift * 0.45;
-    const tipY = (game.iceHole ? game.iceHole.y * game.H - 42 : game.H * 0.68) + game.rodBend * 22;
-    return { baseX, baseY, tipX, tipY };
+  const elapsed = game.elapsed || 0;
+
+  // Плавное живое дыхание рук рыболова
+  const breathX = Math.sin(elapsed * 1.15) * 1.8;
+  const breathY = Math.cos(elapsed * 1.55) * 2.1;
+
+  // Замах при зарядке заброса (charging)
+  const chargePull = game.state === 'charging' ? (game.chargePower || 0) : 0;
+
+  // Хлёсткий заброс вперёд с пружинистой отдачей кончика
+  let whipX = 0;
+  let whipY = 0;
+  if ((game.castWhipTimer || 0) > 0) {
+    const wt = game.castWhipTimer / 0.48;
+    const spring = Math.sin((1 - wt) * Math.PI * 3.2) * wt;
+    whipX = spring * 18;
+    whipY = -spring * 24;
   }
+
+  // Сочный рывок вверх при подсечке
+  let jerkY = 0;
+  let jerkX = 0;
+  if ((game.hooksetJerkTimer || 0) > 0) {
+    const jt = game.hooksetJerkTimer / 0.24;
+    const kick = Math.sin(jt * Math.PI);
+    jerkY = -kick * 36;
+    jerkX = -kick * 10;
+  }
+
+  // Твичинг / вибрация при активной проводке спиннинга
+  let spinX = 0;
+  let spinY = 0;
+  if (!isWinterSeason(game) && tackle.id === 'spinning' && game.state === 'waiting' && game.isRetrieving) {
+    if (game.save.spinTempo === 'jerk') {
+      spinX = Math.sin(elapsed * 11) * 9;
+      spinY = Math.cos(elapsed * 11) * 7;
+    } else {
+      spinY = Math.sin(elapsed * 18) * 1.6;
+    }
+  }
+
+  const baseX = game.W * 0.08 + (game.smoothTilt || 0) * 8 + breathX * 0.35;
+  const baseY = game.H * 0.98 + breathY * 0.25;
+
+  if (isWinterSeason(game)) {
+    const tipX = (game.iceHole ? game.iceHole.x * game.W : game.W * 0.46) + tiltShift * 0.45 + breathX;
+    const tipY = (game.iceHole ? game.iceHole.y * game.H - 42 : game.H * 0.68) + game.rodBend * 22 + jerkY * 0.5;
+    return { baseX, baseY, tipX, tipY, bendPx: game.rodBend * 26 };
+  }
+
   const lenMult = tackle.id === 'float' ? 1.0 : (tackle.id === 'spinning' ? 0.84 : 0.92);
-  const quiverX = !isWinterSeason(game) && tackle.id === 'feeder' && game.state === 'bite'
-    ? Math.sin(game.elapsed * 38) * 6.5
+  const quiverX = tackle.id === 'feeder' && game.state === 'bite'
+    ? Math.sin(elapsed * 38) * 7.5
     : 0;
-  const quiverY = !isWinterSeason(game) && tackle.id === 'feeder' && game.state === 'bite'
-    ? Math.abs(Math.sin(game.elapsed * 38)) * 3.5
+  const quiverY = tackle.id === 'feeder' && game.state === 'bite'
+    ? Math.abs(Math.sin(elapsed * 38)) * 4.5
     : 0;
-  const tipX = game.W * (0.48 * lenMult + 0.06) + tiltShift + quiverX;
-  const tipY = game.H * (0.61 + (1 - lenMult) * 0.08) + game.rodBend * 28 + quiverY;
-  return { baseX, baseY, tipX, tipY };
+
+  // Дрожь кончика при вываживании (особенно в рывках и при травлении фрикциона)
+  const fightTremble = game.state === 'fighting'
+    ? Math.sin(elapsed * (game.dragSlipping ? 34 : 18)) * (game.dartActive ? 4.2 : 1.9)
+    : 0;
+
+  // Параболический прогиб бланка от натяжения
+  const bendAmt = Math.max(0, game.rodBend || 0);
+  const bendPx = bendAmt * 56 + (game.dartActive ? 14 : 0) + (tackle.id === 'feeder' && game.state === 'bite' ? 10 : 0);
+
+  const tipX =
+    game.W * (0.48 * lenMult + 0.06) +
+    tiltShift +
+    breathX +
+    whipX +
+    jerkX +
+    spinX -
+    chargePull * 28 +
+    quiverX +
+    fightTremble * 0.55;
+  const tipY =
+    game.H * (0.61 + (1 - lenMult) * 0.08) +
+    bendAmt * 38 +
+    breathY +
+    whipY +
+    jerkY +
+    spinY -
+    chargePull * 22 +
+    quiverY +
+    fightTremble;
+
+  return { baseX, baseY, tipX, tipY, bendPx };
 }
 
 export function triggerShake(game, amp = 5, duration = 0.25) {

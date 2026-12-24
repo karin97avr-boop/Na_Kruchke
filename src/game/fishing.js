@@ -378,6 +378,7 @@ export function executeCastToPoint(game, tx, ty) {
   game.castTargetX = cx;
   game.castTargetY = cy;
   game.castAnim = 0;
+  game.castWhipTimer = 0.48;
   game.nibbleTimer = 0;
   game.didNibble = false;
   game.spinPauseWindow = 0;
@@ -396,6 +397,7 @@ export function hookFish(game) {
   game.pendingBiteFish = null;
 
   game.state = 'fighting';
+  game.hooksetJerkTimer = 0.24;
   game.fishDist = Math.max(2.5, game.fishDist || game.maxDist);
   game.maxDist = Math.max(game.maxDist, game.fishDist);
   game.tension = 18;
@@ -694,6 +696,31 @@ export function updateGame(game, dt, openTrophyModal) {
 
   game.elapsed += dt;
   game.timeCycle = (game.timeCycle + dt / 480) % 1;
+  if (game.castWhipTimer > 0) game.castWhipTimer = Math.max(0, game.castWhipTimer - dt);
+  if (game.hooksetJerkTimer > 0) game.hooksetJerkTimer = Math.max(0, game.hooksetJerkTimer - dt);
+
+  // Вращение шпули катушки и лёгкий статус трещотки
+  const activeDrag = DRAG_LEVELS[save.dragIndex] || DRAG_LEVELS[1];
+  game.dragSlipping = game.state === 'fighting' && game.isReeling && game.tension >= activeDrag.slipAt;
+  if (game.isReeling || game.isRetrieving) {
+    const rev = game.dragSlipping ? -1 : 1;
+    const spd = game.dragSlipping ? 18 : (game.isRetrieving ? (save.spinTempo === 'jerk' ? 14 : 10) : 13);
+    game.reelAngle = (game.reelAngle || 0) + dt * spd * rev;
+    // Капельки воды с мокрой лески у катушки при подмотке
+    if (!isWinter && Math.random() < dt * 7) {
+      const rPos = getRodBaseAndTip(game);
+      const rx = rPos.baseX + (rPos.tipX - rPos.baseX) * 0.23;
+      const ry = rPos.baseY + (rPos.tipY - rPos.baseY) * 0.23;
+      game.particles.push({
+        x: rx + (Math.random() - 0.5) * 10,
+        y: ry + (Math.random() - 0.5) * 6,
+        vx: (Math.random() - 0.5) * 28,
+        vy: -20 - Math.random() * 26,
+        life: 0.25 + Math.random() * 0.14,
+        c: 'rgba(224, 242, 254, 0.78)',
+      });
+    }
+  }
 
   if (game.shakeTime > 0) {
     game.shakeTime = Math.max(0, game.shakeTime - dt);

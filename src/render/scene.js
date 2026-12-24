@@ -504,26 +504,85 @@ function drawPlayerRod(ctx, game, rod, isNight) {
   const rodImg = getCachedImage(rodSrc);
 
   if (rodImg) {
-    // Фотореалистичный спрайт удочки: привязываем ручку к base и кончик к tip
+    // Фотореалистичный спрайт удочки с НАСТОЯЩИМ параболическим изгибом верхних сегментов
     const dx = rod.tipX - rod.baseX;
     const dy = rod.tipY - rod.baseY;
     const len = Math.hypot(dx, dy);
     const angle = Math.atan2(dy, dx);
-    // Спрайт нарисован по диагонали снизу-слева вверх-вправо (~ -45° в координатах canvas)
     const spriteDiagAngle = Math.atan2(-rodImg.naturalHeight, rodImg.naturalWidth);
     const diagLen = Math.hypot(rodImg.naturalWidth, rodImg.naturalHeight);
     const scale = len / Math.max(1, diagLen);
     const drawW = rodImg.naturalWidth * scale;
     const drawH = rodImg.naturalHeight * scale;
+    const bendPx = rod.bendPx || 0;
 
+    // Если изгиб почти нулевой — рисуем цельным быстрым вызовом
+    // При нагрузке / рывках / поклёвке — разрезаем вдоль оси на 16 плавных сегментов и гнём параболой
     ctx.save();
     ctx.translate(rod.baseX, rod.baseY);
     ctx.rotate(angle - spriteDiagAngle);
     ctx.shadowColor = 'rgba(2, 6, 23, 0.55)';
     ctx.shadowBlur = 10;
     ctx.shadowOffsetY = 4;
-    ctx.drawImage(rodImg, 0, -drawH, drawW, drawH);
+
+    if (Math.abs(bendPx) < 1.5) {
+      ctx.drawImage(rodImg, 0, -drawH, drawW, drawH);
+    } else {
+      const slices = 16;
+      const srcW = rodImg.naturalWidth;
+      const srcH = rodImg.naturalHeight;
+      const segSW = srcW / slices;
+      const segDW = drawW / slices;
+      const perpAngle = spriteDiagAngle + Math.PI * 0.5;
+      const nx = Math.cos(perpAngle);
+      const ny = Math.sin(perpAngle);
+
+      for (let i = 0; i < slices; i++) {
+        const t = (i + 0.5) / slices;
+        // Первые 38% (ручка и катушка) жёсткие, верхние 62% — мягкий параболический изгиб
+        const flex = t <= 0.38 ? 0 : Math.pow((t - 0.38) / 0.62, 2.05);
+        const shift = flex * bendPx;
+        const ox = nx * shift;
+        const oy = ny * shift;
+        const sx = i * segSW;
+        const sliceDrawX = i * segDW + ox;
+        // Перекрытие на 1px чтобы между сегментами не было щелей
+        ctx.drawImage(rodImg, sx, 0, segSW + 0.8, srcH, sliceDrawX, -drawH + oy, segDW + 0.9, drawH);
+      }
+    }
     ctx.restore();
+
+    // Живой блик вращения и индикация нагрузки (трещотки) на самой катушке
+    const reelX = rod.baseX + dx * 0.23;
+    const reelY = rod.baseY + dy * 0.23;
+    if (game.isReeling || game.isRetrieving || game.dragSlipping) {
+      const vib = game.dragSlipping ? Math.sin(elapsed * 42) * 1.8 : 0;
+      const ra = game.reelAngle || 0;
+      ctx.save();
+      ctx.translate(reelX + vib, reelY + vib * 0.5);
+      // Круговой блик вращения шпули
+      ctx.strokeStyle = game.dragSlipping ? 'rgba(251, 146, 60, 0.85)' : 'rgba(224, 242, 254, 0.68)';
+      ctx.lineWidth = game.dragSlipping ? 2.4 : 1.8;
+      ctx.beginPath();
+      ctx.arc(0, 0, 15, ra, ra + Math.PI * 0.72);
+      ctx.stroke();
+
+      ctx.strokeStyle = game.dragSlipping ? 'rgba(239, 68, 68, 0.65)' : 'rgba(224, 242, 254, 0.38)';
+      ctx.beginPath();
+      ctx.arc(0, 0, 15, ra + Math.PI, ra + Math.PI * 1.55);
+      ctx.stroke();
+
+      if (game.dragSlipping) {
+        const g = ctx.createRadialGradient(0, 0, 3, 0, 0, 22);
+        g.addColorStop(0, 'rgba(251, 146, 60, 0.42)');
+        g.addColorStop(1, 'rgba(239, 68, 68, 0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(0, 0, 22, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
 
     if (isNight) {
       ctx.fillStyle = 'rgba(74, 222, 128, 0.38)';
