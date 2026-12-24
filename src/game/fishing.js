@@ -16,6 +16,7 @@ import {
   getLineModel,
   getReelModel,
   getRodModel,
+  isFishAllowedForBait,
 } from '../data/config.js';
 import { safeVibrate } from '../systems/audio.js';
 import { ensureNpcOrder, persistSave } from '../systems/save.js';
@@ -136,10 +137,24 @@ function rollBiteFish(game) {
 
   const pool = [];
   const regionalSpecies = FISH_SPECIES.filter((sp) => sp.locs.includes(loc.id));
-  const candidates = regionalSpecies.length ? regionalSpecies : FISH_SPECIES;
+  const baseCandidates = regionalSpecies.length ? regionalSpecies : FISH_SPECIES;
+  // Строгий фильтр по классу питания: мирная рыба и карп не клюют на живца/блёсны,
+  // а хищник не клюёт на растительные насадки (хлеб, кукуруза, мастырка, бойл).
+  const baitAllowed = baseCandidates.filter((sp) => isFishAllowedForBait(sp, baitId));
+  const candidates = baitAllowed.length ? baitAllowed : baseCandidates;
+  if (!baitAllowed.length) {
+    showToast(game, 'На эту наживку здесь рыба берёт слабо — лучше сменить');
+  }
+
+  const season = SEASONS[save.seasonIndex] || SEASONS[1];
+  const isPlantBait = ['bread', 'corn', 'dough', 'boilie'].includes(baitId);
+  const isAnimalBait = ['worm', 'maggot', 'bloodworm', 'nightcrawler', 'livebait'].includes(baitId);
+
   for (const sp of candidates) {
     let w = 3.5;
     if (sp.baits.includes(baitId)) w *= 2.8;
+    if (season.id === 'summer' && isPlantBait && (sp.diet === 'peaceful' || sp.diet === 'carp')) w *= 1.2;
+    if ((season.id === 'spring' || season.id === 'autumn') && isAnimalBait) w *= 1.2;
     if (baitId === 'nightcrawler' && (sp.id === 'catfish' || sp.id === 'eel') && (isNight || isRain)) w *= 2.5;
     if (baitId === 'livebait' && (sp.id === 'pike' || sp.id === 'zander' || sp.id === 'catfish' || sp.id === 'taimen' || sp.id === 'arapaima' || sp.id === 'piranha')) w *= 2.6;
     if (baitId === 'bloodworm' && isWinterSeason(game) && (sp.id === 'perch' || sp.id === 'roach' || sp.id === 'bream' || sp.id === 'omul')) w *= 2.4;
