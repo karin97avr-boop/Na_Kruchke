@@ -660,38 +660,15 @@ export function renderFrame(ctx, game) {
         ctx.fillStyle = `rgba(241, 245, 255, ${(tw * 0.8).toFixed(2)})`;
         ctx.fillRect((s * 97) % W, (s * 43) % (hY * 0.68), 1.6, 1.6);
       }
-
-      // Серебристая лунная дорожка на воде
-      if (!isWinter) {
-        const moonX = W * 0.52;
-        for (let my = hY + 10; my < H - 55; my += 13) {
-          const depth = (my - hY) / Math.max(1, H - hY);
-          const mw = 14 + depth * 56;
-          const sway = Math.sin(elapsed * 1.6 + my * 0.06) * (4 + depth * 9);
-          ctx.fillStyle = `rgba(219, 234, 254, ${(0.07 + (1 - depth) * 0.08).toFixed(3)})`;
-          ctx.fillRect(moonX - mw * 0.5 + sway, my, mw, 2.5);
-        }
-      }
     } else if (isSunset) {
-      // Золотой закат с тёплой дорожкой бликов на воде
+      // Тёплое закатное освещение без искусственных полосок
       const sunsetGrad = ctx.createLinearGradient(0, 0, 0, H);
       sunsetGrad.addColorStop(0, 'rgba(124, 45, 18, 0.22)');
-      sunsetGrad.addColorStop(0.38, 'rgba(234, 88, 12, 0.24)');
-      sunsetGrad.addColorStop(0.55, 'rgba(251, 146, 60, 0.16)');
+      sunsetGrad.addColorStop(0.38, 'rgba(234, 88, 12, 0.22)');
+      sunsetGrad.addColorStop(0.58, 'rgba(251, 146, 60, 0.14)');
       sunsetGrad.addColorStop(1, 'rgba(30, 27, 75, 0.22)');
       ctx.fillStyle = sunsetGrad;
       ctx.fillRect(0, 0, W, H);
-
-      if (!isWinter) {
-        const sunX = W * 0.5;
-        for (let sy = hY + 8; sy < H - 60; sy += 12) {
-          const depth = (sy - hY) / Math.max(1, H - hY);
-          const sw = 22 + depth * 72;
-          const sway = Math.sin(elapsed * 2.1 + sy * 0.07) * (5 + depth * 10);
-          ctx.fillStyle = `rgba(253, 186, 116, ${(0.14 * (1 - depth * 0.55)).toFixed(3)})`;
-          ctx.fillRect(sunX - sw * 0.5 + sway, sy, sw, 2.8);
-        }
-      }
     } else if (isDawn) {
       // Розово-золотой рассвет
       const dawnGrad = ctx.createLinearGradient(0, 0, 0, H);
@@ -700,17 +677,6 @@ export function renderFrame(ctx, game) {
       dawnGrad.addColorStop(1, 'rgba(15, 23, 42, 0.12)');
       ctx.fillStyle = dawnGrad;
       ctx.fillRect(0, 0, W, H);
-    } else if (!isWinter && rainIntensity < 0.2) {
-      // Лёгкие солнечные блики на дневной воде
-      for (let gl = 0; gl < 9; gl++) {
-        const gx = ((gl * 73 + Math.sin(elapsed * 0.8 + gl) * 28) % (W * 0.72)) + W * 0.14;
-        const gy = hY + 26 + ((gl * 41) % Math.max(40, H - hY - 120));
-        const a = Math.max(0, Math.sin(elapsed * 2.8 + gl * 1.9)) * 0.26;
-        if (a > 0.04) {
-          ctx.fillStyle = `rgba(255, 251, 235, ${a.toFixed(2)})`;
-          ctx.fillRect(gx - 6, gy, 12, 1.8);
-        }
-      }
     }
 
     // Дрейфующие полосы утреннего / погодного тумана над водой
@@ -1409,25 +1375,36 @@ export function renderFrame(ctx, game) {
   }
 
   if (rainIntensity > 0.02) {
-    ctx.strokeStyle = isWinter
-      ? `rgba(248, 250, 252, ${(0.75 * rainIntensity).toFixed(2)})`
-      : `rgba(186, 230, 253, ${(0.45 * rainIntensity).toFixed(2)})`;
-    ctx.lineWidth = isWinter ? 2.2 : 1.2;
     const count = Math.round(game.rainDrops.length * rainIntensity);
+    ctx.save();
     for (let r = 0; r < count; r++) {
       const rd = game.rainDrops[r];
+      const rx = rd.x * W;
+      const ry = rd.y * H;
       if (isWinter) {
-        ctx.fillStyle = `rgba(248, 250, 252, ${(0.85 * rainIntensity).toFixed(2)})`;
+        const sa = (0.42 + rd.s * 0.35) * rainIntensity;
+        ctx.fillStyle = `rgba(248, 250, 252, ${sa.toFixed(2)})`;
         ctx.beginPath();
-        ctx.arc(rd.x * W, rd.y * H, 1.8 + rd.s, 0, Math.PI * 2);
+        ctx.arc(rx, ry, 1.1 + rd.s * 1.3, 0, Math.PI * 2);
         ctx.fill();
       } else {
+        // Тонкие полупрозрачные струйки дождя с плавным затуханием к концам
+        const dx = -(2.5 + windStrength * 3.5) * (0.7 + rd.s * 0.5);
+        const dy = (14 + rd.s * 14);
+        const alpha = (0.12 + rd.s * 0.18) * rainIntensity;
+        const grad = ctx.createLinearGradient(rx, ry, rx + dx, ry + dy);
+        grad.addColorStop(0, 'rgba(219, 234, 254, 0)');
+        grad.addColorStop(0.5, `rgba(219, 234, 254, ${alpha.toFixed(2)})`);
+        grad.addColorStop(1, 'rgba(219, 234, 254, 0)');
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = 0.65 + rd.s * 0.45;
         ctx.beginPath();
-        ctx.moveTo(rd.x * W, rd.y * H);
-        ctx.lineTo(rd.x * W - (4 + windStrength * 4), rd.y * H + 12 + rd.s * 6);
+        ctx.moveTo(rx, ry);
+        ctx.lineTo(rx + dx, ry + dy);
         ctx.stroke();
       }
     }
+    ctx.restore();
   }
 
   if (season.id === 'autumn') {
