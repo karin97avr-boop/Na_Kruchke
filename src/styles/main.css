@@ -2171,42 +2171,17 @@ html, body {
   box-shadow: 0 2px 6px rgba(140, 36, 22, 0.24);
 }
 
-/* Пользовательские PNG-иконки времени суток и фрикциона */
-.time-toggle {
-  padding: 0;
-  background: transparent !important;
-  border: none !important;
-  box-shadow: 0 3px 10px rgba(2, 6, 23, 0.45);
-  overflow: hidden;
-}
-
+/* Пользовательские PNG-иконки времени суток и фрикциона на общем стеклянном фоне */
 .time-img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
   display: block;
-  border-radius: 50%;
-}
-
-#btn-drag {
-  padding: 0;
-  background: transparent;
-  border: none;
-  box-shadow: 0 4px 12px rgba(2, 6, 23, 0.48);
-}
-
-#btn-drag .drag-svg {
-  width: 100%;
-  height: 100%;
-  display: block;
-  border-radius: 50%;
-  overflow: hidden;
 }
 
 .drag-img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
   display: block;
-  border-radius: 50%;
 }
