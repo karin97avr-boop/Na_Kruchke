@@ -1,8 +1,8 @@
 import './styles/main.css';
-import { loadSave } from './systems/save.js';
+import { applyCloudSaveData, loadSave } from './systems/save.js';
 import { createSoundSystem } from './systems/audio.js';
 import { bindModalGlobalEvents } from './systems/modals.js';
-import { getVkUserInfo, initVkBridge } from './systems/vkBridge.js';
+import { getVkUserInfo, initVkBridge, loadVkCloudSave } from './systems/vkBridge.js';
 import { collectUI, createGameState, el, setActionUI, updateHud } from './game/state.js';
 import { updateGame } from './game/fishing.js';
 import { createUIController } from './game/ui.js';
@@ -93,12 +93,23 @@ function init() {
   renderFrame(ctx, game);
   requestAnimationFrame(loop);
 
-  // Инициализация VK Bridge и загрузка профиля игрока (аватарка + имя)
-  initVkBridge().then(() => {
-    getVkUserInfo().then((user) => {
-      game.vkUser = user;
-      updateHud(game);
-    });
+  // Инициализация VK Bridge, профиль игрока (аватарка + имя) и облачное сохранение VK
+  initVkBridge().then(async () => {
+    const [user, cloud] = await Promise.all([getVkUserInfo(), loadVkCloudSave()]);
+    game.vkUser = user;
+    if (cloud && cloud.ok && cloud.data) {
+      const localTs = Number(game.save.updatedAt || 0);
+      const cloudTs = Number(cloud.updatedAt || cloud.data.updatedAt || 0);
+      if (cloudTs > localTs) {
+        game.save = applyCloudSaveData(cloud.data);
+        try {
+          localStorage.setItem('quiet_bay_fishing_v7', JSON.stringify(game.save));
+        } catch {
+          // Ignore quota errors
+        }
+      }
+    }
+    updateHud(game);
   });
 
   if (import.meta.env.PROD && 'serviceWorker' in navigator) {

@@ -1,4 +1,5 @@
 import { BAITS, BASE_BAITS, FISH_SPECIES, LINE_MODELS, REEL_MODELS, ROD_MODELS } from '../data/config.js';
+import { scheduleVkCloudSave } from './vkBridge.js';
 
 export const SAVE_KEY = 'quiet_bay_fishing_v7';
 
@@ -170,10 +171,16 @@ export function loadSave() {
 
 export function persistSave(save) {
   try {
+    save.updatedAt = Date.now();
     localStorage.setItem(SAVE_KEY, JSON.stringify(save));
+    scheduleVkCloudSave(save);
   } catch {
     // Ignore storage quota errors
   }
+}
+
+export function applyCloudSaveData(rawCloud) {
+  return normalizeSave(rawCloud);
 }
 
 export function resetSaveStorage() {

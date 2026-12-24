@@ -44,3 +44,76 @@ export async function getVkUserInfo() {
   }
   return fallback;
 }
+
+const CLOUD_META_KEY = 'tz_save_meta';
+const CLOUD_CHUNK_PREFIX = 'tz_save_';
+const CLOUD_CHUNK_SIZE = 1600; // безопасно для кириллицы (UTF-8 до ~3200 байт < 4096 лимита VK)
+let cloudSaveTimer = null;
+let pendingCloudSave = null;
+
+export async function loadVkCloudSave() {
+  const bridge = getBridge();
+  if (!bridge) return { ok: false, data: null, updatedAt: 0 };
+  try {
+    const metaRes = await bridge.send('VKWebAppStorageGet', { keys: [CLOUD_META_KEY] });
+    const metaEntry = metaRes?.keys?.find((k) => k.key === CLOUD_META_KEY);
+    if (!metaEntry || !metaEntry.value) return { ok: false, data: null, updatedAt: 0 };
+    const meta = JSON.parse(metaEntry.value);
+    const chunks = Number(meta?.chunks) || 0;
+    if (chunks <= 0 || chunks > 25) return { ok: false, data: null, updatedAt: 0 };
+
+    const chunkKeys = Array.from({ length: chunks }, (_, i) => `${CLOUD_CHUNK_PREFIX}${i}`);
+    const chunksRes = await bridge.send('VKWebAppStorageGet', { keys: chunkKeys });
+    const map = new Map((chunksRes?.keys || []).map((k) => [k.key, k.value || '']));
+    let raw = '';
+    for (const key of chunkKeys) {
+      if (!map.has(key)) return { ok: false, data: null, updatedAt: 0 };
+      raw += map.get(key);
+    }
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return { ok: false, data: null, updatedAt: 0 };
+    return { ok: true, data: parsed, updatedAt: Number(meta.updatedAt || parsed.updatedAt || 0) };
+  } catch {
+    return { ok: false, data: null, updatedAt: 0 };
+  }
+}
+
+export async function flushVkCloudSave(saveObj) {
+  const bridge = getBridge();
+  if (!bridge || !saveObj) return { ok: false };
+  try {
+    const raw = JSON.stringify(saveObj);
+    const chunks = Math.ceil(raw.length / CLOUD_CHUNK_SIZE);
+    if (chunks <= 0 || chunks > 25) return { ok: false };
+
+    for (let i = 0; i < chunks; i++) {
+      const slice = raw.slice(i * CLOUD_CHUNK_SIZE, (i + 1) * CLOUD_CHUNK_SIZE);
+      await bridge.send('VKWebAppStorageSet', {
+        key: `${CLOUD_CHUNK_PREFIX}${i}`,
+        value: slice,
+      });
+    }
+    await bridge.send('VKWebAppStorageSet', {
+      key: CLOUD_META_KEY,
+      value: JSON.stringify({
+        chunks,
+        updatedAt: Number(saveObj.updatedAt || Date.now()),
+      }),
+    });
+    return { ok: true, chunks };
+  } catch {
+    return { ok: false };
+  }
+}
+
+export function scheduleVkCloudSave(saveObj) {
+  if (!getBridge() || !saveObj) return;
+  pendingCloudSave = saveObj;
+  if (cloudSaveTimer) return;
+  cloudSaveTimer = setTimeout(() => {
+    cloudSaveTimer = null;
+    const snap = pendingCloudSave;
+    pendingCloudSave = null;
+    if (snap) flushVkCloudSave(snap);
+  }, 2500);
+}
