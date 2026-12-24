@@ -1177,12 +1177,48 @@ export function renderFrame(ctx, game) {
       }
     }
 
-    if (!isWinter && tackle.id === 'spinning' && game.state === 'waiting') {
-      // Реалистичный блестящий воблер/блесна с бликом на воде
-      ctx.fillStyle = 'rgba(248, 250, 252, 0.75)';
-      ctx.beginPath();
-      ctx.ellipse(bx, by, 6, 2.2, Math.sin(elapsed * 14) * 0.3, 0, Math.PI * 2);
-      ctx.fill();
+    if (!isWinter && tackle.id === 'spinning' && game.state !== 'fighting') {
+      if (game.state === 'bite') {
+        // Удар хищника по блесне/воблеру — бурун и брызги вместо поплавка
+        const strike = Math.abs(Math.sin(elapsed * 22));
+        ctx.strokeStyle = 'rgba(241, 248, 255, 0.85)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(bx, by, 10 + strike * 9, 4 + strike * 3.5, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(254, 240, 138, 0.78)';
+        ctx.beginPath();
+        ctx.ellipse(bx, by, 5, 2.2, Math.sin(elapsed * 24) * 0.5, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        // Реалистичный блестящий воблер/блесна с бликом на воде
+        ctx.fillStyle = 'rgba(248, 250, 252, 0.82)';
+        ctx.beginPath();
+        ctx.ellipse(bx, by, 6, 2.2, Math.sin(elapsed * 14) * 0.3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(251, 191, 36, 0.65)';
+        ctx.beginPath();
+        ctx.arc(bx + 2, by, 1.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (!isWinter && tackle.id === 'feeder' && game.state !== 'fighting') {
+      if (game.state === 'casting') {
+        // Полёт кормушки-грузила при забросе донки
+        ctx.fillStyle = '#475569';
+        ctx.beginPath();
+        ctx.ellipse(bx, by, 4.5, 3, 0.3, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        // Донка на дне: без поплавка — только точка входа лески в воду и круги при поклёвке
+        const pulse = game.state === 'bite' ? Math.abs(Math.sin(elapsed * 20)) : 0;
+        ctx.strokeStyle = game.state === 'bite'
+          ? 'rgba(253, 224, 71, 0.8)'
+          : 'rgba(226, 240, 250, 0.38)';
+        ctx.lineWidth = game.state === 'bite' ? 1.8 : 1.1;
+        ctx.beginPath();
+        ctx.ellipse(bx, by, 5 + pulse * 9, 2.2 + pulse * 3.5, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
     } else if (game.state !== 'fighting') {
       // Реалистичный вытянутый поплавок с отражением в воде
       ctx.fillStyle = 'rgba(15, 23, 42, 0.28)';
