@@ -342,9 +342,21 @@ export function getRodBaseAndTip(game) {
   const baseY = game.H * 0.98 + breathY * 0.25;
 
   if (isWinterSeason(game)) {
-    const tipX = (game.iceHole ? game.iceHole.x * game.W : game.W * 0.46) + tiltShift * 0.45 + breathX;
-    const tipY = (game.iceHole ? game.iceHole.y * game.H - 42 : game.H * 0.68) + game.rodBend * 22 + jerkY * 0.5;
-    return { baseX, baseY, tipX, tipY, bendPx: game.rodBend * 26 };
+    const straightTipX = (game.iceHole ? game.iceHole.x * game.W : game.W * 0.46) + tiltShift * 0.45 + breathX;
+    const straightTipY = (game.iceHole ? game.iceHole.y * game.H - 42 : game.H * 0.68) + jerkY * 0.5;
+    const bendPx = Math.max(0, game.rodBend || 0) * 24;
+    const ang = Math.atan2(straightTipY - baseY, straightTipX - baseX);
+    const nx = Math.cos(ang + Math.PI * 0.5);
+    const ny = Math.sin(ang + Math.PI * 0.5);
+    return {
+      baseX,
+      baseY,
+      straightTipX,
+      straightTipY,
+      tipX: straightTipX + nx * bendPx,
+      tipY: straightTipY + ny * bendPx,
+      bendPx,
+    };
   }
 
   const lenMult = tackle.id === 'float' ? 1.0 : (tackle.id === 'spinning' ? 0.84 : 0.92);
@@ -360,11 +372,11 @@ export function getRodBaseAndTip(game) {
     ? Math.sin(elapsed * (game.dragSlipping ? 34 : 18)) * (game.dartActive ? 4.2 : 1.9)
     : 0;
 
-  // Параболический прогиб бланка от натяжения
+  // Параболический прогиб бланка от натяжения (строго совпадает с конечной точкой кончика для лески)
   const bendAmt = Math.max(0, game.rodBend || 0);
-  const bendPx = bendAmt * 56 + (game.dartActive ? 14 : 0) + (tackle.id === 'feeder' && game.state === 'bite' ? 10 : 0);
+  const bendPx = bendAmt * 48 + (game.dartActive ? 12 : 0) + (tackle.id === 'feeder' && game.state === 'bite' ? 9 : 0);
 
-  const tipX =
+  const straightTipX =
     game.W * (0.48 * lenMult + 0.06) +
     tiltShift +
     breathX +
@@ -374,9 +386,8 @@ export function getRodBaseAndTip(game) {
     chargePull * 28 +
     quiverX +
     fightTremble * 0.55;
-  const tipY =
+  const straightTipY =
     game.H * (0.61 + (1 - lenMult) * 0.08) +
-    bendAmt * 38 +
     breathY +
     whipY +
     jerkY +
@@ -385,7 +396,19 @@ export function getRodBaseAndTip(game) {
     quiverY +
     fightTremble;
 
-  return { baseX, baseY, tipX, tipY, bendPx };
+  const rodAngle = Math.atan2(straightTipY - baseY, straightTipX - baseX);
+  const nx = Math.cos(rodAngle + Math.PI * 0.5);
+  const ny = Math.sin(rodAngle + Math.PI * 0.5);
+
+  return {
+    baseX,
+    baseY,
+    straightTipX,
+    straightTipY,
+    tipX: straightTipX + nx * bendPx,
+    tipY: straightTipY + ny * bendPx,
+    bendPx,
+  };
 }
 
 export function triggerShake(game, amp = 5, duration = 0.25) {
