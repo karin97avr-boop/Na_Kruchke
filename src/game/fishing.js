@@ -554,7 +554,7 @@ export function onCatchSuccess(game, usedNet, openTrophyModal) {
       save.locRecords[loc.id] = fish.weight;
       compareText = `Новый рекорд локации: ${loc.name}!`;
     } else {
-      compareText = `-${(prevLocRec - fish.weight).toFixed(2)} кг до рекорда (${loc.name})`;
+      compareText = `До рекорда: ${(prevLocRec - fish.weight).toFixed(2)} кг (${loc.name})`;
     }
 
     if (!save.record || fish.weight > save.record.weight) {
