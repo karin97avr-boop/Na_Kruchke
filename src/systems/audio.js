@@ -8,9 +8,8 @@ export function createSoundSystem(isSoundOn, getVolumes) {
     fireGain: null,
     cabinRainGain: null,
     ambientTimer: 2.5,
-    fireTimer: 0.9,
-    clockTimer: 0.5,
-    clockTickState: true,
+    fireTimer: 0.35,
+    logPopTimer: 3.2,
     creakTimer: 12.0,
 
     ensure() {
@@ -231,7 +230,7 @@ export function createSoundSystem(isSoundOn, getVolumes) {
           this.fireGain.connect(this.ctx.destination);
           src.start();
         }
-        this.fireGain.gain.setTargetAtTime(amb <= 0.01 ? 0 : 0.048 * amb, this.ctx.currentTime, 0.45);
+        this.fireGain.gain.setTargetAtTime(amb <= 0.01 ? 0 : 0.068 * amb, this.ctx.currentTime, 0.45);
 
         // 2) Приглушённый дождь за стеклом окна избы (только если на озере шёл дождь)
         if (rainIntensity > 0.04 && amb > 0.01) {
@@ -264,82 +263,61 @@ export function createSoundSystem(isSoundOn, getVolumes) {
 
         if (amb <= 0.02) return;
 
-        // 3) Потрескивание углей/дров в камине
+        // 3) Живое потрескивание дров и углей в камине (частые мелкие + редкие громкие щелчки)
         this.fireTimer -= dt;
         if (this.fireTimer <= 0) {
-          this.playFireCrackle(amb);
-          this.fireTimer = 0.45 + Math.random() * 1.9;
+          this.playFireCrackle(amb, false);
+          this.fireTimer = 0.16 + Math.random() * 0.55;
         }
 
-        // 4) Спокойное тиканье настенных часов (раз в 1.0 сек)
-        this.clockTimer -= dt;
-        if (this.clockTimer <= 0) {
-          this.playClockTick(this.clockTickState, amb);
-          this.clockTickState = !this.clockTickState;
-          this.clockTimer = 1.0;
+        // 4) Редкий сочный треск горящего полена
+        this.logPopTimer -= dt;
+        if (this.logPopTimer <= 0) {
+          this.playFireCrackle(amb, true);
+          this.logPopTimer = 2.4 + Math.random() * 4.2;
         }
 
         // 5) Редкий тихий скрип старого дерева
         this.creakTimer -= dt;
         if (this.creakTimer <= 0) {
           this.playWoodCreak(amb);
-          this.creakTimer = 12 + Math.random() * 11;
+          this.creakTimer = 14 + Math.random() * 12;
         }
       } catch {
         // Ignore
       }
     },
 
-    playFireCrackle(amb) {
+    playFireCrackle(amb, isLogPop = false) {
       const c = this.ctx;
       if (!c) return;
       try {
-        const bursts = Math.random() < 0.35 ? 2 : 1;
+        const bursts = isLogPop ? 3 : (Math.random() < 0.45 ? 2 : 1);
         for (let b = 0; b < bursts; b++) {
-          const t0 = c.currentTime + b * (0.04 + Math.random() * 0.05);
-          const dur = 0.018 + Math.random() * 0.022;
-          const len = Math.max(128, Math.floor(c.sampleRate * dur));
+          const t0 = c.currentTime + b * (0.02 + Math.random() * 0.045);
+          const dur = isLogPop ? (0.028 + Math.random() * 0.036) : (0.012 + Math.random() * 0.02);
+          const len = Math.max(96, Math.floor(c.sampleRate * dur));
           const buf = c.createBuffer(1, len, c.sampleRate);
           const d = buf.getChannelData(0);
           for (let i = 0; i < len; i++) {
-            const env = Math.pow(1 - i / len, 2.2);
+            const env = Math.pow(1 - i / len, isLogPop ? 1.9 : 2.6);
             d[i] = (Math.random() * 2 - 1) * env;
           }
           const src = c.createBufferSource();
           src.buffer = buf;
           const bp = c.createBiquadFilter();
           bp.type = 'bandpass';
-          bp.frequency.value = 1400 + Math.random() * 1900;
-          bp.Q.value = 1.4;
+          bp.frequency.value = isLogPop
+            ? (650 + Math.random() * 900)
+            : (1300 + Math.random() * 2400);
+          bp.Q.value = isLogPop ? 1.1 : 1.7;
           const g = c.createGain();
-          g.gain.value = (0.045 + Math.random() * 0.045) * amb;
+          g.gain.value = (isLogPop ? (0.11 + Math.random() * 0.08) : (0.045 + Math.random() * 0.055)) * amb;
           src.connect(bp);
           bp.connect(g);
           g.connect(c.destination);
           src.start(t0);
         }
-      } catch {
-        // Ignore
-      }
-    },
-
-    playClockTick(isTick, amb) {
-      const c = this.ctx;
-      if (!c) return;
-      try {
-        const t = c.currentTime;
-        const o = c.createOscillator();
-        const g = c.createGain();
-        o.type = 'triangle';
-        o.frequency.setValueAtTime(isTick ? 920 : 740, t);
-        o.frequency.exponentialRampToValueAtTime(isTick ? 420 : 340, t + 0.026);
-        g.gain.setValueAtTime(0.001, t);
-        g.gain.linearRampToValueAtTime(0.018 * amb, t + 0.003);
-        g.gain.exponentialRampToValueAtTime(0.0004, t + 0.032);
-        o.connect(g);
-        g.connect(c.destination);
-        o.start(t);
-        o.stop(t + 0.036);
       } catch {
         // Ignore
       }
