@@ -108,8 +108,10 @@ function rollBiteFish(game) {
   }
 
   const pool = [];
-  for (const sp of FISH_SPECIES) {
-    let w = sp.locs.includes(loc.id) ? 3.5 : 0.7;
+  const regionalSpecies = FISH_SPECIES.filter((sp) => sp.locs.includes(loc.id));
+  const candidates = regionalSpecies.length ? regionalSpecies : FISH_SPECIES;
+  for (const sp of candidates) {
+    let w = 3.5;
     if (sp.baits.includes(baitId)) w *= 2.8;
     if (baitId === 'nightcrawler' && (sp.id === 'catfish' || sp.id === 'eel') && (isNight || isRain)) w *= 2.5;
     if (baitId === 'livebait' && (sp.id === 'pike' || sp.id === 'zander' || sp.id === 'catfish' || sp.id === 'taimen' || sp.id === 'arapaima' || sp.id === 'piranha')) w *= 2.6;
@@ -185,8 +187,9 @@ export function getBiteForecast(game) {
   const isFog = (game.fogIntensity || 0) > 0.25;
   const season = SEASONS[save.seasonIndex] || SEASONS[1];
 
-  const scored = FISH_SPECIES.map((sp) => {
-    let score = sp.locs.includes(loc.id) ? 55 : 12;
+  const regionalForecast = FISH_SPECIES.filter((sp) => sp.locs.includes(loc.id));
+  const scored = (regionalForecast.length ? regionalForecast : FISH_SPECIES).map((sp) => {
+    let score = 55;
     if (isNight && (sp.id === 'catfish' || sp.id === 'eel' || sp.id === 'zander')) score += 28;
     if ((isDawn || isSunset) && ['pike', 'salmon', 'trout', 'taimen', 'perch'].includes(sp.id)) score += 18;
     if (!isNight && ['crucian', 'roach', 'perch', 'chub', 'trout', 'grayling'].includes(sp.id)) score += 14;
