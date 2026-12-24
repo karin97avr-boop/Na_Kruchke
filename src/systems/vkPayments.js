@@ -115,7 +115,11 @@ export async function purchaseVkProduct(productId) {
     }
   }
 
-  // Демо-режим вне VK (для тестирования на localhost / GitHub Pages)
+  if (isVkEnvironment()) {
+    return { ok: false, reason: 'Сервис оплаты ВК временно недоступен' };
+  }
+
+  // Демо-режим вне VK (только для локального теста / GitHub Pages)
   return { ok: true, mode: 'demo', product: prod };
 }
 
@@ -129,7 +133,10 @@ export async function showRewardedAd() {
       return { ok: false, reason: err?.error_data?.error_reason || 'Реклама сейчас недоступна' };
     }
   }
-  // Безопасный демо-просмотр вне VK (для теста на localhost / GitHub Pages)
+  if (isVkEnvironment()) {
+    return { ok: false, reason: 'Реклама сейчас недоступна' };
+  }
+  // Безопасный демо-просмотр вне VK (только для теста на localhost / GitHub Pages)
   await new Promise((r) => setTimeout(r, 1200));
   return { ok: true, mode: 'demo' };
 }
