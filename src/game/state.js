@@ -66,9 +66,6 @@ export function collectUI() {
     shopIcon: el('shop-icon'),
     btnQuests: el('btn-quests'),
     questsIcon: el('quests-icon'),
-    btnSeason: el('btn-season'),
-    seasonIcon: el('season-icon'),
-    seasonLabel: el('season-label'),
     btnTempo: el('btn-tempo'),
     hintPill: el('hint-pill'),
     btnAction: el('btn-action'),
@@ -399,8 +396,6 @@ export function updateHud(game) {
   ui.dragLabel.style.color = drag.color;
 
   const season = SEASONS[save.seasonIndex] || SEASONS[1];
-  ui.seasonIcon.innerHTML = SVG_ICONS[season.id] || SVG_ICONS.summer;
-  ui.seasonLabel.textContent = season.name;
 
   if (ui.zhorPill) {
     ui.zhorPill.classList.toggle('hidden', game.zhorTimer <= 0);
