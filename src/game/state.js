@@ -354,7 +354,7 @@ export function addXp(game, amount) {
     save.xp -= xpNeed(save.level);
     save.level += 1;
     save.coins += 30;
-    showToast(game, `Уровень ${save.level}! +30 🪙`);
+    showToast(game, `Уровень ${save.level}! +30 сер.`);
     addFloatingText(game, `LEVEL ${save.level}!`, game.W * 0.5, game.H * 0.34, '#34d399');
   }
 }

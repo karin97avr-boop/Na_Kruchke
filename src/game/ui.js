@@ -184,7 +184,7 @@ export function createUIController(game, showErrorBanner) {
     const rewardsRow = el('catch-rewards-row');
     if (rewardsRow) rewardsRow.classList.toggle('hidden', isGuide);
 
-    ui.catchPrice.textContent = entry.released ? 'Отпущено' : `+${entry.price} 🪙`;
+    ui.catchPrice.textContent = entry.released ? 'Отпущено' : `+${entry.price} сер.`;
     ui.catchXp.textContent = `+${entry.xp} XP`;
 
     ui.catchFod.classList.toggle('hidden', isGuide || !entry.isFod);
@@ -285,7 +285,7 @@ export function createUIController(game, showErrorBanner) {
   function renderLocationsModal() {
     const { save } = game;
     const locCoins = el('loc-coins-badge');
-    if (locCoins) locCoins.textContent = `${save.coins} 🪙`;
+    if (locCoins) locCoins.textContent = `${save.coins} сер.`;
     let html = '';
     for (let i = 0; i < LOCATIONS.length; i++) {
       const loc = LOCATIONS[i];
@@ -295,7 +295,7 @@ export function createUIController(game, showErrorBanner) {
         ? '<span class="shop-owned-tag">Выбрано</span>'
         : (unlocked
           ? `<button type="button" class="btn shop-equip-btn" data-select-loc="${i}">Выбрать</button>`
-          : `<button type="button" class="btn shop-buy-btn" data-unlock-loc="${i}">${loc.cost} 🪙</button>`);
+          : `<button type="button" class="btn shop-buy-btn" data-unlock-loc="${i}">${loc.cost} сер.</button>`);
       html += `<div class="list-item"><div class="shop-item-main"><span class="loc-thumb"><img src="${loc.bgImage}" alt="${loc.name}" loading="lazy" /></span><div class="shop-item-info"><div class="shop-item-title"><span>${loc.name}</span><span class="cat-tag">×${loc.mult.toFixed(2)}</span></div><div class="shop-item-desc">${loc.bonus}</div></div></div>${actionHtml}</div>`;
     }
     ui.locList.innerHTML = html;
@@ -319,7 +319,7 @@ export function createUIController(game, showErrorBanner) {
         const loc = LOCATIONS[idx];
         if (!loc || save.unlockedLocations.includes(idx)) return;
         if (save.coins < loc.cost) {
-          showToast(game, 'Недостаточно монет');
+          showToast(game, 'Недостаточно серебра');
           return;
         }
         save.coins -= loc.cost;
@@ -345,7 +345,7 @@ export function createUIController(game, showErrorBanner) {
 
   function syncShopCoins() {
     const badge = el('shop-coins-badge');
-    if (badge) badge.textContent = `${game.save.coins} 🪙`;
+    if (badge) badge.textContent = `${game.save.coins} сер.`;
   }
 
   function renderShopBaits() {
@@ -364,7 +364,7 @@ export function createUIController(game, showErrorBanner) {
       const b = BAITS[id];
       if (shopBaitCat !== 'all' && b.cat !== shopBaitCat) continue;
       const ownedCount = Math.max(0, save.baitCounts[id] || 0);
-      html += `<div class="list-item"><div class="shop-item-main"><span class="shop-item-icon">${b.icon}</span><div class="shop-item-info"><div class="shop-item-title"><span>${b.name}</span><span class="cat-tag">${catLabelMap[b.cat] || ''}</span></div><div class="shop-item-desc">${b.desc}</div><div class="shop-item-stock">В наличии: ${ownedCount} шт.</div></div></div><button type="button" class="btn shop-buy-btn" data-buy-bait="${id}">+${b.pack} шт. · ${b.cost} 🪙</button></div>`;
+      html += `<div class="list-item"><div class="shop-item-main"><span class="shop-item-icon">${b.icon}</span><div class="shop-item-info"><div class="shop-item-title"><span>${b.name}</span><span class="cat-tag">${catLabelMap[b.cat] || ''}</span></div><div class="shop-item-desc">${b.desc}</div><div class="shop-item-stock">В наличии: ${ownedCount} шт.</div></div></div><button type="button" class="btn shop-buy-btn" data-buy-bait="${id}">+${b.pack} шт. · ${b.cost} сер.</button></div>`;
     }
     ui.shopBaitsList.innerHTML = html;
 
@@ -382,7 +382,7 @@ export function createUIController(game, showErrorBanner) {
           const bait = BAITS[bid];
           if (!bait) return;
           if (save.coins < bait.cost) {
-            showToast(game, 'Недостаточно монет');
+            showToast(game, 'Недостаточно серебра');
             return;
           }
           save.coins -= bait.cost;
@@ -425,7 +425,7 @@ export function createUIController(game, showErrorBanner) {
           ? '<span class="shop-owned-tag">В руках</span>'
           : (owned
             ? `<button type="button" class="btn shop-equip-btn" data-equip-rod="${r.id}">Выбрать</button>`
-            : `<button type="button" class="btn shop-buy-btn" data-buy-rod="${r.id}">${r.cost} 🪙</button>`);
+            : `<button type="button" class="btn shop-buy-btn" data-buy-rod="${r.id}">${r.cost} сер.</button>`);
         gearHtml += `<div class="list-item"><div class="shop-item-main"><span class="rod-thumb"><img src="${r.preview}" alt="${r.name}" /></span><div class="shop-item-info"><div class="shop-item-title">${r.name}</div><div class="shop-item-desc">${r.desc}</div><div class="shop-item-stat">Тяга ×${r.power.toFixed(2)} • Дальность ${r.maxDist} м</div></div></div>${btnHtml}</div>`;
       }
     } else if (shopGearCat === 'reels') {
@@ -436,7 +436,7 @@ export function createUIController(game, showErrorBanner) {
           ? '<span class="shop-owned-tag">В руках</span>'
           : (owned
             ? `<button type="button" class="btn shop-equip-btn" data-equip-reel="${rl.id}">Выбрать</button>`
-            : `<button type="button" class="btn shop-buy-btn" data-buy-reel="${rl.id}">${rl.cost} 🪙</button>`);
+            : `<button type="button" class="btn shop-buy-btn" data-buy-reel="${rl.id}">${rl.cost} сер.</button>`);
         gearHtml += `<div class="list-item"><div class="shop-item-info"><div class="shop-item-title">${rl.name}</div><div class="shop-item-desc">${rl.desc}</div><div class="shop-item-stat">Скорость подмотки ×${rl.speed.toFixed(2)}</div></div>${btnHtml}</div>`;
       }
     } else if (shopGearCat === 'lines') {
@@ -448,11 +448,11 @@ export function createUIController(game, showErrorBanner) {
           ? '<span class="shop-owned-tag">Намотана</span>'
           : (owned
             ? `<button type="button" class="btn shop-equip-btn" data-equip-line="${ln.id}">Выбрать</button>`
-            : `<button type="button" class="btn shop-buy-btn" data-buy-line="${ln.id}">${ln.cost} 🪙</button>`);
+            : `<button type="button" class="btn shop-buy-btn" data-buy-line="${ln.id}">${ln.cost} сер.</button>`);
         gearHtml += `<div class="list-item"><div class="shop-item-info"><div class="shop-item-title">${ln.name}</div><div class="shop-item-desc">${ln.desc}</div><div class="shop-item-stock">Защита от натяжения: -${resistPct}%</div></div>${btnHtml}</div>`;
       }
     } else {
-      gearHtml += `<div class="list-item"><div class="shop-item-info"><div class="shop-item-title">Эхолот (радар)</div><div class="shop-item-desc">Показывает глубину и трофейную точку на воде (+45% к весу и редким видам)</div></div>${save.hasSonar ? '<span class="shop-owned-tag">Куплено</span>' : '<button type="button" id="buy-sonar" class="btn shop-buy-btn">220 🪙</button>'}</div>`;
+      gearHtml += `<div class="list-item"><div class="shop-item-info"><div class="shop-item-title">Эхолот (радар)</div><div class="shop-item-desc">Показывает глубину и трофейную точку на воде (+45% к весу и редким видам)</div></div>${save.hasSonar ? '<span class="shop-owned-tag">Куплено</span>' : '<button type="button" id="buy-sonar" class="btn shop-buy-btn">220 сер.</button>'}</div>`;
     }
 
     ui.shopGearList.innerHTML = gearHtml;
@@ -469,7 +469,7 @@ export function createUIController(game, showErrorBanner) {
         const rid = btn.getAttribute('data-buy-rod');
         const m = ROD_MODELS.find((x) => x.id === rid);
         if (!m || save.ownedRods.includes(rid)) return;
-        if (save.coins < m.cost) { showToast(game, 'Недостаточно монет'); return; }
+        if (save.coins < m.cost) { showToast(game, 'Недостаточно серебра'); return; }
         save.coins -= m.cost;
         save.ownedRods.push(rid);
         save.selectedRod = rid;
@@ -496,7 +496,7 @@ export function createUIController(game, showErrorBanner) {
         const rid = btn.getAttribute('data-buy-reel');
         const m = REEL_MODELS.find((x) => x.id === rid);
         if (!m || save.ownedReels.includes(rid)) return;
-        if (save.coins < m.cost) { showToast(game, 'Недостаточно монет'); return; }
+        if (save.coins < m.cost) { showToast(game, 'Недостаточно серебра'); return; }
         save.coins -= m.cost;
         save.ownedReels.push(rid);
         save.selectedReel = rid;
@@ -523,7 +523,7 @@ export function createUIController(game, showErrorBanner) {
         const lid = btn.getAttribute('data-buy-line');
         const m = LINE_MODELS.find((x) => x.id === lid);
         if (!m || save.ownedLines.includes(lid)) return;
-        if (save.coins < m.cost) { showToast(game, 'Недостаточно монет'); return; }
+        if (save.coins < m.cost) { showToast(game, 'Недостаточно серебра'); return; }
         save.coins -= m.cost;
         save.ownedLines.push(lid);
         save.selectedLine = lid;
@@ -548,7 +548,7 @@ export function createUIController(game, showErrorBanner) {
     const bs = el('buy-sonar');
     if (bs) {
       bs.addEventListener('click', () => {
-        if (save.coins < 220) { showToast(game, 'Недостаточно монет'); return; }
+        if (save.coins < 220) { showToast(game, 'Недостаточно серебра'); return; }
         save.coins -= 220;
         save.hasSonar = true;
         persistSave(save);
@@ -559,14 +559,14 @@ export function createUIController(game, showErrorBanner) {
     }
 
     ui.shopRepairList.innerHTML =
-      `<div class="list-item"><div class="shop-item-info"><div class="shop-item-title">Ремонт снасти (${save.durability}%)</div><div class="shop-item-desc">${vipFreeRepair ? 'Бесплатно по Клубу рыболова (VIP)' : 'Восстановить прочность до 100%'}</div></div><button type="button" id="buy-repair" class="btn shop-equip-btn">${vipFreeRepair ? 'Бесплатно' : `${repairCost} 🪙`}</button></div>` +
-      `<div class="list-item"><div class="shop-item-info"><div class="shop-item-title">Деревянные мостки</div><div class="shop-item-desc">Бонус: +15% к максимальной дальности заброса</div></div>${save.hasPier ? '<span class="shop-owned-tag">Куплено</span>' : '<button type="button" id="buy-pier" class="btn shop-buy-btn">120 🪙</button>'}</div>` +
-      `<div class="list-item"><div class="shop-item-info"><div class="shop-item-title">Рыбацкая лодка</div><div class="shop-item-desc">Глубокие ямы: +25% к редкой рыбе и крупнее трофеи</div></div>${save.hasBoat ? '<span class="shop-owned-tag">Куплено</span>' : '<button type="button" id="buy-boat" class="btn shop-buy-btn">260 🪙</button>'}</div>` +
-      `<div class="list-item"><div class="shop-item-info"><div class="shop-item-title">Стойка для 2-й удочки (Род-под)</div><div class="shop-item-desc">Донка с колокольчиком на берегу — ловите на 2 удочки одновременно!</div></div>${save.hasRodPod ? '<span class="shop-owned-tag">Куплено</span>' : '<button type="button" id="buy-rodpod" class="btn shop-buy-btn">340 🪙</button>'}</div>`;
+      `<div class="list-item"><div class="shop-item-info"><div class="shop-item-title">Ремонт снасти (${save.durability}%)</div><div class="shop-item-desc">${vipFreeRepair ? 'Бесплатно по Клубу рыболова (VIP)' : 'Восстановить прочность до 100%'}</div></div><button type="button" id="buy-repair" class="btn shop-equip-btn">${vipFreeRepair ? 'Бесплатно' : `${repairCost} сер.`}</button></div>` +
+      `<div class="list-item"><div class="shop-item-info"><div class="shop-item-title">Деревянные мостки</div><div class="shop-item-desc">Бонус: +15% к максимальной дальности заброса</div></div>${save.hasPier ? '<span class="shop-owned-tag">Куплено</span>' : '<button type="button" id="buy-pier" class="btn shop-buy-btn">120 сер.</button>'}</div>` +
+      `<div class="list-item"><div class="shop-item-info"><div class="shop-item-title">Рыбацкая лодка</div><div class="shop-item-desc">Глубокие ямы: +25% к редкой рыбе и крупнее трофеи</div></div>${save.hasBoat ? '<span class="shop-owned-tag">Куплено</span>' : '<button type="button" id="buy-boat" class="btn shop-buy-btn">260 сер.</button>'}</div>` +
+      `<div class="list-item"><div class="shop-item-info"><div class="shop-item-title">Стойка для 2-й удочки (Род-под)</div><div class="shop-item-desc">Донка с колокольчиком на берегу — ловите на 2 удочки одновременно!</div></div>${save.hasRodPod ? '<span class="shop-owned-tag">Куплено</span>' : '<button type="button" id="buy-rodpod" class="btn shop-buy-btn">340 сер.</button>'}</div>`;
 
     el('buy-repair').addEventListener('click', () => {
       if (save.durability >= 100) { showToast(game, 'Снасть в идеале'); return; }
-      if (save.coins < repairCost) { showToast(game, 'Недостаточно монет'); return; }
+      if (save.coins < repairCost) { showToast(game, 'Недостаточно серебра'); return; }
       save.coins -= repairCost;
       save.durability = 100;
       persistSave(save);
@@ -578,7 +578,7 @@ export function createUIController(game, showErrorBanner) {
     const bp = el('buy-pier');
     if (bp) {
       bp.addEventListener('click', () => {
-        if (save.coins < 120) { showToast(game, 'Недостаточно монет'); return; }
+        if (save.coins < 120) { showToast(game, 'Недостаточно серебра'); return; }
         save.coins -= 120;
         save.hasPier = true;
         persistSave(save);
@@ -591,7 +591,7 @@ export function createUIController(game, showErrorBanner) {
     const bb = el('buy-boat');
     if (bb) {
       bb.addEventListener('click', () => {
-        if (save.coins < 260) { showToast(game, 'Недостаточно монет'); return; }
+        if (save.coins < 260) { showToast(game, 'Недостаточно серебра'); return; }
         save.coins -= 260;
         save.hasBoat = true;
         persistSave(save);
@@ -604,7 +604,7 @@ export function createUIController(game, showErrorBanner) {
     const brp = el('buy-rodpod');
     if (brp) {
       brp.addEventListener('click', () => {
-        if (save.coins < 340) { showToast(game, 'Недостаточно монет'); return; }
+        if (save.coins < 340) { showToast(game, 'Недостаточно серебра'); return; }
         save.coins -= 340;
         save.hasRodPod = true;
         persistSave(save);
@@ -645,7 +645,7 @@ export function createUIController(game, showErrorBanner) {
       `<div class="j-row"><span class="shop-item-title j-accent-gold">Рыбный рынок • Спрос дня</span><span class="j-badge">Садок ${keepnet.length}/${keepCap}</span></div>` +
       `<div class="guide-chips">${demandChips}</div>` +
       (keepnet.length
-        ? `<button type="button" id="btn-sell-keepnet" class="btn shop-buy-btn" style="width:100%;padding:8px 12px;font-size:12px;">Продать весь садок (+${totalKeepValue} 🪙)</button>`
+        ? `<button type="button" id="btn-sell-keepnet" class="btn shop-buy-btn" style="width:100%;padding:8px 12px;font-size:12px;">Продать весь садок (+${totalKeepValue} сер.)</button>`
         : `<div class="shop-item-desc">Складывайте свежую рыбу кнопкой «В садок», чтобы выгодно продать на рынке!</div>`) +
       `</div>`;
 
@@ -654,7 +654,7 @@ export function createUIController(game, showErrorBanner) {
         .map((item, idx) => {
           const mp = getMarketPrice(item);
           const hot = demandIds.includes(item.id);
-          return `<div class="list-item"><div class="shop-item-info"><div class="shop-item-title"><span>${item.name} — ${item.weight.toFixed(2)} кг</span>${hot ? '<span class="cat-tag">+35%</span>' : ''}</div><div class="shop-item-desc">${item.locName} • В садке</div></div><button type="button" class="btn shop-buy-btn" data-sell-keep="${idx}">+${mp} 🪙</button></div>`;
+          return `<div class="list-item"><div class="shop-item-info"><div class="shop-item-title"><span>${item.name} — ${item.weight.toFixed(2)} кг</span>${hot ? '<span class="cat-tag">+35%</span>' : ''}</div><div class="shop-item-desc">${item.locName} • В садке</div></div><button type="button" class="btn shop-buy-btn" data-sell-keep="${idx}">+${mp} сер.</button></div>`;
         })
         .join('');
     }
@@ -684,7 +684,7 @@ export function createUIController(game, showErrorBanner) {
         persistSave(save);
         updateHud(game);
         renderBagModal();
-        showToast(game, `Продано ${count} рыб на рынке: +${sum} 🪙!`);
+        showToast(game, `Продано ${count} рыб на рынке: +${sum} сер.!`);
       });
     }
 
@@ -699,7 +699,7 @@ export function createUIController(game, showErrorBanner) {
         persistSave(save);
         updateHud(game);
         renderBagModal();
-        showToast(game, `Продано на рынке: ${item.name} (+${mp} 🪙)`);
+        showToast(game, `Продано на рынке: ${item.name} (+${mp} сер.)`);
       });
     });
 
@@ -1188,7 +1188,7 @@ export function createUIController(game, showErrorBanner) {
     ui.btnChum.addEventListener('click', () => {
       const { save } = game;
       if (save.coins < 25) {
-        showToast(game, 'Нужно 25 монет для прикормки');
+        showToast(game, 'Нужно 25 серебра для прикормки');
         return;
       }
       save.coins -= 25;
@@ -1253,10 +1253,10 @@ export function createUIController(game, showErrorBanner) {
         .join('');
 
       ui.questsContent.innerHTML =
-        `<div class="list-item"><div class="shop-item-info"><div class="shop-item-title j-accent-gold">Ежедневный бонус (День ${nextStreak})</div><div class="shop-item-desc">Заходите каждый день за наградой</div></div>${canClaimDaily ? `<button type="button" id="btn-claim-daily" class="btn shop-buy-btn">+${dailyReward} 🪙</button>` : '<span class="shop-owned-tag">Получено</span>'}</div>` +
+        `<div class="list-item"><div class="shop-item-info"><div class="shop-item-title j-accent-gold">Ежедневный бонус (День ${nextStreak})</div><div class="shop-item-desc">Заходите каждый день за наградой</div></div>${canClaimDaily ? `<button type="button" id="btn-claim-daily" class="btn shop-buy-btn">+${dailyReward} сер.</button>` : '<span class="shop-owned-tag">Получено</span>'}</div>` +
         `<div class="list-item" style="flex-direction:column;align-items:stretch;gap:4px;"><div class="j-row"><span class="shop-item-title j-accent-teal">Прогноз клёва • ${fc.locName}</span><span class="j-badge">${fc.timeLabel}, ${fc.weatherLabel}</span></div>${forecastRows}</div>` +
-        `<div class="list-item"><div class="shop-item-info"><div class="shop-item-title">${q.title}</div><div class="shop-item-desc">Прогресс: ${save.questProgress}/${q.target}</div></div><span class="j-badge j-accent-gold">+${q.reward} 🪙</span></div>` +
-        `<div class="list-item"><div class="shop-item-info"><div class="shop-item-title j-accent-teal">Челлендж соседа: ${ch.title}</div><div class="shop-item-desc">Прогресс: ${save.challengeProgress}/${ch.target} • Реп: ${save.npcRep}</div></div><span class="j-badge j-accent-gold">+${ch.reward} 🪙</span></div>` +
+        `<div class="list-item"><div class="shop-item-info"><div class="shop-item-title">${q.title}</div><div class="shop-item-desc">Прогресс: ${save.questProgress}/${q.target}</div></div><span class="j-badge j-accent-gold">+${q.reward} сер.</span></div>` +
+        `<div class="list-item"><div class="shop-item-info"><div class="shop-item-title j-accent-teal">Челлендж соседа: ${ch.title}</div><div class="shop-item-desc">Прогресс: ${save.challengeProgress}/${ch.target} • Реп: ${save.npcRep}</div></div><span class="j-badge j-accent-gold">+${ch.reward} сер.</span></div>` +
         `<div class="list-item"><div class="shop-item-info"><div class="shop-item-title">Рыба дня: ${fod.name} • Заказ: ${ord.name} (${ord.minW.toFixed(1)}+ кг)</div><div class="shop-item-desc">Двойная награда при продаже</div></div><span class="j-badge j-accent-rust">×2</span></div>`;
 
       const claimBtn = el('btn-claim-daily');
@@ -1268,7 +1268,7 @@ export function createUIController(game, showErrorBanner) {
           persistSave(save);
           updateHud(game);
           renderQuestsMain();
-          showToast(game, `Ежедневный бонус получен: +${dailyReward} 🪙!`);
+          showToast(game, `Ежедневный бонус получен: +${dailyReward} сер.!`);
         });
       }
     }
@@ -1282,7 +1282,7 @@ export function createUIController(game, showErrorBanner) {
           .map((r, idx) => `<div class="list-item${r.isPlayer ? ' j-player-row' : ''}"><div class="shop-item-title">#${idx + 1} ${r.name}</div><span class="j-badge${r.isPlayer ? ' j-accent-gold' : ''}">${r.score.toFixed(2)} ${t.mode.unit}</span></div>`)
           .join('');
         ui.tourneyContent.innerHTML =
-          `<div class="list-item"><div class="shop-item-info"><div class="shop-item-title j-accent-gold">${t.mode.title}</div><div class="shop-item-desc">Призы: 1м +250 🪙 • 2м +130 🪙 • 3м +70 🪙</div></div><span class="j-badge j-accent-rust">${mins}:${secs < 10 ? '0' : ''}${secs}</span></div>` +
+          `<div class="list-item"><div class="shop-item-info"><div class="shop-item-title j-accent-gold">${t.mode.title}</div><div class="shop-item-desc">Призы: 1м +250 сер. • 2м +130 сер. • 3м +70 сер.</div></div><span class="j-badge j-accent-rust">${mins}:${secs < 10 ? '0' : ''}${secs}</span></div>` +
           rows;
         return;
       }
@@ -1311,7 +1311,7 @@ export function createUIController(game, showErrorBanner) {
         const actionHtml = claimed
           ? '<span class="shop-owned-tag">Получено</span>'
           : (ready
-            ? `<button type="button" class="btn shop-equip-btn" data-claim-ach="${a.id}">+${a.reward} 🪙</button>`
+            ? `<button type="button" class="btn shop-equip-btn" data-claim-ach="${a.id}">+${a.reward} сер.</button>`
             : `<span class="j-badge">${val}/${a.target}</span>`);
         return `<div class="list-item"><div class="shop-item-info"><div class="shop-item-title">${a.title}</div><div class="shop-item-desc">${a.desc}</div><div class="ach-bar"><div class="ach-fill" style="width:${pct}%"></div></div></div>${actionHtml}</div>`;
       }).join('');
@@ -1326,7 +1326,7 @@ export function createUIController(game, showErrorBanner) {
           persistSave(save);
           updateHud(game);
           renderAchieveTab();
-          showToast(game, `Достижение «${a.title}»: +${a.reward} 🪙!`);
+          showToast(game, `Достижение «${a.title}»: +${a.reward} сер.!`);
         });
       });
     }
@@ -1432,7 +1432,7 @@ export function createUIController(game, showErrorBanner) {
       box.innerHTML =
         `<div class="list-item" style="flex-direction:column;align-items:stretch;gap:6px;">` +
         `<div class="shop-item-title j-accent-gold">Преимущества Клуба рыболова</div>` +
-        `<div class="j-row"><span>Бонус к монетам и опыту за улов</span><strong class="j-accent-green">+30%</strong></div>` +
+        `<div class="j-row"><span>Бонус к серебру и опыту за улов</span><strong class="j-accent-green">+30%</strong></div>` +
         `<div class="j-row"><span>Вместимость садка</span><strong class="j-accent-green">30 мест</strong></div>` +
         `<div class="j-row"><span>Ремонт снастей в Лавке</span><strong class="j-accent-green">Бесплатно</strong></div>` +
         `<div class="j-row"><span>Золотая корона в профиле</span><strong class="j-accent-gold">👑 VIP</strong></div>` +
@@ -1465,7 +1465,7 @@ export function createUIController(game, showErrorBanner) {
         const prod = VK_PRODUCTS.season_pass_pro;
         headBox.innerHTML = save.seasonPassPremium
           ? `<div class="list-item" style="justify-content:center;"><span class="shop-owned-tag">✦ Золотой Пасс сезона активен</span></div>`
-          : `<div class="list-item"><div class="shop-item-info"><div class="shop-item-title j-accent-gold">Золотой Пасс сезона</div><div class="shop-item-desc">Откройте 20 элитных наград: Золото, крэнки, живец и монеты</div></div><button type="button" id="btn-buy-pass" class="btn shop-buy-btn">${prod.priceLabel}</button></div>`;
+          : `<div class="list-item"><div class="shop-item-info"><div class="shop-item-title j-accent-gold">Золотой Пасс сезона</div><div class="shop-item-desc">Откройте 20 элитных наград: серебро, крэнки, живец и приманки</div></div><button type="button" id="btn-buy-pass" class="btn shop-buy-btn">${prod.priceLabel}</button></div>`;
         const buyPass = el('btn-buy-pass');
         if (buyPass) {
           buyPass.addEventListener('click', () => {
@@ -1532,7 +1532,7 @@ export function createUIController(game, showErrorBanner) {
       const box = el('gold-content');
       const pill = el('gold-modal-pill');
       if (!box) return;
-      if (pill) pill.textContent = `${save.gold || 0} ✦`;
+      if (pill) pill.textContent = `${save.gold || 0} 🪙`;
 
       const modeHint = isVkEnvironment() ? 'Оплата голосами VK' : 'Демо-режим VK Pay (вне ВК)';
       const starterHtml = save.starterPackBought
@@ -1540,9 +1540,9 @@ export function createUIController(game, showErrorBanner) {
         : `<div class="list-item j-player-row"><div class="shop-item-info"><div class="shop-item-title j-accent-rust">🎁 Набор новичка (-70%)</div><div class="shop-item-desc">${VK_PRODUCTS.starter_pack.desc}</div></div><button type="button" id="btn-buy-starter" class="btn shop-buy-btn">${VK_PRODUCTS.starter_pack.priceLabel}</button></div>`;
 
       const goldSpendHtml =
-        `<div class="guide-lbl" style="padding:2px 2px 0;">Потратить Золото (✦)</div>` +
-        `<div class="list-item"><div class="shop-item-info"><div class="shop-item-title">Элитный прикорм (ЖОР ×2)</div><div class="shop-item-desc">Мгновенно включает ЖОР ×2 на 5 минут</div></div><button type="button" id="btn-spend-zhor" class="btn shop-equip-btn">15 ✦</button></div>` +
-        `<div class="list-item"><div class="shop-item-info"><div class="shop-item-title">Расширение садка (+15 мест)</div><div class="shop-item-desc">Увеличивает садок навсегда (сейчас ${getKeepnetCap(save)} мест)</div></div><button type="button" id="btn-spend-keepcap" class="btn shop-equip-btn">35 ✦</button></div>`;
+        `<div class="guide-lbl" style="padding:2px 2px 0;">Потратить Золото (🪙)</div>` +
+        `<div class="list-item"><div class="shop-item-info"><div class="shop-item-title">Элитный прикорм (ЖОР ×2)</div><div class="shop-item-desc">Мгновенно включает ЖОР ×2 на 5 минут</div></div><button type="button" id="btn-spend-zhor" class="btn shop-equip-btn">15 🪙</button></div>` +
+        `<div class="list-item"><div class="shop-item-info"><div class="shop-item-title">Расширение садка (+15 мест)</div><div class="shop-item-desc">Увеличивает садок навсегда (сейчас ${getKeepnetCap(save)} мест)</div></div><button type="button" id="btn-spend-keepcap" class="btn shop-equip-btn">35 🪙</button></div>`;
 
       const goldPacks = ['gold_50', 'gold_150', 'gold_400', 'gold_1000']
         .map((id) => {
@@ -1567,7 +1567,7 @@ export function createUIController(game, showErrorBanner) {
               if (!save.unlockedBaits.includes(bid)) save.unlockedBaits.push(bid);
               save.baitCounts[bid] = (save.baitCounts[bid] || 0) + qty;
             }
-            showToast(game, `🎁 Набор новичка получен! +500 🪙 и снасти${mode === 'demo' ? ' (тест)' : ''}`);
+            showToast(game, `🎁 Набор новичка получен! +500 сер. и снасти${mode === 'demo' ? ' (тест)' : ''}`);
             renderGoldModal();
           });
         });
@@ -1576,7 +1576,7 @@ export function createUIController(game, showErrorBanner) {
       const zhorBtn = el('btn-spend-zhor');
       if (zhorBtn) {
         zhorBtn.addEventListener('click', () => {
-          if ((save.gold || 0) < 15) { showToast(game, 'Недостаточно Золота (нужно 15 ✦)'); return; }
+          if ((save.gold || 0) < 15) { showToast(game, 'Недостаточно Золота (нужно 15 🪙)'); return; }
           save.gold -= 15;
           game.zhorTimer = 300;
           persistSave(save);
@@ -1589,7 +1589,7 @@ export function createUIController(game, showErrorBanner) {
       const capBtn = el('btn-spend-keepcap');
       if (capBtn) {
         capBtn.addEventListener('click', () => {
-          if ((save.gold || 0) < 35) { showToast(game, 'Недостаточно Золота (нужно 35 ✦)'); return; }
+          if ((save.gold || 0) < 35) { showToast(game, 'Недостаточно Золота (нужно 35 🪙)'); return; }
           save.gold -= 35;
           save.keepnetExtraCap = (save.keepnetExtraCap || 0) + 15;
           persistSave(save);
@@ -1604,7 +1604,7 @@ export function createUIController(game, showErrorBanner) {
           const pid = btn.getAttribute('data-buy-gold');
           handleVkPurchase(pid, (prod, mode) => {
             save.gold = (save.gold || 0) + prod.gold;
-            showToast(game, `Зачислено +${prod.gold} ✦ Золота!${mode === 'demo' ? ' (тест)' : ''}`);
+            showToast(game, `Зачислено +${prod.gold} 🪙 Золота!${mode === 'demo' ? ' (тест)' : ''}`);
             renderGoldModal();
           });
         });

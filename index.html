@@ -26,8 +26,8 @@
         <div class="hud-pill glass-panel">
           <span id="hud-coin-icon" class="hud-svg"></span>
           <div>
-            <span class="hud-lbl">Монеты</span>
-            <span id="hud-coins" class="hud-val">60</span>
+            <span class="hud-lbl">Серебро</span>
+            <span id="hud-coins" class="hud-val hud-silver-val">60</span>
           </div>
         </div>
         <div class="hud-pill glass-panel">
@@ -192,7 +192,7 @@
         </div>
 
         <div id="catch-rewards-row" class="catch-tag-rewards">
-          <span id="catch-price" class="catch-tag-coins">+0 🪙</span>
+          <span id="catch-price" class="catch-tag-coins">+0 сер.</span>
           <span id="catch-xp" class="catch-tag-xp">+0 XP</span>
         </div>
 
@@ -211,7 +211,7 @@
         <div class="journal-head">
           <div class="journal-title-wrap">
             <h2 class="journal-title">Карта водоёмов</h2>
-            <span id="loc-coins-badge" class="journal-coins-pill">0 🪙</span>
+            <span id="loc-coins-badge" class="journal-coins-pill">0 сер.</span>
           </div>
           <button type="button" class="journal-close" data-close="loc-modal" aria-label="Закрыть">✕</button>
         </div>
@@ -227,7 +227,7 @@
         <div class="journal-head">
           <div class="journal-title-wrap">
             <h2 class="journal-title">Лавка рыболова</h2>
-            <span id="shop-coins-badge" class="journal-coins-pill">0 🪙</span>
+            <span id="shop-coins-badge" class="journal-coins-pill">0 сер.</span>
           </div>
           <button type="button" class="journal-close" data-close="shop-modal" aria-label="Закрыть">✕</button>
         </div>
@@ -363,12 +363,12 @@
 
         <div class="home-top-right">
           <div class="home-curr-row">
-            <div class="home-curr-pill glass-panel">
-              <span>🪙</span>
+            <div class="home-curr-pill home-silver-pill glass-panel" title="Серебро">
+              <span class="silver-dot"></span>
               <span id="home-coins">60</span>
             </div>
-            <button id="btn-home-gold" type="button" class="home-curr-pill home-gold-pill glass-panel" title="Магазин Золота">
-              <span class="gold-star">✦</span>
+            <button id="btn-home-gold" type="button" class="home-curr-pill home-gold-pill glass-panel" title="Золото (покупка)">
+              <span class="gold-dot"></span>
               <span id="home-gold">0</span>
               <span class="home-plus">+</span>
             </button>
@@ -400,7 +400,7 @@
             <button id="btn-home-starter" type="button" class="home-starter-btn glass-panel">
               <span class="home-starter-tag">-70%</span>
               <span class="home-starter-title">Набор новичка</span>
-              <span class="home-starter-sub">Снасть + 500 🪙</span>
+              <span class="home-starter-sub">Снасть + 500 сер.</span>
             </button>
           </div>
         </div>
@@ -489,7 +489,7 @@
         <div class="journal-head">
           <div class="journal-title-wrap">
             <h2 class="journal-title">Золото и наборы</h2>
-            <span id="gold-modal-pill" class="journal-coins-pill">0 ✦</span>
+            <span id="gold-modal-pill" class="journal-coins-pill">0 🪙</span>
           </div>
           <button type="button" class="journal-close" data-close="gold-modal" aria-label="Закрыть">✕</button>
         </div>

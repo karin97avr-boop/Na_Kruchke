@@ -225,7 +225,8 @@ export const SVG_ICONS = {
   </svg>`,
 
   // === ВЕРХНИЙ HUD & ГЛАВНАЯ КНОПКА ===
-  coin: '<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" fill="rgba(251,191,36,0.2)" stroke="#fbbf24" stroke-width="1.8"/><circle cx="12" cy="12" r="5.5" stroke="#fde68a" stroke-width="1.2" stroke-dasharray="2 1.5"/></svg>',
+  coin: '<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" fill="rgba(226,232,240,0.22)" stroke="#cbd5e1" stroke-width="1.8"/><circle cx="12" cy="12" r="5.5" stroke="#f1f5f9" stroke-width="1.2" stroke-dasharray="2 1.5"/></svg>',
+  goldCoin: '<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" fill="rgba(251,191,36,0.25)" stroke="#fbbf24" stroke-width="1.8"/><circle cx="12" cy="12" r="5.5" stroke="#fde68a" stroke-width="1.2" stroke-dasharray="2 1.5"/></svg>',
   trophy: '<svg viewBox="0 0 24 24" fill="none"><path d="M8 4h8v5a4 4 0 0 1-8 0V4z" stroke="#34d399" stroke-width="1.8" fill="rgba(52,211,153,0.18)"/><path d="M8 6H5a2 2 0 0 0 0 4h3M16 6h3a2 2 0 0 1 0 4h-3M12 13v4M9 20h6" stroke="#34d399" stroke-width="1.7" stroke-linecap="round"/></svg>',
   soundOn: '<svg viewBox="0 0 24 24" fill="none"><path d="M4 9.5h4l5-4v13l-5-4H4v-5z" fill="rgba(226,232,240,0.18)" stroke="#e2e8f0" stroke-width="1.8" stroke-linejoin="round"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" stroke="#38bdf8" stroke-width="1.7" stroke-linecap="round"/></svg>',
   soundOff: '<svg viewBox="0 0 24 24" fill="none"><path d="M4 9.5h4l5-4v13l-5-4H4v-5z" stroke="#94a3b8" stroke-width="1.8" stroke-linejoin="round"/><path d="M16.5 9.5l4.5 5M21 9.5l-4.5 5" stroke="#ef4444" stroke-width="1.8" stroke-linecap="round"/></svg>',

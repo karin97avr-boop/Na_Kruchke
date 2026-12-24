@@ -633,7 +633,7 @@ export function exportShareCard(shareCardCanvas, entry, onSaved) {
   sctx.font = '700 15px -apple-system, sans-serif';
   const rewardLine = entry.released
     ? `Отпущено на волю • +${entry.xp} XP • +1 реп.`
-    : `Награды: +${entry.price} 🪙   +${entry.xp} XP`;
+    : `Награды: +${entry.price} сер.   +${entry.xp} XP`;
   sctx.fillText(rewardLine, shareCardCanvas.width / 2, 362);
 
   try {

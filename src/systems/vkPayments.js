@@ -7,21 +7,21 @@ export const VK_PRODUCTS = {
     title: 'Клуб рыболова (VIP • 30 дней)',
     votes: 19,
     priceLabel: '19 голосов',
-    desc: '+30% к монетам и XP, садок 30 мест, бесплатный ремонт снастей и золотой значок.',
+    desc: '+30% к серебру и XP, садок 30 мест, бесплатный ремонт снастей и золотой значок.',
   },
   season_pass_pro: {
     id: 'season_pass_pro',
     title: 'Золотой Пасс сезона',
     votes: 29,
     priceLabel: '29 голосов',
-    desc: 'Открывает верхнюю золотую дорожку наград на все 20 уровней сезона.',
+    desc: 'Открывает верхнюю дорожку элитных наград: крупное серебро, живец и топовые крэнки.',
   },
   starter_pack: {
     id: 'starter_pack',
     title: 'Набор новичка (выгода 70%)',
     votes: 9,
     priceLabel: '9 голосов',
-    desc: 'Удилище «Карбон Ладога», катушка 2000S, +15 топовых приманок и +500 монет.',
+    desc: 'Удилище «Карбон Ладога», катушка 2000S, +15 топовых приманок и +500 серебра.',
   },
   gold_50: { id: 'gold_50', title: '50 Золота', votes: 7, priceLabel: '7 голосов', gold: 50 },
   gold_150: { id: 'gold_150', title: '150 Золота (+15 бонус)', votes: 19, priceLabel: '19 голосов', gold: 165 },
@@ -32,19 +32,15 @@ export const VK_PRODUCTS = {
 export const SEASON_PASS_LEVELS = Array.from({ length: 20 }, (_, i) => {
   const lvl = i + 1;
   const freeReward =
-    lvl % 5 === 0
-      ? { type: 'gold', amount: 10, label: '+10 ✦' }
-      : (lvl % 2 === 0
-        ? { type: 'coins', amount: 80 + lvl * 15, label: `+${80 + lvl * 15} 🪙` }
-        : { type: 'bait', baitId: lvl < 8 ? 'corn' : 'wobbler', amount: lvl < 8 ? 10 : 3, label: lvl < 8 ? 'Кукуруза ×10' : 'Воблер ×3' });
+    lvl % 2 === 0
+      ? { type: 'coins', amount: 80 + lvl * 15, label: `+${80 + lvl * 15} сер.` }
+      : { type: 'bait', baitId: lvl < 8 ? 'corn' : 'wobbler', amount: lvl < 8 ? 10 : 3, label: lvl < 8 ? 'Кукуруза ×10' : 'Воблер ×3' };
   const proReward =
     lvl === 20
-      ? { type: 'gold', amount: 120, label: '+120 ✦' }
-      : (lvl % 4 === 0
-        ? { type: 'gold', amount: 25, label: '+25 ✦' }
-        : (lvl % 2 === 0
-          ? { type: 'coins', amount: 200 + lvl * 25, label: `+${200 + lvl * 25} 🪙` }
-          : { type: 'bait', baitId: lvl < 10 ? 'livebait' : 'crank', amount: 5, label: lvl < 10 ? 'Живец ×5' : 'Крэнк ×5' }));
+      ? { type: 'coins', amount: 1500, label: '+1500 сер.' }
+      : (lvl % 2 === 0
+        ? { type: 'coins', amount: 220 + lvl * 30, label: `+${220 + lvl * 30} сер.` }
+        : { type: 'bait', baitId: lvl < 10 ? 'livebait' : 'crank', amount: 6, label: lvl < 10 ? 'Живец ×6' : 'Крэнк ×6' });
   return { level: lvl, xpRequired: lvl * 40, freeReward, proReward };
 });
 

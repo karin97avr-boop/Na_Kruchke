@@ -581,7 +581,7 @@ export function onCatchSuccess(game, usedNet, openTrophyModal) {
       save.questProgress += 1;
       if (save.questProgress >= q.target) {
         save.coins += q.reward;
-        showToast(game, `Задание выполнено! +${q.reward} 🪙`);
+        showToast(game, `Задание выполнено! +${q.reward} сер.`);
         save.questIndex += 1;
         save.questProgress = 0;
       }
@@ -593,7 +593,7 @@ export function onCatchSuccess(game, usedNet, openTrophyModal) {
       if (save.challengeProgress >= ch.target) {
         save.coins += ch.reward;
         save.npcRep += 1;
-        showToast(game, `Челлендж соседа! +${ch.reward} 🪙 и +1 репутация`);
+        showToast(game, `Челлендж соседа! +${ch.reward} сер. и +1 репутация`);
         save.challengeIndex += 1;
         save.challengeProgress = 0;
       }
@@ -632,7 +632,7 @@ export function onCatchSuccess(game, usedNet, openTrophyModal) {
     save.bagHistory.unshift(entry);
     if (save.bagHistory.length > 24) save.bagHistory.pop();
     game.pendingCatch = null;
-    addFloatingText(game, `+${price} 🪙`, game.W * 0.5, game.H * 0.45, '#fbbf24');
+    addFloatingText(game, `+${price} сер.`, game.W * 0.5, game.H * 0.45, '#fbbf24');
   } else {
     game.pendingCatch = entry;
   }
@@ -666,7 +666,7 @@ export function resolvePendingCatch(game, action) {
     if (save.keepnet.length >= cap) {
       save.coins += entry.price;
       addXp(game, entry.xp);
-      showToast(game, `Садок полон (${cap}/${cap}) — продано за +${entry.price} 🪙`);
+      showToast(game, `Садок полон (${cap}/${cap}) — продано за +${entry.price} сер.`);
     } else {
       save.keepnet.unshift(entry);
       addXp(game, entry.xp);
@@ -676,8 +676,8 @@ export function resolvePendingCatch(game, action) {
   } else {
     save.coins += entry.price;
     addXp(game, entry.xp);
-    addFloatingText(game, `+${entry.price} 🪙  +${entry.xp} XP`, game.W * 0.5, game.H * 0.46, '#fbbf24');
-    showToast(game, `Продано: ${entry.name} (+${entry.price} 🪙)`);
+    addFloatingText(game, `+${entry.price} сер.  +${entry.xp} XP`, game.W * 0.5, game.H * 0.46, '#fbbf24');
+    showToast(game, `Продано: ${entry.name} (+${entry.price} сер.)`);
   }
 
   save.bagHistory.unshift(entry);
@@ -991,8 +991,8 @@ export function updateGame(game, dt, openTrophyModal) {
       game.tournament = null;
       updateTournamentPill(game);
       updateHud(game);
-      showToast(game, `Турнир завершён! ${rank} место • +${reward} 🪙`);
-      addFloatingText(game, `${rank} МЕСТО! +${reward} 🪙`, game.W * 0.5, game.H * 0.36, '#fbbf24');
+      showToast(game, `Турнир завершён! ${rank} место • +${reward} сер.`);
+      addFloatingText(game, `${rank} МЕСТО! +${reward} сер.`, game.W * 0.5, game.H * 0.36, '#fbbf24');
     } else {
       updateTournamentPill(game);
     }
