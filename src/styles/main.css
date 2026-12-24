@@ -2261,8 +2261,8 @@ html, body {
 /* Фотореалистичная деревянная трофейная табличка на стене избы */
 .home-wall-trophy {
   position: absolute;
-  left: 51%;
-  top: 44%;
+  left: 51.5%;
+  top: 42.2%;
   transform: translate(-50%, -50%);
   z-index: 2;
   background: transparent;
@@ -2332,7 +2332,7 @@ html, body {
   position: absolute;
   z-index: 3;
   left: 50%;
-  bottom: 9.5%;
+  bottom: 13.6%;
   transform: translateX(-50%);
   width: 34%;
   text-align: center;
