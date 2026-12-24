@@ -1480,9 +1480,7 @@ export function createUIController(game, showErrorBanner) {
           else if (isTomorrow) badge = '<span class="daily-card-badge">Завтра</span>';
           else if (r.day > todayDay) badge = `<span class="daily-card-badge">через ${r.day - todayDay} дн.</span>`;
 
-          const iconHtml = r.mystery
-            ? '<div class="daily-mystery-q">?</div>'
-            : `<img class="daily-card-img" src="${r.icon}" alt="" />`;
+          const iconHtml = `<img class="daily-card-img" src="${r.icon}" alt="${r.title}" />`;
 
           return (
             `<div class="${classes.join(' ')}" ${r.mystery ? `data-mystery-pool="${r.mystery}"` : ''}>` +
@@ -1532,7 +1530,7 @@ export function createUIController(game, showErrorBanner) {
           roll -= it.weight;
           if (roll <= 0) { picked = it; break; }
         }
-        gained.push(`Тайна: ${grantDailyItem(picked)}`);
+        gained.push(`Тайник: ${grantDailyItem(picked)}`);
       } else if (reward.items) {
         for (const it of reward.items) gained.push(grantDailyItem(it));
       }

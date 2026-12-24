@@ -2955,8 +2955,8 @@ html, body {
 }
 
 .daily-card.mystery {
-  border-color: rgba(126, 34, 206, 0.45);
-  background: linear-gradient(180deg, #f8f1fb, #e9d9f3);
+  border-color: rgba(180, 120, 42, 0.58);
+  background: linear-gradient(180deg, #faf0da, #e8d2a6);
   cursor: pointer;
 }
 
