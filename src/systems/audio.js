@@ -28,6 +28,26 @@ export function createSoundSystem(isSoundOn, getVolumes) {
       return this.ctx;
     },
 
+    suspendForBackground() {
+      try {
+        if (this.ctx && this.ctx.state === 'running') {
+          this.ctx.suspend();
+        }
+      } catch {
+        // Ignore
+      }
+    },
+
+    resumeFromBackground() {
+      try {
+        if (isSoundOn() && this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      } catch {
+        // Ignore
+      }
+    },
+
     stopLakeAmbient() {
       try {
         if (this.rainGain && this.ctx) {

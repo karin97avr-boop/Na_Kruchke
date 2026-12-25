@@ -157,6 +157,44 @@ if (typeof window !== 'undefined') {
   window.addEventListener('pagehide', flushNow);
 }
 
+export function bindVkLifecycle({ onHide, onRestore } = {}) {
+  if (typeof window === 'undefined') return;
+  let subscribed = false;
+
+  const trySubscribe = () => {
+    if (subscribed) return;
+    const bridge = getBridge();
+    if (bridge && typeof bridge.subscribe === 'function') {
+      subscribed = true;
+      bridge.subscribe((e) => {
+        const type = e?.detail?.type;
+        if (type === 'VKWebAppViewHide') {
+          if (onHide) onHide();
+        } else if (type === 'VKWebAppViewRestore') {
+          if (onRestore) onRestore();
+        }
+      });
+    }
+  };
+
+  trySubscribe();
+  waitForBridge(2500).then(trySubscribe);
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') {
+      if (onHide) onHide();
+    } else if (document.visibilityState === 'visible') {
+      if (onRestore) onRestore();
+    }
+  });
+  window.addEventListener('pagehide', () => {
+    if (onHide) onHide();
+  });
+  window.addEventListener('pageshow', () => {
+    if (onRestore) onRestore();
+  });
+}
+
 export async function showVkLeaderboard(score) {
   const bridge = getBridge();
   if (!bridge) {

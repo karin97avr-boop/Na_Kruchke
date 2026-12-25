@@ -2,7 +2,7 @@ import './styles/main.css';
 import { applyCloudSaveData, loadSave } from './systems/save.js';
 import { createSoundSystem } from './systems/audio.js';
 import { bindModalGlobalEvents } from './systems/modals.js';
-import { getVkUserInfo, initVkBridge, loadVkCloudSave } from './systems/vkBridge.js';
+import { bindVkLifecycle, getVkUserInfo, initVkBridge, loadVkCloudSave } from './systems/vkBridge.js';
 import { collectUI, createGameState, el, setActionUI, updateHud } from './game/state.js';
 import { updateGame } from './game/fishing.js';
 import { createUIController } from './game/ui.js';
@@ -64,6 +64,10 @@ function init() {
   }
 
   bindModalGlobalEvents();
+  bindVkLifecycle({
+    onHide: () => sound.suspendForBackground(),
+    onRestore: () => sound.resumeFromBackground(),
+  });
   const controller = createUIController(game, showErrorBanner);
   controller.bindEvents();
 
