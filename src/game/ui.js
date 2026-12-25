@@ -24,6 +24,7 @@ import {
   TACKLES,
   TOURNAMENT_MODES,
   getTackleById,
+  isTackleUnlocked,
 } from '../data/config.js';
 import { drawRealisticFish, drawTrophyStage } from '../render/fish.js';
 import { closeModal, isAnyModalOpen, openModal } from '../systems/modals.js';
@@ -432,35 +433,44 @@ export function createUIController(game, showErrorBanner) {
       for (const r of ROD_MODELS) {
         const owned = save.ownedRods.includes(r.id);
         const equipped = save.selectedRod === r.id;
+        const locked = !owned && (save.level || 1) < (r.minLevel || 1);
         const btnHtml = equipped
           ? '<span class="shop-owned-tag">В руках</span>'
           : (owned
             ? `<button type="button" class="btn shop-equip-btn" data-equip-rod="${r.id}">Выбрать</button>`
-            : `<button type="button" class="btn shop-buy-btn" data-buy-rod="${r.id}">${r.cost} сер.</button>`);
-        gearHtml += `<div class="list-item"><div class="shop-item-main"><span class="rod-thumb"><img src="${r.preview}" alt="${r.name}" /></span><div class="shop-item-info"><div class="shop-item-title">${r.name}</div><div class="shop-item-desc">${r.desc}</div><div class="shop-item-stat">Тяга ×${r.power.toFixed(2)} • Дальность ${r.maxDist} м</div></div></div>${btnHtml}</div>`;
+            : (locked
+              ? `<button type="button" class="btn shop-buy-btn" disabled>Ур. ${r.minLevel}</button>`
+              : `<button type="button" class="btn shop-buy-btn" data-buy-rod="${r.id}">${r.cost} сер.</button>`));
+        gearHtml += `<div class="list-item"${locked ? ' style="opacity:0.72;"' : ''}><div class="shop-item-main"><span class="rod-thumb"><img src="${r.preview}" alt="${r.name}" /></span><div class="shop-item-info"><div class="shop-item-title">${r.name}</div><div class="shop-item-desc">${r.desc}</div><div class="shop-item-stat">Тяга ×${r.power.toFixed(2)} • Дальность ${r.maxDist} м${locked ? ` • С ур. ${r.minLevel}` : ''}</div></div></div>${btnHtml}</div>`;
       }
     } else if (shopGearCat === 'reels') {
       for (const rl of REEL_MODELS) {
         const owned = save.ownedReels.includes(rl.id);
         const equipped = save.selectedReel === rl.id;
+        const locked = !owned && (save.level || 1) < (rl.minLevel || 1);
         const btnHtml = equipped
           ? '<span class="shop-owned-tag">В руках</span>'
           : (owned
             ? `<button type="button" class="btn shop-equip-btn" data-equip-reel="${rl.id}">Выбрать</button>`
-            : `<button type="button" class="btn shop-buy-btn" data-buy-reel="${rl.id}">${rl.cost} сер.</button>`);
-        gearHtml += `<div class="list-item"><div class="shop-item-info"><div class="shop-item-title">${rl.name}</div><div class="shop-item-desc">${rl.desc}</div><div class="shop-item-stat">Скорость подмотки ×${rl.speed.toFixed(2)}</div></div>${btnHtml}</div>`;
+            : (locked
+              ? `<button type="button" class="btn shop-buy-btn" disabled>Ур. ${rl.minLevel}</button>`
+              : `<button type="button" class="btn shop-buy-btn" data-buy-reel="${rl.id}">${rl.cost} сер.</button>`));
+        gearHtml += `<div class="list-item"${locked ? ' style="opacity:0.72;"' : ''}><div class="shop-item-info"><div class="shop-item-title">${rl.name}</div><div class="shop-item-desc">${rl.desc}</div><div class="shop-item-stat">Скорость подмотки ×${rl.speed.toFixed(2)}${locked ? ` • С ур. ${rl.minLevel}` : ''}</div></div>${btnHtml}</div>`;
       }
     } else if (shopGearCat === 'lines') {
       for (const ln of LINE_MODELS) {
         const owned = save.ownedLines.includes(ln.id);
         const equipped = save.selectedLine === ln.id;
+        const locked = !owned && (save.level || 1) < (ln.minLevel || 1);
         const resistPct = Math.round((1 - ln.resist) * 100);
         const btnHtml = equipped
           ? '<span class="shop-owned-tag">Намотана</span>'
           : (owned
             ? `<button type="button" class="btn shop-equip-btn" data-equip-line="${ln.id}">Выбрать</button>`
-            : `<button type="button" class="btn shop-buy-btn" data-buy-line="${ln.id}">${ln.cost} сер.</button>`);
-        gearHtml += `<div class="list-item"><div class="shop-item-info"><div class="shop-item-title">${ln.name}</div><div class="shop-item-desc">${ln.desc}</div><div class="shop-item-stock">Защита от натяжения: -${resistPct}%</div></div>${btnHtml}</div>`;
+            : (locked
+              ? `<button type="button" class="btn shop-buy-btn" disabled>Ур. ${ln.minLevel}</button>`
+              : `<button type="button" class="btn shop-buy-btn" data-buy-line="${ln.id}">${ln.cost} сер.</button>`));
+        gearHtml += `<div class="list-item"${locked ? ' style="opacity:0.72;"' : ''}><div class="shop-item-info"><div class="shop-item-title">${ln.name}</div><div class="shop-item-desc">${ln.desc}</div><div class="shop-item-stock">Защита от натяжения: -${resistPct}%${locked ? ` • С ур. ${ln.minLevel}` : ''}</div></div>${btnHtml}</div>`;
       }
     } else {
       gearHtml += `<div class="list-item"><div class="shop-item-info"><div class="shop-item-title">Эхолот (радар)</div><div class="shop-item-desc">Показывает глубину и трофейную точку на воде (+45% к весу и редким видам)</div></div>${save.hasSonar ? '<span class="shop-owned-tag">Куплено</span>' : '<button type="button" id="buy-sonar" class="btn shop-buy-btn">220 сер.</button>'}</div>`;
@@ -1224,7 +1234,13 @@ export function createUIController(game, showErrorBanner) {
         showToast(game, 'Зимой используется зимняя удочка для лунки');
         return;
       }
-      game.save.tackleIndex = (game.save.tackleIndex + 1) % TACKLES.length;
+      const unlockedIndices = TACKLES.map((t, idx) => (isTackleUnlocked(game.save, t) ? idx : -1)).filter((i) => i >= 0);
+      if (unlockedIndices.length <= 1) {
+        showToast(game, 'Спиннинг откроется на 3 уровне, Донка — на 5 уровне');
+        return;
+      }
+      const pos = unlockedIndices.indexOf(game.save.tackleIndex);
+      game.save.tackleIndex = unlockedIndices[(pos + 1) % unlockedIndices.length];
       const newTackle = TACKLES[game.save.tackleIndex];
       const autoBait = pickBestBaitForTackle(game.save, newTackle.id, false);
       if (autoBait) {

@@ -451,7 +451,13 @@ export function addXp(game, amount) {
     save.xp -= xpNeed(save.level);
     save.level += 1;
     save.coins += 30;
-    showToast(game, `Уровень ${save.level}! +30 сер.`);
+    if (save.level === 3) {
+      showToast(game, 'Уровень 3! +30 сер. • Открыт Спиннинг (+ Блесна)!');
+    } else if (save.level === 5) {
+      showToast(game, 'Уровень 5! +30 сер. • Открыта Донка (фидер)!');
+    } else {
+      showToast(game, `Уровень ${save.level}! +30 сер. • +1 очко навыка`);
+    }
     addFloatingText(game, `LEVEL ${save.level}!`, game.W * 0.5, game.H * 0.34, '#34d399');
   }
 }

@@ -52,34 +52,40 @@ export const BAIT_ORDER = [
 ];
 
 export const TACKLES = [
-  { id: 'float', name: 'Поплавок', icon: '<img class="hud-photo-icon" src="./ui/icons/tackle-float.png" alt="Поплавок" />', rodImage: './rods/float.png', biteBonus: 1.0, speedMult: 1.0 },
-  { id: 'spinning', name: 'Спиннинг', icon: '<img class="hud-photo-icon" src="./ui/icons/tackle-spinning.png" alt="Спиннинг" />', rodImage: './rods/spinning.png', biteBonus: 1.12, speedMult: 1.15 },
-  { id: 'feeder', name: 'Донка', icon: '<img class="hud-photo-icon" src="./ui/icons/tackle-feeder.png" alt="Донка" />', rodImage: './rods/feeder.png', biteBonus: 1.05, speedMult: 1.08 },
+  { id: 'float', name: 'Поплавок', minLevel: 1, icon: '<img class="hud-photo-icon" src="./ui/icons/tackle-float.png" alt="Поплавок" />', rodImage: './rods/float.png', biteBonus: 1.0, speedMult: 1.0 },
+  { id: 'spinning', name: 'Спиннинг', minLevel: 3, icon: '<img class="hud-photo-icon" src="./ui/icons/tackle-spinning.png" alt="Спиннинг" />', rodImage: './rods/spinning.png', biteBonus: 1.12, speedMult: 1.15 },
+  { id: 'feeder', name: 'Донка', minLevel: 5, icon: '<img class="hud-photo-icon" src="./ui/icons/tackle-feeder.png" alt="Донка" />', rodImage: './rods/feeder.png', biteBonus: 1.05, speedMult: 1.08 },
 ];
 
 export const WINTER_ROD_IMAGE = './rods/winter.png';
 
 export const ROD_MODELS = [
-  { id: 'bamboo', name: 'Бамбуковая классика', cost: 0, power: 1.0, maxDist: 22, preview: './rods/float.png', desc: 'Лёгкое стартовое удилище для ближней дистанции' },
-  { id: 'fiberglass', name: 'Стеклопластик «Волга»', cost: 90, power: 1.18, maxDist: 25, preview: './rods/float.png', desc: 'Упругий бланк, хорошо держит среднюю рыбу' },
-  { id: 'carbon_match', name: 'Карбон «Ладога Match»', cost: 210, power: 1.38, maxDist: 28, preview: './rods/spinning.png', desc: 'Лёгкий и мощный карбон для дальних забросов' },
-  { id: 'heavy_spin', name: 'Титановый Хэви-Про', cost: 420, power: 1.62, maxDist: 32, preview: './rods/spinning.png', desc: 'Высокая тяга для крупной щуки, судака и лосося' },
-  { id: 'trophy_master', name: 'Трофейный Карповик X', cost: 780, power: 1.9, maxDist: 36, preview: './rods/feeder.png', desc: 'Топовое силовое удилище на сома и трофейного карпа' },
+  { id: 'bamboo', name: 'Бамбуковая классика', minLevel: 1, cost: 0, power: 1.0, maxDist: 22, preview: './rods/float.png', desc: 'Лёгкое стартовое удилище для ближней дистанции' },
+  { id: 'fiberglass', name: 'Стеклопластик «Волга»', minLevel: 2, cost: 90, power: 1.18, maxDist: 25, preview: './rods/float.png', desc: 'Упругий бланк, хорошо держит среднюю рыбу' },
+  { id: 'carbon_match', name: 'Карбон «Ладога Match»', minLevel: 5, cost: 210, power: 1.38, maxDist: 28, preview: './rods/spinning.png', desc: 'Лёгкий и мощный карбон для дальних забросов' },
+  { id: 'heavy_spin', name: 'Титановый Хэви-Про', minLevel: 9, cost: 420, power: 1.62, maxDist: 32, preview: './rods/spinning.png', desc: 'Высокая тяга для крупной щуки, судака и лосося' },
+  { id: 'trophy_master', name: 'Трофейный Карповик X', minLevel: 14, cost: 780, power: 1.9, maxDist: 36, preview: './rods/feeder.png', desc: 'Топовое силовое удилище на сома и трофейного карпа' },
 ];
 
 export const REEL_MODELS = [
-  { id: 'basic_reel', name: 'Инерционная «Старт»', cost: 0, speed: 1.0, desc: 'Простая базовая катушка' },
-  { id: 'silver_2000', name: 'Безынерционная 2000S', cost: 110, speed: 1.18, desc: 'Плавный ход и быстрая подмотка (+18%)' },
-  { id: 'gold_4000', name: 'Силовая Gold 4000', cost: 280, speed: 1.38, desc: 'Усиленный редуктор для тяжёлой рыбы (+38%)' },
-  { id: 'baitrunner_pro', name: 'Байтраннер Pro 6000', cost: 560, speed: 1.65, desc: 'Профессиональная тяговая катушка (+65%)' },
+  { id: 'basic_reel', name: 'Инерционная «Старт»', minLevel: 1, cost: 0, speed: 1.0, desc: 'Простая базовая катушка' },
+  { id: 'silver_2000', name: 'Безынерционная 2000S', minLevel: 3, cost: 110, speed: 1.18, desc: 'Плавный ход и быстрая подмотка (+18%)' },
+  { id: 'gold_4000', name: 'Силовая Gold 4000', minLevel: 7, cost: 280, speed: 1.38, desc: 'Усиленный редуктор для тяжёлой рыбы (+38%)' },
+  { id: 'baitrunner_pro', name: 'Байтраннер Pro 6000', minLevel: 12, cost: 560, speed: 1.65, desc: 'Профессиональная тяговая катушка (+65%)' },
 ];
 
 export const LINE_MODELS = [
-  { id: 'mono_020', name: 'Монофил 0.20 мм (4 кг)', cost: 0, resist: 1.0, desc: 'Базовая леска для некрупной рыбы' },
-  { id: 'mono_030', name: 'Монофил 0.30 мм (8 кг)', cost: 85, resist: 0.84, desc: 'Снижает рост натяжения на 16%' },
-  { id: 'fluoro_035', name: 'Флюорокарбон 0.35 мм (14 кг)', cost: 220, resist: 0.7, desc: 'Незаметна в воде, -30% к натяжению' },
-  { id: 'braid_pro', name: 'Плетёнка PE X8 (25 кг)', cost: 480, resist: 0.54, desc: 'Максимальная прочность, -46% к натяжению' },
+  { id: 'mono_020', name: 'Монофил 0.20 мм (4 кг)', minLevel: 1, cost: 0, resist: 1.0, desc: 'Базовая леска для некрупной рыбы' },
+  { id: 'mono_030', name: 'Монофил 0.30 мм (8 кг)', minLevel: 2, cost: 85, resist: 0.84, desc: 'Снижает рост натяжения на 16%' },
+  { id: 'fluoro_035', name: 'Флюорокарбон 0.35 мм (14 кг)', minLevel: 6, cost: 220, resist: 0.7, desc: 'Незаметна в воде, -30% к натяжению' },
+  { id: 'braid_pro', name: 'Плетёнка PE X8 (25 кг)', minLevel: 11, cost: 480, resist: 0.54, desc: 'Максимальная прочность, -46% к натяжению' },
 ];
+
+export function isTackleUnlocked(save, tackle) {
+  if (!tackle) return false;
+  if (save?.starterPackBought) return true;
+  return (save?.level || 1) >= (tackle.minLevel || 1);
+}
 
 export function getRodModel(id) {
   return ROD_MODELS.find((r) => r.id === id) || ROD_MODELS[0];
