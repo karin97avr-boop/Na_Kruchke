@@ -212,3 +212,20 @@ export async function showVkLeaderboard(score) {
     };
   }
 }
+
+export async function showVkInviteBox() {
+  const bridge = getBridge();
+  if (!bridge) {
+    return { ok: false, reason: 'Приглашение друзей доступно в приложении ВКонтакте' };
+  }
+  try {
+    const res = await bridge.send('VKWebAppShowInviteBox', {});
+    if (res && res.success) return { ok: true };
+    return { ok: false, reason: 'Приглашение отменено' };
+  } catch (err) {
+    return {
+      ok: false,
+      reason: err?.error_data?.error_reason || 'Не удалось открыть окно приглашения',
+    };
+  }
+}

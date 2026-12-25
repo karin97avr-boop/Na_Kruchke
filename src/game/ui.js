@@ -29,7 +29,7 @@ import {
 import { drawRealisticFish, drawTrophyStage } from '../render/fish.js';
 import { closeModal, isAnyModalOpen, openModal } from '../systems/modals.js';
 import { ensureDailyMarket, exportSaveJson, parseImportedSave, persistSave, resetSaveStorage } from '../systems/save.js';
-import { showVkLeaderboard } from '../systems/vkBridge.js';
+import { showVkInviteBox, showVkLeaderboard } from '../systems/vkBridge.js';
 import {
   FREE_AD_TIERS,
   getKeepnetCap,
@@ -1904,9 +1904,42 @@ export function createUIController(game, showErrorBanner) {
       });
 
       if (treasuryTab === 'free') {
+        const today = getTodayStr();
+        const canInviteReward = save.lastInviteRewardDate !== today;
+        const inviteHtml =
+          `<div class="tr-card highlight">` +
+          `<img class="tr-icon" src="./ui/icons/silver.png" alt="" />` +
+          `<div class="tr-info"><div class="tr-title">Позвать друзей в ВК${canInviteReward ? '<span class="tr-tag">+150 сер.</span>' : ''}</div><div class="tr-sub">${canInviteReward ? 'Награда раз в день за приглашение' : 'Награда за сегодня получена — можно звать ещё'}</div></div>` +
+          `<button type="button" id="btn-vk-invite-tr" class="btn shop-buy-btn">Позвать</button>` +
+          `</div>`;
+
+        const bindInviteBtn = () => {
+          const invBtn = el('btn-vk-invite-tr');
+          if (!invBtn) return;
+          invBtn.addEventListener('click', async () => {
+            const res = await showVkInviteBox();
+            if (!res.ok) {
+              showToast(game, res.reason);
+              return;
+            }
+            if (save.lastInviteRewardDate !== getTodayStr()) {
+              save.lastInviteRewardDate = getTodayStr();
+              save.coins += 150;
+              persistSave(save);
+              updateHud(game);
+              showToast(game, 'Спасибо! Награда за приглашение друзей: +150 сер.');
+            } else {
+              showToast(game, 'Приглашение отправлено друзьям!');
+            }
+            renderTreasuryModal();
+          });
+        };
+
         if (save.noAds) {
           box.innerHTML =
+            inviteHtml +
             '<div class="tr-disabled-note"><strong>Реклама отключена навсегда</strong><br />Бесплатные просмотры рекламы за серебро недоступны для аккаунтов с отключённой рекламой.</div>';
+          bindInviteBtn();
           return;
         }
         const views = save.adWatchCount || 0;
@@ -1914,6 +1947,7 @@ export function createUIController(game, showErrorBanner) {
         const claimed = Array.isArray(save.adTierClaimed) ? save.adTierClaimed : [];
 
         box.innerHTML =
+          inviteHtml +
           `<div class="tr-progress-wrap">` +
           `<div class="j-row" style="font-size:12px;font-weight:800;color:#2b241d;"><span>Просмотров сегодня</span><span>${views} / 12</span></div>` +
           `<div class="tr-progress-bar"><div class="tr-progress-fill" style="width:${pct}%"></div></div>` +
@@ -1936,6 +1970,7 @@ export function createUIController(game, showErrorBanner) {
           }).join('');
 
         const watchBtn = el('btn-watch-ad');
+        bindInviteBtn();
         if (watchBtn) {
           watchBtn.addEventListener('click', async () => {
             if (adWatching || (save.adWatchCount || 0) >= 12 || save.noAds) return;
