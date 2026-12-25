@@ -2061,7 +2061,8 @@ export function createUIController(game, showErrorBanner) {
 
       if (!save.skills) save.skills = { trophy: 0, power: 0, bite: 0, trade: 0 };
       const freePts = getSkillPointsLeft();
-      if (pill) pill.textContent = `Очки: ${freePts}`;
+      const skillsTabBtn = document.querySelector('[data-pf-tab="skills"]');
+      if (skillsTabBtn) skillsTabBtn.textContent = freePts > 0 ? `Навыки (${freePts})` : 'Навыки';
 
       const userName = (game.vkUser && game.vkUser.name) || 'Рыболов';
       const userAvatar = (game.vkUser && game.vkUser.avatar) || './ui/icons/home.png';
