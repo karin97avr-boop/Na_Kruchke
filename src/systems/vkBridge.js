@@ -249,3 +249,45 @@ export async function shareVkWallPost(message) {
     };
   }
 }
+
+export function tapticImpact(style = 'light', enabled = true) {
+  if (!enabled) return;
+  const bridge = getBridge();
+  if (bridge) {
+    try {
+      bridge.send('VKWebAppTapticImpactOccurred', { style }).catch(() => {});
+      return;
+    } catch {
+      // ignore
+    }
+  }
+  try {
+    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+      const ms = style === 'heavy' ? 45 : (style === 'medium' ? 28 : 16);
+      navigator.vibrate(ms);
+    }
+  } catch {
+    // ignore
+  }
+}
+
+export function tapticNotification(type = 'success', enabled = true) {
+  if (!enabled) return;
+  const bridge = getBridge();
+  if (bridge) {
+    try {
+      bridge.send('VKWebAppTapticNotificationOccurred', { type }).catch(() => {});
+      return;
+    } catch {
+      // ignore
+    }
+  }
+  try {
+    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+      const pattern = type === 'error' ? [70, 40, 70] : (type === 'warning' ? [40, 30, 40] : [35, 35, 65]);
+      navigator.vibrate(pattern);
+    }
+  } catch {
+    // ignore
+  }
+}

@@ -83,6 +83,7 @@ export function createDefaultSave() {
     lastDailyDate: '',
     dailyStreak: 0,
     soundOn: true,
+    hapticsOn: true,
     sfxVolume: 0.85,
     ambientVolume: 0.75,
     tutorialDone: false,
@@ -124,6 +125,7 @@ export function normalizeSave(rawObj) {
   if (!Array.isArray(save.keepnet)) save.keepnet = [];
   if (!Array.isArray(save.marketDemand)) save.marketDemand = [];
   if (typeof save.hasRodPod !== 'boolean') save.hasRodPod = false;
+  if (typeof save.hapticsOn !== 'boolean') save.hapticsOn = true;
   if (typeof save.gold !== 'number') save.gold = 0;
   if (typeof save.vipUntil !== 'number') save.vipUntil = 0;
   if (typeof save.starterPackBought !== 'boolean') save.starterPackBought = false;

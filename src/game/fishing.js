@@ -23,6 +23,7 @@ import {
 } from '../data/config.js';
 import { safeVibrate } from '../systems/audio.js';
 import { ensureNpcOrder, persistSave } from '../systems/save.js';
+import { tapticImpact, tapticNotification } from '../systems/vkBridge.js';
 import { getKeepnetCap, isVipActive } from '../systems/vkPayments.js';
 import {
   addFloatingText,
@@ -240,7 +241,7 @@ function triggerBite(game) {
   game.state = 'bite';
   game.biteTimer = game.biteStyle === 'plunge' ? 2.8 : 3.4;
   game.sound.playBite();
-  safeVibrate([70, 40, 70]);
+  tapticImpact('light', game.save.hapticsOn);
   addRipple(game, game.bobberX, game.bobberY, game.biteStyle === 'plunge' ? 11 : 7);
   setActionUI(game);
 }
@@ -440,6 +441,7 @@ export function hookFish(game) {
   game.dartCueTime = 0;
   game.dartParried = false;
   game.sound.playSplash();
+  tapticImpact(game.currentFish.isTrophy ? 'heavy' : 'medium', game.save.hapticsOn);
   addSplash(game, game.bobberX, game.bobberY, 10);
   triggerShake(game, game.currentFish.isTrophy ? 7 : 3.5, game.currentFish.isTrophy ? 0.32 : 0.18);
   addFloatingText(
@@ -542,6 +544,7 @@ export function onCatchSuccess(game, usedNet, openTrophyModal) {
   let isNpcOrder = false;
   let isNewRecord = false;
   let isNewLocRecord = false;
+  let isNewSpecies = false;
 
   // Опыт от редкости + реального веса + градации (незачёт / зачёт / трофей) + локации
   let baseXp = 10;
@@ -600,6 +603,7 @@ export function onCatchSuccess(game, usedNet, openTrophyModal) {
 
     const hadSpecies = Boolean(save.encyclopedia[fish.id] && save.encyclopedia[fish.id].count > 0);
     if (!hadSpecies) {
+      isNewSpecies = true;
       baseXp += 50; // Разовый бонус за открытие нового вида в альбоме
     }
     if (isNewRecord || isNewLocRecord) {
@@ -684,6 +688,7 @@ export function onCatchSuccess(game, usedNet, openTrophyModal) {
     isFod,
     isNpcOrder,
     isNewRecord,
+    isNewSpecies,
     released: false,
   };
 
@@ -705,7 +710,11 @@ export function onCatchSuccess(game, usedNet, openTrophyModal) {
 
   persistSave(save);
   game.sound.playCatch();
-  safeVibrate([60, 40, 80]);
+  if (entry.isTrophy || entry.isNewRecord || entry.isNewSpecies) {
+    tapticNotification('success', save.hapticsOn);
+  } else {
+    tapticImpact('light', save.hapticsOn);
+  }
   openTrophyModal(entry, false);
   resetToIdle(game);
 }
@@ -1018,7 +1027,7 @@ export function updateGame(game, dt, openTrophyModal) {
         game.rodPod.biteTimer = 8.0;
         game.rodPod.fish = rollBiteFish(game);
         game.sound.playBite();
-        safeVibrate([50, 40, 50]);
+        tapticImpact('light', save.hapticsOn);
         addRipple(game, game.rodPod.x * game.W, game.rodPod.y * game.H, 9);
         updateHud(game);
         showToast(game, '🔔 Звенит колокольчик на 2-й донке!');
@@ -1361,9 +1370,17 @@ export function updateGame(game, dt, openTrophyModal) {
     }
 
     game.tension = Math.max(0, Math.min(100, game.tension));
+    if (game.tension >= 82 && game.tension < 100) {
+      const nowMs = performance.now();
+      if (!game._redTapticAt || nowMs - game._redTapticAt > 480) {
+        game._redTapticAt = nowMs;
+        tapticImpact('heavy', save.hapticsOn);
+      }
+    }
     if (game.tension >= 100) {
       game.catchStreak = 0;
       game.sound.playSnap();
+      tapticNotification('error', save.hapticsOn);
       triggerShake(game, 8, 0.3);
       addFloatingText(game, 'ОБРЫВ!', game.bobberX, game.bobberY - 20, '#ef4444');
       save.durability = Math.max(0, save.durability - 8);

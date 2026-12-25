@@ -493,6 +493,11 @@ export function updateHud(game) {
   }
   const soundLbl = el('sound-status-lbl');
   if (soundLbl) soundLbl.textContent = save.soundOn ? 'Включён' : 'Выключен';
+  const hapticsOn = save.hapticsOn !== false;
+  const hapticsLbl = el('haptics-status-lbl');
+  if (hapticsLbl) hapticsLbl.textContent = hapticsOn ? 'Включена (поклёвка, подсечка, трофей)' : 'Выключена';
+  const btnHaptics = el('btn-haptics');
+  if (btnHaptics) btnHaptics.textContent = hapticsOn ? 'Вкл' : 'Выкл';
 
   const bait = BAITS[save.selectedBait] || BAITS.worm;
   ui.baitIcon.innerHTML = bait.icon;

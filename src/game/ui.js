@@ -45,7 +45,7 @@ import {
 import { drawRealisticFish, drawTrophyStage } from '../render/fish.js';
 import { closeModal, isAnyModalOpen, openModal } from '../systems/modals.js';
 import { ensureDailyMarket, persistSave, resetSaveStorage } from '../systems/save.js';
-import { shareVkWallPost, showVkInviteBox, showVkLeaderboard } from '../systems/vkBridge.js';
+import { shareVkWallPost, showVkInviteBox, showVkLeaderboard, tapticImpact } from '../systems/vkBridge.js';
 import {
   FREE_AD_TIERS,
   getKeepnetCap,
@@ -278,6 +278,30 @@ export function createUIController(game, showErrorBanner) {
       isGuide,
       matchedLoc.bgImage
     );
+
+    const tagCard = ui.catchModal?.querySelector('.catch-tag-card');
+    if (tagCard) {
+      const celebrate = !isFromBag && !isGuide && !entry.isSpecial && (entry.isTrophy || entry.isNewRecord || entry.isNewSpecies);
+      tagCard.classList.toggle('trophy-celebrate', celebrate);
+      tagCard.querySelectorAll('.trophy-burst').forEach((n) => n.remove());
+      if (celebrate) {
+        const burst = document.createElement('div');
+        burst.className = 'trophy-burst';
+        for (let i = 0; i < 14; i++) {
+          const dot = document.createElement('span');
+          const angle = (Math.PI * 2 * i) / 14 + (Math.random() - 0.5) * 0.25;
+          const dist = 70 + Math.random() * 68;
+          dot.style.setProperty('--tx', `${Math.round(Math.cos(angle) * dist)}px`);
+          dot.style.setProperty('--ty', `${Math.round(Math.sin(angle) * dist)}px`);
+          dot.style.setProperty('--d', `${(Math.random() * 0.12).toFixed(2)}s`);
+          if (i % 3 === 0) dot.className = 'drop';
+          burst.appendChild(dot);
+        }
+        tagCard.appendChild(burst);
+        setTimeout(() => burst.remove(), 1250);
+      }
+    }
+
     openModal(ui.catchModal);
   }
 
@@ -2687,6 +2711,14 @@ export function createUIController(game, showErrorBanner) {
     bindClick('btn-home-pass', () => { renderPassModal(); openModal(ui.passModal); });
     bindClick('btn-home-gold', () => openTreasuryModal('gold'));
     bindClick('btn-home-starter', () => { renderGoldModal(); openModal(ui.goldModal); });
+    bindClick('btn-haptics', () => {
+      game.save.hapticsOn = !(game.save.hapticsOn !== false);
+      persistSave(game.save);
+      updateHud(game);
+      if (game.save.hapticsOn) tapticImpact('light', true);
+      showToast(game, game.save.hapticsOn ? 'Вибрация включена' : 'Вибрация выключена');
+    });
+
     bindClick('btn-home-settings', () => { ui.btnSettings.click(); });
     bindClick('home-wall-trophy', () => {
       const rec = game.save.record;
