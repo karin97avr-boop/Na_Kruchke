@@ -1326,10 +1326,11 @@ body.in-vk #app {
 .catch-tag-card {
   position: relative;
   width: min(334px, 92vw);
+  max-height: none;
   background: transparent;
   border: none;
   border-radius: 0;
-  padding: 52px 26px 38px;
+  padding: 50px 26px 36px;
   text-align: center;
   color: #2b241d;
   gap: 6px;
@@ -2047,10 +2048,10 @@ body.in-vk #app {
 .catch-guide-box {
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 5px;
   text-align: left;
-  padding: 8px 10px;
-  margin: 2px 2px 4px;
+  padding: 6px 9px;
+  margin: 0 2px 2px;
   border-radius: 10px;
   background: rgba(251, 248, 240, 0.72);
   border: 1px solid rgba(138, 114, 82, 0.28);
