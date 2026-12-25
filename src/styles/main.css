@@ -1329,10 +1329,10 @@ body.in-vk #app {
   background: transparent;
   border: none;
   border-radius: 0;
-  padding: 58px 26px 26px;
+  padding: 52px 26px 38px;
   text-align: center;
   color: #2b241d;
-  gap: 8px;
+  gap: 6px;
   box-shadow: none;
   overflow: visible;
 }
