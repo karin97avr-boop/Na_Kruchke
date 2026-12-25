@@ -951,23 +951,48 @@ export function createUIController(game, showErrorBanner) {
       game.playerTilt = 0;
     };
 
+    let activeActionPointerId = null;
+    let activeTiltPointerId = null;
+
     if (ui.btnTiltLeft) {
       ui.btnTiltLeft.addEventListener('pointerdown', (e) => {
         e.preventDefault();
+        activeTiltPointerId = e.pointerId;
         if (game.state === 'fighting') game.playerTilt = -1;
       });
     }
     if (ui.btnTiltRight) {
       ui.btnTiltRight.addEventListener('pointerdown', (e) => {
         e.preventDefault();
+        activeTiltPointerId = e.pointerId;
         if (game.state === 'fighting') game.playerTilt = 1;
       });
     }
 
-    ui.btnAction.addEventListener('pointerdown', onActionDown);
-    window.addEventListener('pointerup', () => { onActionUp(); releaseTilt(); });
-    window.addEventListener('pointercancel', () => { onActionUp(); releaseTilt(); });
-    window.addEventListener('blur', () => { onActionUp(); releaseTilt(); });
+    ui.btnAction.addEventListener('pointerdown', (e) => {
+      activeActionPointerId = e.pointerId;
+      onActionDown(e);
+    });
+
+    const handlePointerEnd = (e) => {
+      if (e.pointerId === activeActionPointerId) {
+        activeActionPointerId = null;
+        onActionUp();
+      }
+      if (e.pointerId === activeTiltPointerId) {
+        activeTiltPointerId = null;
+        releaseTilt();
+      }
+    };
+
+    window.addEventListener('pointerup', handlePointerEnd);
+    window.addEventListener('pointercancel', handlePointerEnd);
+    window.addEventListener('blur', () => {
+      activeActionPointerId = null;
+      activeTiltPointerId = null;
+      onActionUp();
+      releaseTilt();
+    });
 
     document.addEventListener('keydown', (e) => {
       if (e.code === 'Escape') {

@@ -64,6 +64,20 @@ function init() {
   }
 
   bindModalGlobalEvents();
+  // Блокируем pinch-zoom и double-tap zoom в iOS Safari / VK при нажатии двумя пальцами
+  const blockZoom = (e) => {
+    if (e.cancelable) e.preventDefault();
+  };
+  document.addEventListener('gesturestart', blockZoom, { passive: false });
+  document.addEventListener('gesturechange', blockZoom, { passive: false });
+  document.addEventListener('gestureend', blockZoom, { passive: false });
+  document.addEventListener(
+    'touchmove',
+    (e) => {
+      if (e.touches && e.touches.length > 1 && e.cancelable) e.preventDefault();
+    },
+    { passive: false }
+  );
   bindVkLifecycle({
     onHide: () => sound.suspendForBackground(),
     onRestore: () => sound.resumeFromBackground(),
