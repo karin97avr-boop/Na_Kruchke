@@ -117,14 +117,14 @@ export const SEASONS = [
 ];
 
 export const LOCATIONS = [
-  { id: 'bay', name: 'Тихий затон', cost: 0, bonus: 'Карась, Окунь, Плотва', mult: 1.0, bgImage: './locations/bay.jpg', water: { top: 0.43, bot: 0.88, tl: 0.10, tr: 0.90, bl: 0.12, br: 0.88 } },
-  { id: 'river', name: 'Лесная река', cost: 180, bonus: 'Щука, Судак, Голавль', mult: 1.25, bgImage: './locations/river.jpg', water: { top: 0.46, bot: 0.86, tl: 0.32, tr: 0.68, bl: 0.12, br: 0.88 } },
-  { id: 'lake', name: 'Глубокое озеро', cost: 420, bonus: 'Карп, Лещ, Сом', mult: 1.55, bgImage: './locations/lake.jpg', water: { top: 0.43, bot: 0.89, tl: 0.10, tr: 0.90, bl: 0.12, br: 0.88 } },
-  { id: 'mountain', name: 'Горная река', cost: 680, bonus: 'Форель, Хариус, Голавль', mult: 1.85, bgImage: './locations/mountain.jpg', water: { top: 0.48, bot: 0.85, tl: 0.34, tr: 0.68, bl: 0.20, br: 0.84 } },
-  { id: 'nightpond', name: 'Ночной пруд', cost: 950, bonus: 'Угорь, Сом, Карп', mult: 2.1, bgImage: './locations/nightpond.jpg', water: { top: 0.47, bot: 0.89, tl: 0.12, tr: 0.88, bl: 0.12, br: 0.88 } },
-  { id: 'karelia', name: 'Карелия (Ладога)', cost: 1200, bonus: 'Лосось, Форель, Щука', mult: 2.35, bgImage: './locations/karelia.jpg', water: { top: 0.41, bot: 0.87, tl: 0.24, tr: 0.90, bl: 0.14, br: 0.88 } },
-  { id: 'baikal', name: 'Озеро Байкал', cost: 1600, bonus: 'Байкальский омуль, Сибирский таймень, Хариус', mult: 2.7, bgImage: './locations/baikal.jpg', water: { top: 0.44, bot: 0.86, tl: 0.28, tr: 0.92, bl: 0.18, br: 0.90 } },
-  { id: 'amazon', name: 'Река Амазонка', cost: 2200, bonus: 'Арапайма, Пиранья, Сом', mult: 3.1, bgImage: './locations/amazon.jpg', water: { top: 0.48, bot: 0.88, tl: 0.12, tr: 0.90, bl: 0.18, br: 0.90 } },
+  { id: 'bay', name: 'Тихий затон', cost: 0, bonus: 'Карась, Краснопёрка, Линь, Карп', mult: 1.0, bgImage: './locations/bay.jpg', water: { top: 0.43, bot: 0.88, tl: 0.10, tr: 0.90, bl: 0.12, br: 0.88 } },
+  { id: 'river', name: 'Лесная река', cost: 180, bonus: 'Щука, Судак, Жерех, Налим', mult: 1.25, bgImage: './locations/river.jpg', water: { top: 0.46, bot: 0.86, tl: 0.32, tr: 0.68, bl: 0.12, br: 0.88 } },
+  { id: 'lake', name: 'Глубокое озеро', cost: 420, bonus: 'Карп, Белый амур, Линь, Сом', mult: 1.55, bgImage: './locations/lake.jpg', water: { top: 0.43, bot: 0.89, tl: 0.10, tr: 0.90, bl: 0.12, br: 0.88 } },
+  { id: 'mountain', name: 'Горная река', cost: 680, bonus: 'Форель, Хариус, Голец, Жерех', mult: 1.85, bgImage: './locations/mountain.jpg', water: { top: 0.48, bot: 0.85, tl: 0.34, tr: 0.68, bl: 0.20, br: 0.84 } },
+  { id: 'nightpond', name: 'Ночной пруд', cost: 950, bonus: 'Угорь, Налим, Белый амур, Сом', mult: 2.1, bgImage: './locations/nightpond.jpg', water: { top: 0.47, bot: 0.89, tl: 0.12, tr: 0.88, bl: 0.12, br: 0.88 } },
+  { id: 'karelia', name: 'Карелия (Ладога)', cost: 1200, bonus: 'Лосось, Форель, Голец, Щука', mult: 2.35, bgImage: './locations/karelia.jpg', water: { top: 0.41, bot: 0.87, tl: 0.24, tr: 0.90, bl: 0.14, br: 0.88 } },
+  { id: 'baikal', name: 'Озеро Байкал', cost: 1600, bonus: 'Омуль, Таймень, Голец, Налим', mult: 2.7, bgImage: './locations/baikal.jpg', water: { top: 0.44, bot: 0.86, tl: 0.28, tr: 0.92, bl: 0.18, br: 0.90 } },
+  { id: 'amazon', name: 'Река Амазонка', cost: 2200, bonus: 'Арапайма, Павлиний окунь, Краснохвостый сом', mult: 3.1, bgImage: './locations/amazon.jpg', water: { top: 0.48, bot: 0.88, tl: 0.12, tr: 0.90, bl: 0.18, br: 0.90 } },
 ];
 
 export const RARITY = {
@@ -140,7 +140,7 @@ export const MORPHS = {
   scar: { id: 'scar', label: 'Шрам', mult: 1.45 },
 };
 
-export const PREDATOR_IDS = ['pike', 'zander', 'perch', 'trout', 'grayling', 'salmon', 'taimen', 'piranha', 'arapaima'];
+export const PREDATOR_IDS = ['pike', 'zander', 'perch', 'trout', 'grayling', 'salmon', 'taimen', 'piranha', 'arapaima', 'asp', 'char', 'peacock_bass'];
 
 // Матрица правил питания: для каждой новой рыбы достаточно указать `diet`
 // (опционально можно добавить `extraBaits: [...]` для редких исключений).
@@ -197,6 +197,14 @@ export const FISH_SPECIES = [
   { id: 'taimen', name: 'Сибирский таймень', diet: 'predator', rarity: 'epic', minW: 3.5, maxW: 24.0, basePrice: 165, baits: ['crank', 'wobbler', 'livebait', 'twister', 'lure'], locs: ['baikal'], body: '#475569', belly: '#e2e8f0', fin: '#dc2626', str: 1.72 },
   { id: 'piranha', name: 'Пиранья', diet: 'predator', rarity: 'rare', minW: 0.5, maxW: 3.2, basePrice: 98, baits: ['livebait', 'nightcrawler', 'worm', 'popper', 'spinner'], locs: ['amazon'], body: '#475569', belly: '#ef4444', fin: '#b91c1c', str: 1.38 },
   { id: 'arapaima', name: 'Арапайма', diet: 'predator', rarity: 'epic', minW: 8.0, maxW: 45.0, basePrice: 240, baits: ['livebait', 'crank', 'popper', 'twister'], locs: ['amazon'], body: '#166534', belly: '#f97316', fin: '#dc2626', str: 1.92 },
+  { id: 'rudd', name: 'Краснопёрка', diet: 'peaceful', rarity: 'common', minW: 0.15, maxW: 1.1, basePrice: 19, baits: ['maggot', 'bread', 'corn', 'worm', 'bloodworm'], locs: ['bay', 'river'], body: '#b4943e', belly: '#f5edd6', fin: '#dc2626', str: 0.65 },
+  { id: 'tench', name: 'Линь', diet: 'carp', rarity: 'rare', minW: 0.4, maxW: 3.8, basePrice: 44, baits: ['worm', 'nightcrawler', 'corn', 'dough', 'boilie'], locs: ['bay', 'lake', 'nightpond'], body: '#4d5d28', belly: '#b5a654', fin: '#2f3a18', str: 1.08 },
+  { id: 'grass_carp', name: 'Белый амур', diet: 'carp', rarity: 'epic', minW: 2.0, maxW: 16.0, basePrice: 82, baits: ['corn', 'boilie', 'dough', 'bread'], locs: ['lake', 'nightpond'], body: '#787e5c', belly: '#e7e5d8', fin: '#525742', str: 1.52 },
+  { id: 'asp', name: 'Жерех', diet: 'predator', rarity: 'rare', minW: 0.8, maxW: 5.8, basePrice: 62, baits: ['popper', 'spinner', 'wobbler', 'lure', 'crank'], locs: ['river', 'mountain'], body: '#64748b', belly: '#f1f5f9', fin: '#b91c1c', str: 1.32 },
+  { id: 'burbot', name: 'Налим', diet: 'bottom_predator', rarity: 'rare', minW: 0.7, maxW: 6.2, basePrice: 74, baits: ['livebait', 'nightcrawler', 'worm', 'twister'], locs: ['river', 'nightpond', 'baikal'], body: '#5c4d2e', belly: '#c2b48b', fin: '#3b301c', str: 1.24 },
+  { id: 'char', name: 'Арктический голец', diet: 'salmonid', rarity: 'rare', minW: 0.5, maxW: 4.8, basePrice: 78, baits: ['spinner', 'crank', 'wobbler', 'mormyshka', 'lure'], locs: ['mountain', 'karelia', 'baikal'], body: '#475569', belly: '#ea580c', fin: '#dc2626', str: 1.34 },
+  { id: 'peacock_bass', name: 'Павлиний окунь', diet: 'predator', rarity: 'rare', minW: 1.2, maxW: 9.5, basePrice: 128, baits: ['popper', 'crank', 'wobbler', 'livebait', 'spinner'], locs: ['amazon'], body: '#a18a21', belly: '#e5c158', fin: '#dc2626', str: 1.56 },
+  { id: 'redtail_catfish', name: 'Краснохвостый сом', diet: 'bottom_predator', rarity: 'epic', minW: 4.5, maxW: 38.0, basePrice: 215, baits: ['livebait', 'nightcrawler', 'twister', 'crank'], locs: ['amazon'], body: '#3f3b36', belly: '#f5f0e1', fin: '#dc2626', str: 1.86 },
 ];
 
 export const QUEST_POOL = [

@@ -65,7 +65,7 @@ function isInHotspot(game, x, y) {
   return Math.hypot(x - game.hotspot.x * game.W, y - game.hotspot.y * game.H) < 54;
 }
 
-const BOTTOM_SPECIES = ['carp', 'catfish', 'bream', 'eel', 'crucian', 'zander', 'arapaima'];
+const BOTTOM_SPECIES = ['carp', 'catfish', 'bream', 'eel', 'crucian', 'zander', 'arapaima', 'tench', 'grass_carp', 'burbot', 'redtail_catfish'];
 
 export function isBaitMatchingTackle(baitId, tackleId, isWinter) {
   const b = BAITS[baitId];
@@ -156,15 +156,15 @@ function rollBiteFish(game) {
     if (sp.baits.includes(baitId)) w *= 2.8;
     if (season.id === 'summer' && isPlantBait && (sp.diet === 'peaceful' || sp.diet === 'carp')) w *= 1.2;
     if ((season.id === 'spring' || season.id === 'autumn') && isAnimalBait) w *= 1.2;
-    if (baitId === 'nightcrawler' && (sp.id === 'catfish' || sp.id === 'eel') && (isNight || isRain)) w *= 2.5;
-    if (baitId === 'livebait' && (sp.id === 'pike' || sp.id === 'zander' || sp.id === 'catfish' || sp.id === 'taimen' || sp.id === 'arapaima' || sp.id === 'piranha')) w *= 2.6;
+    if (baitId === 'nightcrawler' && (sp.id === 'catfish' || sp.id === 'eel' || sp.id === 'burbot' || sp.id === 'redtail_catfish') && (isNight || isRain)) w *= 2.5;
+    if (baitId === 'livebait' && (sp.id === 'pike' || sp.id === 'zander' || sp.id === 'catfish' || sp.id === 'taimen' || sp.id === 'arapaima' || sp.id === 'piranha' || sp.id === 'burbot' || sp.id === 'peacock_bass' || sp.id === 'redtail_catfish')) w *= 2.6;
     if (baitId === 'bloodworm' && isWinterSeason(game) && (sp.id === 'perch' || sp.id === 'roach' || sp.id === 'bream' || sp.id === 'omul')) w *= 2.4;
     if (baitId === 'mormyshka' && isWinterSeason(game)) w *= 2.2;
     if (baitId === 'dough' && tackle.id === 'feeder' && (sp.id === 'carp' || sp.id === 'bream' || sp.id === 'crucian')) w *= 2.3;
-    if (baitId === 'boilie' && (sp.id === 'carp' || sp.id === 'bream')) w *= 2.4;
-    if (baitId === 'spinner' && (sp.id === 'trout' || sp.id === 'grayling' || sp.id === 'perch' || sp.id === 'chub' || sp.id === 'omul')) w *= 2.3;
+    if (baitId === 'boilie' && (sp.id === 'carp' || sp.id === 'bream' || sp.id === 'grass_carp' || sp.id === 'tench')) w *= 2.4;
+    if (baitId === 'spinner' && (sp.id === 'trout' || sp.id === 'grayling' || sp.id === 'perch' || sp.id === 'chub' || sp.id === 'omul' || sp.id === 'asp' || sp.id === 'char')) w *= 2.3;
     if (baitId === 'wobbler' && PREDATOR_IDS.includes(sp.id)) w *= 2.2;
-    if (baitId === 'popper' && isJerkSpinning && (sp.id === 'pike' || sp.id === 'perch' || sp.id === 'chub' || sp.id === 'piranha' || sp.id === 'arapaima')) w *= 2.5;
+    if (baitId === 'popper' && isJerkSpinning && (sp.id === 'pike' || sp.id === 'perch' || sp.id === 'chub' || sp.id === 'piranha' || sp.id === 'arapaima' || sp.id === 'asp' || sp.id === 'peacock_bass')) w *= 2.5;
     if (baitId === 'twister' && (sp.id === 'zander' || sp.id === 'pike' || sp.id === 'catfish' || sp.id === 'trout' || sp.id === 'salmon' || sp.id === 'taimen')) w *= 2.2;
     if (baitId === 'crank' && (sp.id === 'salmon' || sp.id === 'trout' || sp.id === 'zander' || sp.id === 'taimen' || sp.id === 'arapaima')) w *= 2.7;
     if (isJerkSpinning && PREDATOR_IDS.includes(sp.id)) w *= 1.65;
