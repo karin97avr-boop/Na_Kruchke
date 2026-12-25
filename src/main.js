@@ -43,6 +43,27 @@ function init() {
   game = createGameState(save, ui, sound);
   const ctx = ui.canvas.getContext('2d');
 
+  function syncCabinTrophyPos() {
+    const hs = ui.homeScreen;
+    const tr = el('home-wall-trophy');
+    if (!hs || !tr) return;
+    const bg = hs.querySelector('.home-bg');
+    const imgW = (bg && bg.naturalWidth) || 780;
+    const imgH = (bg && bg.naturalHeight) || 1387;
+    const cw = game.W || hs.clientWidth || 390;
+    const ch = game.H || hs.clientHeight || 720;
+    const scale = Math.max(cw / imgW, ch / imgH);
+    const dispW = imgW * scale;
+    const dispH = imgH * scale;
+    const offX = (cw - dispW) * 0.5;
+    const offY = (ch - dispH) * 0.5;
+    // Координаты деревянной таблички строго в системе координат самой картинки cabin.jpg
+    tr.style.left = `${(offX + 0.518 * dispW).toFixed(1)}px`;
+    tr.style.top = `${(offY + 0.404 * dispH).toFixed(1)}px`;
+    tr.style.width = `${(0.256 * dispW).toFixed(1)}px`;
+    tr.style.height = `${(0.112 * dispH).toFixed(1)}px`;
+  }
+
   function resizeCanvas() {
     const rect = ui.canvas.getBoundingClientRect();
     game.W = Math.max(240, rect.width || window.innerWidth || 390);
@@ -51,7 +72,11 @@ function init() {
     ui.canvas.width = Math.round(game.W * game.dpr);
     ui.canvas.height = Math.round(game.H * game.dpr);
     ctx.setTransform(game.dpr, 0, 0, game.dpr, 0, 0);
+    syncCabinTrophyPos();
   }
+
+  const cabinBg = ui.homeScreen?.querySelector('.home-bg');
+  if (cabinBg) cabinBg.addEventListener('load', syncCabinTrophyPos);
 
   resizeCanvas();
   window.addEventListener('resize', resizeCanvas);
