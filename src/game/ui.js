@@ -962,47 +962,45 @@ export function createUIController(game, showErrorBanner) {
     };
 
     let activeActionPointerId = null;
-    let activeTiltPointerId = null;
-
-    if (ui.btnTiltLeft) {
-      ui.btnTiltLeft.addEventListener('pointerdown', (e) => {
-        e.preventDefault();
-        activeTiltPointerId = e.pointerId;
-        if (game.state === 'fighting') game.playerTilt = -1;
-      });
-    }
-    if (ui.btnTiltRight) {
-      ui.btnTiltRight.addEventListener('pointerdown', (e) => {
-        e.preventDefault();
-        activeTiltPointerId = e.pointerId;
-        if (game.state === 'fighting') game.playerTilt = 1;
-      });
-    }
+    let actionStartX = 0;
 
     ui.btnAction.addEventListener('pointerdown', (e) => {
       activeActionPointerId = e.pointerId;
+      actionStartX = e.clientX;
       onActionDown(e);
     });
 
+    window.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== activeActionPointerId) return;
+      if (game.state !== 'fighting') return;
+      const dx = e.clientX - actionStartX;
+      if (dx < -20) {
+        game.playerTilt = -1;
+      } else if (dx > 20) {
+        game.playerTilt = 1;
+      } else if (Math.abs(dx) < 12) {
+        game.playerTilt = 0;
+      }
+      const shift = Math.max(-12, Math.min(12, dx * 0.28));
+      ui.btnAction.style.transform = `translateX(${shift.toFixed(1)}px)`;
+    });
+
+    const resetActionPointer = () => {
+      activeActionPointerId = null;
+      ui.btnAction.style.transform = '';
+      onActionUp();
+      releaseTilt();
+    };
+
     const handlePointerEnd = (e) => {
       if (e.pointerId === activeActionPointerId) {
-        activeActionPointerId = null;
-        onActionUp();
-      }
-      if (e.pointerId === activeTiltPointerId) {
-        activeTiltPointerId = null;
-        releaseTilt();
+        resetActionPointer();
       }
     };
 
     window.addEventListener('pointerup', handlePointerEnd);
     window.addEventListener('pointercancel', handlePointerEnd);
-    window.addEventListener('blur', () => {
-      activeActionPointerId = null;
-      activeTiltPointerId = null;
-      onActionUp();
-      releaseTilt();
-    });
+    window.addEventListener('blur', resetActionPointer);
 
     document.addEventListener('keydown', (e) => {
       if (e.code === 'Escape') {
