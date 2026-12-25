@@ -120,3 +120,21 @@ export function scheduleVkCloudSave(saveObj) {
     if (snap) flushVkCloudSave(snap);
   }, 2500);
 }
+
+export async function showVkLeaderboard(score) {
+  const bridge = getBridge();
+  if (!bridge) {
+    return { ok: false, reason: 'Рейтинг друзей доступен в приложении ВКонтакте' };
+  }
+  try {
+    await bridge.send('VKWebAppShowLeaderBoardBox', {
+      user_result: Math.max(0, Math.floor(Number(score) || 0)),
+    });
+    return { ok: true };
+  } catch (err) {
+    return {
+      ok: false,
+      reason: err?.error_data?.error_reason || 'Не удалось открыть рейтинг друзей ВК',
+    };
+  }
+}

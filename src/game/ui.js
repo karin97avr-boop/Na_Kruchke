@@ -28,6 +28,7 @@ import {
 import { drawRealisticFish, drawTrophyStage } from '../render/fish.js';
 import { closeModal, isAnyModalOpen, openModal } from '../systems/modals.js';
 import { ensureDailyMarket, exportSaveJson, parseImportedSave, persistSave, resetSaveStorage } from '../systems/save.js';
+import { showVkLeaderboard } from '../systems/vkBridge.js';
 import {
   FREE_AD_TIERS,
   getKeepnetCap,
@@ -789,12 +790,18 @@ export function createUIController(game, showErrorBanner) {
         }
       }
       const totalKg = Number(save.totalWeight || 0).toFixed(1);
+      const anglerScore = Math.round((save.caughtCount || 0) * 10 + (save.trophyCount || 0) * 50 + (save.totalWeight || 0) * 5);
       const locRows = LOCATIONS.map((l) => {
         const rec = save.locRecords[l.id];
         return `<div class="j-row j-divider"><span>${l.name}</span><span class="${rec ? 'j-accent-green' : 'j-muted'}" style="font-weight:800;">${rec ? `${rec.toFixed(2)} кг` : '—'}</span></div>`;
       }).join('');
 
       ui.bagProfileStats.innerHTML =
+        `<div class="tr-card highlight" style="margin-bottom:2px;">` +
+        `<img class="tr-icon" src="./ui/icons/tourney.png" alt="" />` +
+        `<div class="tr-info"><div class="tr-title">Счёт рыболова: ${anglerScore}</div><div class="tr-sub">Улов ×10 + Трофеи ×50 + Вес ×5</div></div>` +
+        `<button type="button" id="btn-vk-leaderboard-stats" class="btn shop-buy-btn">Друзья ВК</button>` +
+        `</div>` +
         `<div class="list-item" style="flex-direction:column;align-items:stretch;gap:5px;">` +
         `<div class="shop-item-title j-accent-gold">Сводка рыболова</div>` +
         `<div class="j-row"><span class="j-muted">Общий выловленный вес</span><strong>${totalKg} кг</strong></div>` +
@@ -806,6 +813,14 @@ export function createUIController(game, showErrorBanner) {
         `<div class="list-item" style="flex-direction:column;align-items:stretch;gap:3px;">` +
         `<div class="shop-item-title j-accent-teal" style="margin-bottom:2px;">Доска почёта (рекорды водоёмов)</div>` +
         `${locRows}</div>`;
+
+      const lbStatsBtn = el('btn-vk-leaderboard-stats');
+      if (lbStatsBtn) {
+        lbStatsBtn.addEventListener('click', async () => {
+          const res = await showVkLeaderboard(anglerScore);
+          if (!res.ok) showToast(game, `${res.reason} (ваш счёт: ${anglerScore})`);
+        });
+      }
     }
   }
 
@@ -2128,7 +2143,10 @@ export function createUIController(game, showErrorBanner) {
           recHtml +
           `<div style="font-size:11.5px;font-weight:900;color:#4b3a28;margin-top:2px;">Витрина медалей</div>` +
           `<div class="profile-medals-row">${medalsHtml}</div>` +
-          `<button type="button" id="btn-profile-all-ach" class="btn shop-buy-btn" style="width:100%;">Все достижения →</button>`;
+          `<div style="display:flex;gap:7px;">` +
+          `<button type="button" id="btn-profile-all-ach" class="btn shop-buy-btn" style="flex:1;">Достижения →</button>` +
+          `<button type="button" id="btn-profile-vk-lb" class="btn shop-equip-btn" style="flex:1;">🏆 Друзья ВК</button>` +
+          `</div>`;
 
         const allAchBtn = el('btn-profile-all-ach');
         if (allAchBtn) {
@@ -2136,6 +2154,14 @@ export function createUIController(game, showErrorBanner) {
             renderAchieveTab();
             setQuestsTab('achieve');
             openModal(ui.questsModal);
+          });
+        }
+        const pfLbBtn = el('btn-profile-vk-lb');
+        if (pfLbBtn) {
+          pfLbBtn.addEventListener('click', async () => {
+            const score = Math.round((save.caughtCount || 0) * 10 + (save.trophyCount || 0) * 50 + (save.totalWeight || 0) * 5);
+            const res = await showVkLeaderboard(score);
+            if (!res.ok) showToast(game, `${res.reason} (ваш счёт: ${score})`);
           });
         }
         return;
