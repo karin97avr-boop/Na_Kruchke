@@ -24,6 +24,7 @@ import { getKeepnetCap, isVipActive } from '../systems/vkPayments.js';
 import {
   addFloatingText,
   addXp,
+  clampToWater,
   getHorizonY,
   getNearWaterY,
   getRodBaseAndTip,
@@ -341,10 +342,11 @@ export function executeCastToPoint(game, tx, ty) {
     updateHud(game);
   }
 
-  const hY = getHorizonY(game) + 18;
-  const nY = getNearWaterY(game) - 14;
-  const cx = Math.max(W * 0.14, Math.min(W * 0.86, tx));
-  const cy = Math.max(hY, Math.min(nY, ty));
+  const hY = getHorizonY(game);
+  const nY = getNearWaterY(game);
+  const clamped = clampToWater(game, tx, ty);
+  const cx = clamped.x;
+  const cy = clamped.y;
 
   // Зимняя рыбалка: бурим лунку и сразу опускаем снасть в неё
   if (isWinterSeason(game)) {

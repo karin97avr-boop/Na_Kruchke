@@ -117,14 +117,14 @@ export const SEASONS = [
 ];
 
 export const LOCATIONS = [
-  { id: 'bay', name: 'Тихий затон', cost: 0, bonus: 'Карась, Окунь, Плотва', mult: 1.0, bgImage: './locations/bay.jpg' },
-  { id: 'river', name: 'Лесная река', cost: 180, bonus: 'Щука, Судак, Голавль', mult: 1.25, bgImage: './locations/river.jpg' },
-  { id: 'lake', name: 'Глубокое озеро', cost: 420, bonus: 'Карп, Лещ, Сом', mult: 1.55, bgImage: './locations/lake.jpg' },
-  { id: 'mountain', name: 'Горная река', cost: 680, bonus: 'Форель, Хариус, Голавль', mult: 1.85, bgImage: './locations/mountain.jpg' },
-  { id: 'nightpond', name: 'Ночной пруд', cost: 950, bonus: 'Угорь, Сом, Карп', mult: 2.1, bgImage: './locations/nightpond.jpg' },
-  { id: 'karelia', name: 'Карелия (Ладога)', cost: 1200, bonus: 'Лосось, Форель, Щука', mult: 2.35, bgImage: './locations/karelia.jpg' },
-  { id: 'baikal', name: 'Озеро Байкал', cost: 1600, bonus: 'Байкальский омуль, Сибирский таймень, Хариус', mult: 2.7, bgImage: './locations/baikal.jpg' },
-  { id: 'amazon', name: 'Река Амазонка', cost: 2200, bonus: 'Арапайма, Пиранья, Сом', mult: 3.1, bgImage: './locations/amazon.jpg' },
+  { id: 'bay', name: 'Тихий затон', cost: 0, bonus: 'Карась, Окунь, Плотва', mult: 1.0, bgImage: './locations/bay.jpg', water: { top: 0.43, bot: 0.88, tl: 0.10, tr: 0.90, bl: 0.12, br: 0.88 } },
+  { id: 'river', name: 'Лесная река', cost: 180, bonus: 'Щука, Судак, Голавль', mult: 1.25, bgImage: './locations/river.jpg', water: { top: 0.46, bot: 0.86, tl: 0.32, tr: 0.68, bl: 0.12, br: 0.88 } },
+  { id: 'lake', name: 'Глубокое озеро', cost: 420, bonus: 'Карп, Лещ, Сом', mult: 1.55, bgImage: './locations/lake.jpg', water: { top: 0.43, bot: 0.89, tl: 0.10, tr: 0.90, bl: 0.12, br: 0.88 } },
+  { id: 'mountain', name: 'Горная река', cost: 680, bonus: 'Форель, Хариус, Голавль', mult: 1.85, bgImage: './locations/mountain.jpg', water: { top: 0.48, bot: 0.85, tl: 0.34, tr: 0.68, bl: 0.20, br: 0.84 } },
+  { id: 'nightpond', name: 'Ночной пруд', cost: 950, bonus: 'Угорь, Сом, Карп', mult: 2.1, bgImage: './locations/nightpond.jpg', water: { top: 0.47, bot: 0.89, tl: 0.12, tr: 0.88, bl: 0.12, br: 0.88 } },
+  { id: 'karelia', name: 'Карелия (Ладога)', cost: 1200, bonus: 'Лосось, Форель, Щука', mult: 2.35, bgImage: './locations/karelia.jpg', water: { top: 0.41, bot: 0.87, tl: 0.24, tr: 0.90, bl: 0.14, br: 0.88 } },
+  { id: 'baikal', name: 'Озеро Байкал', cost: 1600, bonus: 'Байкальский омуль, Сибирский таймень, Хариус', mult: 2.7, bgImage: './locations/baikal.jpg', water: { top: 0.44, bot: 0.86, tl: 0.28, tr: 0.92, bl: 0.18, br: 0.90 } },
+  { id: 'amazon', name: 'Река Амазонка', cost: 2200, bonus: 'Арапайма, Пиранья, Сом', mult: 3.1, bgImage: './locations/amazon.jpg', water: { top: 0.48, bot: 0.88, tl: 0.12, tr: 0.90, bl: 0.18, br: 0.90 } },
 ];
 
 export const RARITY = {

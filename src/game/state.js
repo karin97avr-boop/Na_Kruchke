@@ -286,12 +286,31 @@ export function isWinterSeason(game) {
   return (SEASONS[game.save.seasonIndex] || SEASONS[1]).id === 'winter';
 }
 
+function getLocationWaterBounds(game) {
+  const loc = LOCATIONS[game?.save?.selectedLocation] || LOCATIONS[0];
+  return loc.water || { top: 0.44, bot: 0.88, tl: 0.14, tr: 0.86, bl: 0.14, br: 0.86 };
+}
+
 export function getHorizonY(game) {
-  return game.H * 0.36;
+  const wb = getLocationWaterBounds(game);
+  return game.H * wb.top;
 }
 
 export function getNearWaterY(game) {
-  return game.H * 0.9;
+  const wb = getLocationWaterBounds(game);
+  return game.H * wb.bot;
+}
+
+export function clampToWater(game, x, y) {
+  const wb = getLocationWaterBounds(game);
+  const topY = game.H * wb.top;
+  const botY = game.H * wb.bot;
+  const cy = Math.max(topY, Math.min(botY, y));
+  const t = Math.max(0, Math.min(1, (cy - topY) / Math.max(1, botY - topY)));
+  const minX = game.W * (wb.tl + (wb.bl - wb.tl) * t);
+  const maxX = game.W * (wb.tr + (wb.br - wb.tr) * t);
+  const cx = Math.max(minX, Math.min(maxX, x));
+  return { x: cx, y: cy };
 }
 
 export function getRodBaseAndTip(game) {
