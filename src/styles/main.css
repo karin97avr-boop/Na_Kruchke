@@ -3538,6 +3538,11 @@ body.in-vk #app {
   transition: color 0.14s ease, transform 0.14s ease, text-shadow 0.14s ease;
 }
 
+#hud-xp-text {
+  font-size: 9px;
+  padding-right: 4px;
+}
+
 .tilt-chevron.counter-pulse {
   color: #fbbf24;
   text-shadow: 0 0 12px rgba(251, 191, 36, 0.9);

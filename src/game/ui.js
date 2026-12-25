@@ -982,12 +982,14 @@ export function createUIController(game, showErrorBanner) {
         game.playerTilt = 0;
       }
       const shift = Math.max(-12, Math.min(12, dx * 0.28));
-      ui.btnAction.style.transform = `translateX(${shift.toFixed(1)}px)`;
+      const wrap = ui.btnAction.parentElement || ui.btnAction;
+      wrap.style.transform = `translateX(${shift.toFixed(1)}px)`;
     });
 
     const resetActionPointer = () => {
       activeActionPointerId = null;
-      ui.btnAction.style.transform = '';
+      const wrap = ui.btnAction.parentElement || ui.btnAction;
+      wrap.style.transform = '';
       onActionUp();
       releaseTilt();
     };
