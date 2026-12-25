@@ -490,10 +490,12 @@ export function updateHud(game) {
   ui.hudXpText.textContent = `${save.xp}/${need}`;
   ui.hudXpFill.style.width = `${Math.min(100, (save.xp / need) * 100)}%`;
   const soundImgSrc = save.soundOn ? './ui/icons/sound-on.png' : './ui/icons/sound-off.png';
-  if (ui.btnSound.dataset.src !== soundImgSrc) {
+  if (ui.btnSound && ui.btnSound.dataset.src !== soundImgSrc) {
     ui.btnSound.dataset.src = soundImgSrc;
     ui.btnSound.innerHTML = `<img class="hud-brass-img" src="${soundImgSrc}" alt="Звук" />`;
   }
+  const soundLbl = el('sound-status-lbl');
+  if (soundLbl) soundLbl.textContent = save.soundOn ? 'Включён' : 'Выключен';
 
   const bait = BAITS[save.selectedBait] || BAITS.worm;
   ui.baitIcon.innerHTML = bait.icon;
@@ -572,11 +574,6 @@ export function updateHud(game) {
   if (homeCoins) homeCoins.textContent = String(save.coins);
   const homeGold = el('home-gold');
   if (homeGold) homeGold.textContent = String(save.gold || 0);
-  const btnHomeSound = el('btn-home-sound');
-  if (btnHomeSound && btnHomeSound.dataset.src !== soundImgSrc) {
-    btnHomeSound.dataset.src = soundImgSrc;
-    btnHomeSound.innerHTML = `<img class="hud-brass-img" src="${soundImgSrc}" alt="Звук" />`;
-  }
   const btnHomeSettings = el('btn-home-settings');
   if (btnHomeSettings && !btnHomeSettings.dataset.init) {
     btnHomeSettings.dataset.init = '1';

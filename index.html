@@ -52,7 +52,6 @@
       <div class="hud-group">
         <button id="btn-home" type="button" class="icon-toggle glass-panel" title="В избу"><img class="hud-brass-img" src="./ui/icons/home.png" alt="В избу" /></button>
         <button id="btn-time" type="button" class="icon-toggle glass-panel" title="Время суток"><img class="time-img" src="./ui/icons/time-day.png" alt="Время суток" /></button>
-        <button id="btn-sound" type="button" class="icon-toggle glass-panel" title="Звук"></button>
         <button id="btn-settings" type="button" class="icon-toggle glass-panel" title="Настройки"></button>
       </div>
     </div>
@@ -294,6 +293,13 @@
           <button type="button" class="journal-close" data-close="settings-modal" aria-label="Закрыть">✕</button>
         </div>
         <div class="journal-scroll" style="display:flex;flex-direction:column;gap:8px;">
+          <div class="list-item">
+            <div class="shop-item-info">
+              <div class="shop-item-title">Звук в игре</div>
+              <div id="sound-status-lbl" class="shop-item-desc">Включён</div>
+            </div>
+            <button id="btn-sound" type="button" class="icon-toggle glass-panel" title="Вкл/выкл звук"></button>
+          </div>
           <div class="list-item" style="flex-direction:column;align-items:stretch;gap:10px;">
             <div>
               <div class="j-row">
@@ -380,7 +386,6 @@
             </button>
           </div>
           <div class="home-util-row">
-            <button id="btn-home-sound" type="button" class="icon-toggle glass-panel" title="Звук"></button>
             <button id="btn-home-settings" type="button" class="icon-toggle glass-panel" title="Настройки"></button>
           </div>
         </div>

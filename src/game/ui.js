@@ -2470,7 +2470,6 @@ export function createUIController(game, showErrorBanner) {
     bindClick('btn-home-pass', () => { renderPassModal(); openModal(ui.passModal); });
     bindClick('btn-home-gold', () => openTreasuryModal('gold'));
     bindClick('btn-home-starter', () => { renderGoldModal(); openModal(ui.goldModal); });
-    bindClick('btn-home-sound', () => { ui.btnSound.click(); });
     bindClick('btn-home-settings', () => { ui.btnSettings.click(); });
     bindClick('home-wall-trophy', () => {
       const rec = game.save.record;
