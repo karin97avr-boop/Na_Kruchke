@@ -140,3 +140,24 @@ export async function showRewardedAd() {
   await new Promise((r) => setTimeout(r, 1200));
   return { ok: true, mode: 'demo' };
 }
+
+let lastInterstitialAt = 0;
+const INTERSTITIAL_COOLDOWN_MS = 5 * 60 * 1000; // Не чаще 1 раза в 5 минут
+
+export async function maybeShowInterstitialAd(save) {
+  if (!save || save.noAds) return false;
+  if ((save.level || 1) < 2) return false;
+  const now = Date.now();
+  if (now - lastInterstitialAt < INTERSTITIAL_COOLDOWN_MS) return false;
+
+  if (typeof window !== 'undefined' && window.vkBridge && typeof window.vkBridge.send === 'function') {
+    lastInterstitialAt = now;
+    try {
+      const res = await window.vkBridge.send('VKWebAppShowNativeAds', { ad_format: 'interstitial' });
+      return !!(res && res.result);
+    } catch {
+      return false;
+    }
+  }
+  return false;
+}

@@ -291,3 +291,103 @@ export function tapticNotification(type = 'success', enabled = true) {
     // ignore
   }
 }
+
+// Укажите числовой ID сообщества ВК (когда создадите паблик игры), чтобы активировать награду за вступление
+export const VK_COMMUNITY_GROUP_ID = 0;
+
+export async function shareVkStory(blobDataUrl) {
+  const bridge = getBridge();
+  if (!bridge) {
+    return { ok: false, reason: 'Истории доступны в приложении ВКонтакте' };
+  }
+  try {
+    const res = await bridge.send('VKWebAppShowStoryBox', {
+      background_type: 'image',
+      blob: blobDataUrl,
+      attachment: {
+        text: 'play',
+        type: 'url',
+        url: 'https://vk.com/app54994712',
+      },
+    });
+    if (res && res.result) return { ok: true };
+    return { ok: false, reason: 'Публикация истории отменена' };
+  } catch (err) {
+    return {
+      ok: false,
+      reason: err?.error_data?.error_reason || 'Не удалось открыть редактор Историй',
+    };
+  }
+}
+
+export async function addVkToFavorites() {
+  const bridge = getBridge();
+  if (!bridge) {
+    return { ok: false, reason: 'Избранное доступно в приложении ВКонтакте' };
+  }
+  try {
+    const res = await bridge.send('VKWebAppAddToFavorites');
+    if (res && res.result) return { ok: true };
+    return { ok: false, reason: 'Добавление отменено' };
+  } catch (err) {
+    return {
+      ok: false,
+      reason: err?.error_data?.error_reason || 'Не удалось добавить в избранное',
+    };
+  }
+}
+
+export async function addVkToHomeScreen() {
+  const bridge = getBridge();
+  if (!bridge) {
+    return { ok: false, reason: 'Ярлык на экран доступен в приложении ВКонтакте (Android)' };
+  }
+  try {
+    const res = await bridge.send('VKWebAppAddToHomeScreen');
+    if (res && res.result) return { ok: true };
+    return { ok: false, reason: 'Добавление ярлыка отменено' };
+  } catch (err) {
+    return {
+      ok: false,
+      reason: err?.error_data?.error_reason || 'Ярлык на экран поддерживается на Android в приложении ВК',
+    };
+  }
+}
+
+export async function allowVkNotifications() {
+  const bridge = getBridge();
+  if (!bridge) {
+    return { ok: false, reason: 'Уведомления доступны в приложении ВКонтакте' };
+  }
+  try {
+    const res = await bridge.send('VKWebAppAllowNotifications');
+    if (res && res.result) return { ok: true };
+    return { ok: false, reason: 'Разрешение не выдано' };
+  } catch (err) {
+    return {
+      ok: false,
+      reason: err?.error_data?.error_reason || 'Не удалось включить уведомления',
+    };
+  }
+}
+
+export async function joinVkCommunity(groupId = VK_COMMUNITY_GROUP_ID) {
+  const gid = Number(groupId) || 0;
+  if (gid <= 0) {
+    return { ok: false, reason: 'Сообщество игры скоро откроется!' };
+  }
+  const bridge = getBridge();
+  if (!bridge) {
+    return { ok: false, reason: 'Вступление в сообщество доступно в приложении ВКонтакте' };
+  }
+  try {
+    const res = await bridge.send('VKWebAppJoinGroup', { group_id: gid });
+    if (res && res.result) return { ok: true };
+    return { ok: false, reason: 'Вступление отменено' };
+  } catch (err) {
+    return {
+      ok: false,
+      reason: err?.error_data?.error_reason || 'Не удалось вступить в сообщество',
+    };
+  }
+}

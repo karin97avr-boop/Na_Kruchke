@@ -45,7 +45,18 @@ import {
 import { drawRealisticFish, drawTrophyStage } from '../render/fish.js';
 import { closeModal, isAnyModalOpen, openModal } from '../systems/modals.js';
 import { ensureDailyMarket, persistSave, resetSaveStorage } from '../systems/save.js';
-import { shareVkWallPost, showVkInviteBox, showVkLeaderboard, tapticImpact } from '../systems/vkBridge.js';
+import {
+  addVkToFavorites,
+  addVkToHomeScreen,
+  allowVkNotifications,
+  joinVkCommunity,
+  shareVkStory,
+  shareVkWallPost,
+  showVkInviteBox,
+  showVkLeaderboard,
+  tapticImpact,
+  VK_COMMUNITY_GROUP_ID,
+} from '../systems/vkBridge.js';
 import {
   FREE_AD_TIERS,
   getKeepnetCap,
@@ -53,6 +64,7 @@ import {
   GOLD_PACKS,
   isVipActive,
   isVkEnvironment,
+  maybeShowInterstitialAd,
   purchaseVkProduct,
   SEASON_PASS_LEVELS,
   showRewardedAd,
@@ -245,15 +257,18 @@ export function createUIController(game, showErrorBanner) {
       ui.btnCatchClose.classList.toggle('hidden', needsChoice);
       ui.btnCatchClose.textContent = isGuide ? 'Понятно' : (isFromBag ? 'Закрыть' : 'Забрать');
     }
+    const shareRow = el('catch-share-row');
     const shareBtn = el('btn-catch-share');
-    if (shareBtn) {
+    const storyBtn = el('btn-catch-story');
+    if (shareRow) {
       const canShare = !isGuide && !entry.isSpecial && (entry.isTrophy || entry.isNewRecord || isFromBag);
-      shareBtn.classList.toggle('hidden', !canShare);
+      shareRow.classList.toggle('hidden', !canShare);
       if (canShare) {
         const d = new Date();
         const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
         const hasBonus = game.save.lastShareRewardDate !== today;
-        shareBtn.textContent = hasBonus ? '📢 Поделиться в ВК (+50 сер.)' : '📢 Поделиться в ВК';
+        if (shareBtn) shareBtn.textContent = hasBonus ? '📢 На стену (+50)' : '📢 На стену';
+        if (storyBtn) storyBtn.textContent = hasBonus ? '📸 В Историю (+50)' : '📸 В Историю';
       }
     }
 
@@ -1965,6 +1980,7 @@ export function createUIController(game, showErrorBanner) {
       ui.homeScreen.classList.remove('hidden', 'closing');
       updateHud(game);
       updateDailyNotifDot();
+      maybeShowInterstitialAd(game.save);
       if (isDailyAvailable() && !isAnyModalOpen()) {
         setTimeout(() => {
           if (ui.homeScreen && !ui.homeScreen.classList.contains('hidden') && isDailyAvailable() && !isAnyModalOpen()) {
@@ -2203,6 +2219,79 @@ export function createUIController(game, showErrorBanner) {
     if (ui.btnHome) ui.btnHome.addEventListener('click', returnToHomeCabin);
     const bindClick = (id, fn) => { const n = el(id); if (n) n.addEventListener('click', fn); };
     bindClick('btn-stay-tourney', () => closeModal(el('leave-tourney-modal')));
+    function grantShareDailyBonus(label) {
+      const today = getTodayStr();
+      if (game.save.lastShareRewardDate !== today) {
+        game.save.lastShareRewardDate = today;
+        game.save.coins += 50;
+        persistSave(game.save);
+        updateHud(game);
+        const btn = el('btn-catch-share');
+        if (btn) btn.textContent = '📢 На стену';
+        const sBtn = el('btn-catch-story');
+        if (sBtn) sBtn.textContent = '📸 В Историю';
+        showToast(game, `${label} Награда: +50 сер.`);
+      } else {
+        showToast(game, label);
+      }
+    }
+
+    function renderTrophyStoryBlob(entry) {
+      const c = document.createElement('canvas');
+      c.width = 540;
+      c.height = 960;
+      const ctx = c.getContext('2d');
+      const g = ctx.createLinearGradient(0, 0, 0, 960);
+      g.addColorStop(0, '#0f2336');
+      g.addColorStop(0.5, '#193b52');
+      g.addColorStop(1, '#0b1824');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 540, 960);
+
+      // Золотая рамка
+      ctx.strokeStyle = 'rgba(251, 191, 36, 0.72)';
+      ctx.lineWidth = 5;
+      ctx.strokeRect(22, 22, 496, 916);
+
+      // Заголовок игры
+      ctx.fillStyle = '#fde68a';
+      ctx.font = 'bold 28px Georgia, serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('ТИХИЙ ЗАТОН', 270, 92);
+      ctx.fillStyle = 'rgba(255,255,255,0.75)';
+      ctx.font = '600 18px system-ui, sans-serif';
+      ctx.fillText(entry.isTrophy ? '🏆 ТРОФЕЙНЫЙ УЛОВ' : (entry.isNewRecord ? '🏆 НОВЫЙ РЕКОРД' : '🎣 МОЙ УЛОВ'), 270, 128);
+
+      // Карточка с рыбой из catchCanvas
+      if (ui.catchCanvas) {
+        ctx.save();
+        ctx.fillStyle = 'rgba(246, 236, 214, 0.96)';
+        ctx.fillRect(45, 220, 450, 290);
+        ctx.drawImage(ui.catchCanvas, 55, 230, 430, 270);
+        ctx.restore();
+      }
+
+      // Название и вес
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '900 40px Georgia, serif';
+      ctx.fillText(entry.name || 'Рыба', 270, 590);
+      ctx.fillStyle = '#fbbf24';
+      ctx.font = '900 50px system-ui, sans-serif';
+      ctx.fillText(`${Number(entry.weight || 0).toFixed(2)} кг`, 270, 656);
+
+      if (entry.locName) {
+        ctx.fillStyle = 'rgba(226, 232, 240, 0.88)';
+        ctx.font = '600 22px system-ui, sans-serif';
+        ctx.fillText(`Локация: ${entry.locName}`, 270, 710);
+      }
+
+      ctx.fillStyle = 'rgba(253, 230, 138, 0.9)';
+      ctx.font = '700 20px system-ui, sans-serif';
+      ctx.fillText('Попробуй побить мой рекорд в ВК!', 270, 815);
+
+      return c.toDataURL('image/png');
+    }
+
     bindClick('btn-catch-share', async () => {
       const entry = game.lastCaughtFish;
       if (!entry || entry.isGuide || entry.isSpecial) return;
@@ -2221,18 +2310,19 @@ export function createUIController(game, showErrorBanner) {
         showToast(game, res.reason);
         return;
       }
-      const today = getTodayStr();
-      if (game.save.lastShareRewardDate !== today) {
-        game.save.lastShareRewardDate = today;
-        game.save.coins += 50;
-        persistSave(game.save);
-        updateHud(game);
-        const btn = el('btn-catch-share');
-        if (btn) btn.textContent = '📢 Поделиться в ВК';
-        showToast(game, 'Запись опубликована! Награда: +50 сер.');
-      } else {
-        showToast(game, 'Рекорд опубликован на вашей стене ВК!');
+      grantShareDailyBonus('Запись опубликована на стене ВК!');
+    });
+
+    bindClick('btn-catch-story', async () => {
+      const entry = game.lastCaughtFish;
+      if (!entry || entry.isGuide || entry.isSpecial) return;
+      const blob = renderTrophyStoryBlob(entry);
+      const res = await shareVkStory(blob);
+      if (!res.ok) {
+        showToast(game, res.reason);
+        return;
       }
+      grantShareDailyBonus('Трофей опубликован в Истории ВК!');
     });
     bindClick('btn-confirm-leave-tourney', () => {
       closeModal(el('leave-tourney-modal'));
@@ -2270,40 +2360,120 @@ export function createUIController(game, showErrorBanner) {
       if (treasuryTab === 'free') {
         const today = getTodayStr();
         const canInviteReward = save.lastInviteRewardDate !== today;
-        const inviteHtml =
+        const vkCardsHtml =
           `<div class="tr-card highlight">` +
           `<img class="tr-icon" src="./ui/icons/silver.png" alt="" />` +
           `<div class="tr-info"><div class="tr-title">Позвать друзей в ВК${canInviteReward ? '<span class="tr-tag">+150 сер.</span>' : ''}</div><div class="tr-sub">${canInviteReward ? 'Награда раз в день за приглашение' : 'Награда за сегодня получена — можно звать ещё'}</div></div>` +
           `<button type="button" id="btn-vk-invite-tr" class="btn shop-buy-btn">Позвать</button>` +
-          `</div>`;
+          `</div>` +
+          `<div class="tr-card${save.vkFavClaimed ? '' : ' highlight'}">` +
+          `<img class="tr-icon" src="./ui/icons/star.png" alt="" onerror="this.src='./ui/icons/silver.png'" />` +
+          `<div class="tr-info"><div class="tr-title">В избранное ВК${save.vkFavClaimed ? '' : '<span class="tr-tag">+250 сер.</span>'}</div><div class="tr-sub">Быстрый доступ к игре из меню ВК</div></div>` +
+          (save.vkFavClaimed ? '<span class="shop-owned-tag">Получено</span>' : '<button type="button" id="btn-vk-fav-tr" class="btn shop-buy-btn">Добавить</button>') +
+          `</div>` +
+          `<div class="tr-card${save.vkNotifClaimed ? '' : ' highlight'}">` +
+          `<img class="tr-icon" src="./ui/icons/bell.png" alt="" />` +
+          `<div class="tr-info"><div class="tr-title">Уведомления ВК${save.vkNotifClaimed ? '' : '<span class="tr-tag">+150 сер.</span>'}</div><div class="tr-sub">Напоминания о подарках и турнирах</div></div>` +
+          (save.vkNotifClaimed ? '<span class="shop-owned-tag">Получено</span>' : '<button type="button" id="btn-vk-notif-tr" class="btn shop-buy-btn">Включить</button>') +
+          `</div>` +
+          `<div class="tr-card${save.vkHomeClaimed ? '' : ' highlight'}">` +
+          `<img class="tr-icon" src="./ui/icons/home.png" alt="" />` +
+          `<div class="tr-info"><div class="tr-title">Иконка на экран${save.vkHomeClaimed ? '' : '<span class="tr-tag">+150 сер.</span>'}</div><div class="tr-sub">Ярлык на рабочий стол (Android)</div></div>` +
+          (save.vkHomeClaimed ? '<span class="shop-owned-tag">Получено</span>' : '<button type="button" id="btn-vk-home-tr" class="btn shop-buy-btn">Создать</button>') +
+          `</div>` +
+          (VK_COMMUNITY_GROUP_ID > 0
+            ? `<div class="tr-card${save.vkGroupClaimed ? '' : ' highlight'}">` +
+              `<img class="tr-icon" src="./ui/icons/tourney.png" alt="" />` +
+              `<div class="tr-info"><div class="tr-title">Сообщество игры${save.vkGroupClaimed ? '' : '<span class="tr-tag">+300 сер.</span>'}</div><div class="tr-sub">Новости, промокоды и турниры</div></div>` +
+              (save.vkGroupClaimed ? '<span class="shop-owned-tag">Вступил</span>' : '<button type="button" id="btn-vk-group-tr" class="btn shop-buy-btn">Вступить</button>') +
+              `</div>`
+            : '');
 
-        const bindInviteBtn = () => {
+        const bindVkFreeBtns = () => {
           const invBtn = el('btn-vk-invite-tr');
-          if (!invBtn) return;
-          invBtn.addEventListener('click', async () => {
-            const res = await showVkInviteBox();
-            if (!res.ok) {
-              showToast(game, res.reason);
-              return;
-            }
-            if (save.lastInviteRewardDate !== getTodayStr()) {
-              save.lastInviteRewardDate = getTodayStr();
-              save.coins += 150;
-              persistSave(save);
-              updateHud(game);
-              showToast(game, 'Спасибо! Награда за приглашение друзей: +150 сер.');
-            } else {
-              showToast(game, 'Приглашение отправлено друзьям!');
-            }
-            renderTreasuryModal();
-          });
+          if (invBtn) {
+            invBtn.addEventListener('click', async () => {
+              const res = await showVkInviteBox();
+              if (!res.ok) { showToast(game, res.reason); return; }
+              if (save.lastInviteRewardDate !== getTodayStr()) {
+                save.lastInviteRewardDate = getTodayStr();
+                save.coins += 150;
+                persistSave(save);
+                updateHud(game);
+                showToast(game, 'Спасибо! Награда за приглашение друзей: +150 сер.');
+              } else {
+                showToast(game, 'Приглашение отправлено друзьям!');
+              }
+              renderTreasuryModal();
+            });
+          }
+          const favBtn = el('btn-vk-fav-tr');
+          if (favBtn) {
+            favBtn.addEventListener('click', async () => {
+              const res = await addVkToFavorites();
+              if (!res.ok) { showToast(game, res.reason); return; }
+              if (!save.vkFavClaimed) {
+                save.vkFavClaimed = true;
+                save.coins += 250;
+                persistSave(save);
+                updateHud(game);
+                showToast(game, 'Игра добавлена в Избранное! +250 сер.');
+              }
+              renderTreasuryModal();
+            });
+          }
+          const notifBtn = el('btn-vk-notif-tr');
+          if (notifBtn) {
+            notifBtn.addEventListener('click', async () => {
+              const res = await allowVkNotifications();
+              if (!res.ok) { showToast(game, res.reason); return; }
+              if (!save.vkNotifClaimed) {
+                save.vkNotifClaimed = true;
+                save.coins += 150;
+                persistSave(save);
+                updateHud(game);
+                showToast(game, 'Уведомления включены! +150 сер.');
+              }
+              renderTreasuryModal();
+            });
+          }
+          const homeBtn = el('btn-vk-home-tr');
+          if (homeBtn) {
+            homeBtn.addEventListener('click', async () => {
+              const res = await addVkToHomeScreen();
+              if (!res.ok) { showToast(game, res.reason); return; }
+              if (!save.vkHomeClaimed) {
+                save.vkHomeClaimed = true;
+                save.coins += 150;
+                persistSave(save);
+                updateHud(game);
+                showToast(game, 'Ярлык добавлен на экран! +150 сер.');
+              }
+              renderTreasuryModal();
+            });
+          }
+          const grpBtn = el('btn-vk-group-tr');
+          if (grpBtn) {
+            grpBtn.addEventListener('click', async () => {
+              const res = await joinVkCommunity(VK_COMMUNITY_GROUP_ID);
+              if (!res.ok) { showToast(game, res.reason); return; }
+              if (!save.vkGroupClaimed) {
+                save.vkGroupClaimed = true;
+                save.coins += 300;
+                persistSave(save);
+                updateHud(game);
+                showToast(game, 'Добро пожаловать в сообщество! +300 сер.');
+              }
+              renderTreasuryModal();
+            });
+          }
         };
 
         if (save.noAds) {
           box.innerHTML =
-            inviteHtml +
+            vkCardsHtml +
             '<div class="tr-disabled-note"><strong>Реклама отключена навсегда</strong><br />Бесплатные просмотры рекламы за серебро недоступны для аккаунтов с отключённой рекламой.</div>';
-          bindInviteBtn();
+          bindVkFreeBtns();
           return;
         }
         const views = save.adWatchCount || 0;
@@ -2311,7 +2481,7 @@ export function createUIController(game, showErrorBanner) {
         const claimed = Array.isArray(save.adTierClaimed) ? save.adTierClaimed : [];
 
         box.innerHTML =
-          inviteHtml +
+          vkCardsHtml +
           `<div class="tr-progress-wrap">` +
           `<div class="j-row" style="font-size:12px;font-weight:800;color:#2b241d;"><span>Просмотров сегодня</span><span>${views} / 12</span></div>` +
           `<div class="tr-progress-bar"><div class="tr-progress-fill" style="width:${pct}%"></div></div>` +
@@ -2334,7 +2504,7 @@ export function createUIController(game, showErrorBanner) {
           }).join('');
 
         const watchBtn = el('btn-watch-ad');
-        bindInviteBtn();
+        bindVkFreeBtns();
         if (watchBtn) {
           watchBtn.addEventListener('click', async () => {
             if (adWatching || (save.adWatchCount || 0) >= 12 || save.noAds) return;
