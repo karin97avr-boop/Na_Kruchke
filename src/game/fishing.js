@@ -196,7 +196,10 @@ function rollBiteFish(game) {
   }
   const weight = Number(rawWeight.toFixed(2));
   const trophySkill = Math.min(20, save.skills?.trophy || 0);
-  const isTrophy = weight >= chosen.minW + (chosen.maxW - chosen.minW) * Math.max(0.55, 0.78 - trophySkill * 0.01);
+  const wSpan = Math.max(0.01, chosen.maxW - chosen.minW);
+  const wFrac = (weight - chosen.minW) / wSpan;
+  const isUndersize = wFrac < 0.25;
+  const isTrophy = weight >= chosen.minW + wSpan * Math.max(0.55, 0.78 - trophySkill * 0.01);
 
   const morphChance = baitId === 'boilie' ? 0.22 : (inHotspot ? 0.16 : 0.1);
   let morph = 'normal';
@@ -206,7 +209,11 @@ function rollBiteFish(game) {
   }
 
   const mObj = MORPHS[morph] || MORPHS.normal;
-  const price = Math.round(chosen.basePrice * (0.7 + weight * 0.55) * loc.mult * mObj.mult * (isTrophy ? 1.45 : 1));
+  const gradePriceMult = isTrophy ? 1.8 : (isUndersize ? 0.5 : 1.0);
+  const price = Math.max(
+    5,
+    Math.round(chosen.basePrice * (0.65 + Math.pow(Math.max(0.1, weight), 0.72) * 0.85) * loc.mult * mObj.mult * gradePriceMult)
+  );
   return {
     id: chosen.id,
     name: chosen.name,
@@ -216,6 +223,7 @@ function rollBiteFish(game) {
     price,
     str: chosen.str * (0.85 + wRatio * 0.55),
     isSpecial: false,
+    isUndersize,
     isTrophy,
   };
 }
@@ -527,7 +535,23 @@ export function onCatchSuccess(game, usedNet, openTrophyModal) {
   let isFod = false;
   let isNpcOrder = false;
   let isNewRecord = false;
-  let baseXp = fish.isSpecial ? 10 : ((RARITY[fish.rarity]?.xp || 14) + (fish.isTrophy ? 20 : 0));
+  let isNewLocRecord = false;
+
+  // Опыт от редкости + реального веса + градации (незачёт / зачёт / трофей) + локации
+  let baseXp = 10;
+  if (!fish.isSpecial) {
+    const rarityBase = fish.rarity === 'epic' ? 35 : (fish.rarity === 'rare' ? 20 : 10);
+    const weightXp = Math.round(Math.sqrt(Math.max(0.1, fish.weight)) * 12);
+    const gradeXpMult = fish.isTrophy ? 1.8 : (fish.isUndersize ? 0.7 : 1.0);
+    const locXpMult = 0.85 + loc.mult * 0.2;
+    baseXp = Math.max(8, Math.round((rarityBase + weightXp) * gradeXpMult * locXpMult));
+
+    // Серия без сходов (Комбо: 3+ -> +10%, 5+ -> +20%, 10+ -> +30% XP)
+    game.catchStreak = (game.catchStreak || 0) + 1;
+    const streakMult = game.catchStreak >= 10 ? 1.3 : (game.catchStreak >= 5 ? 1.2 : (game.catchStreak >= 3 ? 1.1 : 1.0));
+    baseXp = Math.round(baseXp * streakMult);
+  }
+
   if (isVipActive(save)) {
     price = Math.round(price * 1.3);
     baseXp = Math.round(baseXp * 1.3);
@@ -557,6 +581,7 @@ export function onCatchSuccess(game, usedNet, openTrophyModal) {
     const prevLocRec = save.locRecords[loc.id] || 0;
     if (fish.weight > prevLocRec) {
       save.locRecords[loc.id] = fish.weight;
+      isNewLocRecord = true;
       compareText = `Новый рекорд локации: ${loc.name}!`;
     } else {
       compareText = `До рекорда: ${(prevLocRec - fish.weight).toFixed(2)} кг (${loc.name})`;
@@ -565,6 +590,14 @@ export function onCatchSuccess(game, usedNet, openTrophyModal) {
     if (!save.record || fish.weight > save.record.weight) {
       save.record = { id: fish.id, name: fish.name, weight: fish.weight };
       isNewRecord = true;
+    }
+
+    const hadSpecies = Boolean(save.encyclopedia[fish.id] && save.encyclopedia[fish.id].count > 0);
+    if (!hadSpecies) {
+      baseXp += 50; // Разовый бонус за открытие нового вида в альбоме
+    }
+    if (isNewRecord || isNewLocRecord) {
+      baseXp = Math.round(baseXp * 1.25); // +25% XP за новый рекорд
     }
 
     const enc = save.encyclopedia[fish.id] || { count: 0, maxW: 0, trophy: false, morph: 'normal' };
@@ -632,7 +665,7 @@ export function onCatchSuccess(game, usedNet, openTrophyModal) {
     weight: fish.weight,
     price,
     xp: baseXp,
-    releaseXp: Math.round(baseXp * 1.8),
+    releaseXp: Math.round(baseXp * 2.0),
     tackleId: tackleObj.id,
     tackleName: isWinterSeason(game) ? 'Зимняя удочка' : tackleObj.name,
     baitId: baitObj.id,
@@ -1320,6 +1353,7 @@ export function updateGame(game, dt, openTrophyModal) {
 
     game.tension = Math.max(0, Math.min(100, game.tension));
     if (game.tension >= 100) {
+      game.catchStreak = 0;
       game.sound.playSnap();
       triggerShake(game, 8, 0.3);
       addFloatingText(game, 'ОБРЫВ!', game.bobberX, game.bobberY - 20, '#ef4444');

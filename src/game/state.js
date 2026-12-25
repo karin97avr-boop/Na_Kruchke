@@ -440,7 +440,8 @@ export function npcSay(game, text, dur = 4.5) {
 }
 
 export function xpNeed(lvl) {
-  return 40 + lvl * 20;
+  const n = Math.max(1, lvl);
+  return Math.round(60 + (n - 1) * 50 + Math.pow(n - 1, 1.5) * 16);
 }
 
 export function addXp(game, amount) {

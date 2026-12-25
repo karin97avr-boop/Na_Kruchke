@@ -647,7 +647,7 @@ export function createUIController(game, showErrorBanner) {
 
     const keepnet = save.keepnet || [];
     const keepCap = getKeepnetCap(save);
-    const getMarketPrice = (item) => (demandIds.includes(item.id) ? Math.round(item.price * 1.35) : item.price);
+    const getMarketPrice = (item) => (demandIds.includes(item.id) ? Math.round(item.price * 1.35) : Math.round(item.price * 1.15));
     const totalKeepValue = keepnet.reduce((acc, it) => acc + getMarketPrice(it), 0);
 
     let bagHtml =
