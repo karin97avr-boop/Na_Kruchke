@@ -229,3 +229,23 @@ export async function showVkInviteBox() {
     };
   }
 }
+
+export async function shareVkWallPost(message) {
+  const bridge = getBridge();
+  if (!bridge) {
+    return { ok: false, reason: 'Публикация на стене доступна в приложении ВКонтакте' };
+  }
+  try {
+    const res = await bridge.send('VKWebAppShowWallPostBox', {
+      message: String(message || 'Ловлю рыбу в «Тихом Затоне»!'),
+      attachments: 'https://vk.com/app54994712',
+    });
+    if (res && (res.post_id || res.result)) return { ok: true, postId: res.post_id };
+    return { ok: false, reason: 'Публикация отменена' };
+  } catch (err) {
+    return {
+      ok: false,
+      reason: err?.error_data?.error_reason || 'Не удалось опубликовать запись',
+    };
+  }
+}

@@ -39,7 +39,7 @@ import {
 import { drawRealisticFish, drawTrophyStage } from '../render/fish.js';
 import { closeModal, isAnyModalOpen, openModal } from '../systems/modals.js';
 import { ensureDailyMarket, persistSave, resetSaveStorage } from '../systems/save.js';
-import { showVkInviteBox, showVkLeaderboard } from '../systems/vkBridge.js';
+import { shareVkWallPost, showVkInviteBox, showVkLeaderboard } from '../systems/vkBridge.js';
 import {
   FREE_AD_TIERS,
   getKeepnetCap,
@@ -238,6 +238,17 @@ export function createUIController(game, showErrorBanner) {
     if (ui.btnCatchClose) {
       ui.btnCatchClose.classList.toggle('hidden', needsChoice);
       ui.btnCatchClose.textContent = isGuide ? 'Понятно' : (isFromBag ? 'Закрыть' : 'Забрать');
+    }
+    const shareBtn = el('btn-catch-share');
+    if (shareBtn) {
+      const canShare = !isGuide && !entry.isSpecial && (entry.isTrophy || entry.isNewRecord || isFromBag);
+      shareBtn.classList.toggle('hidden', !canShare);
+      if (canShare) {
+        const d = new Date();
+        const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        const hasBonus = game.save.lastShareRewardDate !== today;
+        shareBtn.textContent = hasBonus ? '📢 Поделиться в ВК (+50 сер.)' : '📢 Поделиться в ВК';
+      }
     }
 
     const matchedLoc = LOCATIONS.find((l) => l.name === entry.locName) || LOCATIONS[game.save.selectedLocation] || LOCATIONS[0];
@@ -1953,6 +1964,37 @@ export function createUIController(game, showErrorBanner) {
     if (ui.btnHome) ui.btnHome.addEventListener('click', returnToHomeCabin);
     const bindClick = (id, fn) => { const n = el(id); if (n) n.addEventListener('click', fn); };
     bindClick('btn-stay-tourney', () => closeModal(el('leave-tourney-modal')));
+    bindClick('btn-catch-share', async () => {
+      const entry = game.lastCaughtFish;
+      if (!entry || entry.isGuide || entry.isSpecial) return;
+      const wStr = Number(entry.weight || 0).toFixed(2);
+      const locPart = entry.locName ? ` на локации «${entry.locName}»` : '';
+      let msg = `🎣 Мой улов в игре «Тихий Затон»: ${entry.name} — ${wStr} кг${locPart}! Заходи на рыбалку!`;
+      if (entry.isNewRecord && entry.isTrophy) {
+        msg = `🏆 Новый рекорд! Поймал трофейную рыбу: ${entry.name} (${wStr} кг)${locPart} в игре «Тихий Затон»! Попробуй побить мой рекорд 🎣`;
+      } else if (entry.isTrophy) {
+        msg = `🎣 Трофейный улов в «Тихом Затоне»! Поймал: ${entry.name} — ${wStr} кг${locPart}. Заходи на рыбалку!`;
+      } else if (entry.isNewRecord) {
+        msg = `🏆 Новый личный рекорд в «Тихом Затоне»: ${entry.name} на ${wStr} кг${locPart}! Попробуй поймать крупнее 🎣`;
+      }
+      const res = await shareVkWallPost(msg);
+      if (!res.ok) {
+        showToast(game, res.reason);
+        return;
+      }
+      const today = getTodayStr();
+      if (game.save.lastShareRewardDate !== today) {
+        game.save.lastShareRewardDate = today;
+        game.save.coins += 50;
+        persistSave(game.save);
+        updateHud(game);
+        const btn = el('btn-catch-share');
+        if (btn) btn.textContent = '📢 Поделиться в ВК';
+        showToast(game, 'Запись опубликована! Награда: +50 сер.');
+      } else {
+        showToast(game, 'Рекорд опубликован на вашей стене ВК!');
+      }
+    });
     bindClick('btn-confirm-leave-tourney', () => {
       closeModal(el('leave-tourney-modal'));
       game.tournament = null;

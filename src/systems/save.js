@@ -15,6 +15,7 @@ export function createDefaultSave() {
     adWatchCount: 0,
     adTierClaimed: [],
     lastInviteRewardDate: '',
+    lastShareRewardDate: '',
     dailyDay: 0,
     dailyLastClaimDate: '',
     xpBoostFish: 0,
