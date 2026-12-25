@@ -1747,11 +1747,8 @@ export function createUIController(game, showErrorBanner) {
         `<div class="list-item"><div class="shop-item-info"><div class="shop-item-title">Элитный прикорм (ЖОР ×2)</div><div class="shop-item-desc">Мгновенно включает ЖОР ×2 на 5 минут</div></div><button type="button" id="btn-spend-zhor" class="btn shop-equip-btn">15 🪙</button></div>` +
         `<div class="list-item"><div class="shop-item-info"><div class="shop-item-title">Расширение садка (+15 мест)</div><div class="shop-item-desc">Увеличивает садок навсегда (сейчас ${getKeepnetCap(save)} мест)</div></div><button type="button" id="btn-spend-keepcap" class="btn shop-equip-btn">35 🪙</button></div>`;
 
-      const goldPacks = ['gold_50', 'gold_150', 'gold_400', 'gold_1000']
-        .map((id) => {
-          const p = VK_PRODUCTS[id];
-          return `<div class="list-item"><div class="shop-item-info"><div class="shop-item-title"><span class="j-accent-gold">✦</span> ${p.title}</div><div class="shop-item-desc">${modeHint}</div></div><button type="button" class="btn shop-buy-btn" data-buy-gold="${id}">${p.priceLabel}</button></div>`;
-        })
+      const goldPacks = GOLD_PACKS
+        .map((p) => `<div class="list-item"><div class="shop-item-info"><div class="shop-item-title"><span class="j-accent-gold">✦</span> ${p.title}</div><div class="shop-item-desc">${modeHint}</div></div><button type="button" class="btn shop-buy-btn" data-buy-gold="${p.id}">${p.priceLabel}</button></div>`)
         .join('');
 
       box.innerHTML = starterHtml + goldSpendHtml + `<div class="guide-lbl" style="padding:4px 2px 0;">Пополнить Золото</div>` + goldPacks;
