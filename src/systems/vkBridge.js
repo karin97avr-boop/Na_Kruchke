@@ -8,11 +8,29 @@ function getBridge() {
   return null;
 }
 
+function waitForBridge(timeoutMs = 2000) {
+  const existing = getBridge();
+  if (existing) return Promise.resolve(existing);
+  return new Promise((resolve) => {
+    const start = Date.now();
+    const timer = setInterval(() => {
+      const b = getBridge();
+      if (b) {
+        clearInterval(timer);
+        resolve(b);
+      } else if (Date.now() - start >= timeoutMs) {
+        clearInterval(timer);
+        resolve(null);
+      }
+    }, 50);
+  });
+}
+
 export async function initVkBridge() {
   if (typeof window !== 'undefined' && (window.location.search.includes('vk_app_id=') || window.self !== window.top)) {
     document.body.classList.add('in-vk');
   }
-  const bridge = getBridge();
+  const bridge = await waitForBridge(2000);
   if (!bridge) return { ok: false, mode: 'demo' };
   try {
     await bridge.send('VKWebAppInit');
@@ -118,7 +136,25 @@ export function scheduleVkCloudSave(saveObj) {
     const snap = pendingCloudSave;
     pendingCloudSave = null;
     if (snap) flushVkCloudSave(snap);
-  }, 2500);
+  }, 600);
+}
+
+if (typeof window !== 'undefined') {
+  const flushNow = () => {
+    if (pendingCloudSave) {
+      if (cloudSaveTimer) {
+        clearTimeout(cloudSaveTimer);
+        cloudSaveTimer = null;
+      }
+      const snap = pendingCloudSave;
+      pendingCloudSave = null;
+      flushVkCloudSave(snap);
+    }
+  };
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') flushNow();
+  });
+  window.addEventListener('pagehide', flushNow);
 }
 
 export async function showVkLeaderboard(score) {
