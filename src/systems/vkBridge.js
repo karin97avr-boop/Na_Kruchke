@@ -9,6 +9,9 @@ function getBridge() {
 }
 
 export async function initVkBridge() {
+  if (typeof window !== 'undefined' && (window.location.search.includes('vk_app_id=') || window.self !== window.top)) {
+    document.body.classList.add('in-vk');
+  }
   const bridge = getBridge();
   if (!bridge) return { ok: false, mode: 'demo' };
   try {
