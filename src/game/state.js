@@ -124,9 +124,6 @@ export function collectUI() {
     volSfxVal: el('vol-sfx-val'),
     volAmbient: el('vol-ambient'),
     volAmbientVal: el('vol-ambient-val'),
-    btnExportSave: el('btn-export-save'),
-    btnImportSave: el('btn-import-save'),
-    importSaveInput: el('import-save-input'),
     btnResetSave: el('btn-reset-save'),
     shareCardCanvas: el('share-card-canvas'),
   };

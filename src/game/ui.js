@@ -38,7 +38,7 @@ import {
 } from '../data/shopCatalog.js';
 import { drawRealisticFish, drawTrophyStage } from '../render/fish.js';
 import { closeModal, isAnyModalOpen, openModal } from '../systems/modals.js';
-import { ensureDailyMarket, exportSaveJson, parseImportedSave, persistSave, resetSaveStorage } from '../systems/save.js';
+import { ensureDailyMarket, persistSave, resetSaveStorage } from '../systems/save.js';
 import { showVkInviteBox, showVkLeaderboard } from '../systems/vkBridge.js';
 import {
   FREE_AD_TIERS,
@@ -1242,6 +1242,8 @@ export function createUIController(game, showErrorBanner) {
       ui.btnSettings.addEventListener('click', () => {
         resetConfirmArmed = false;
         if (ui.btnResetSave) ui.btnResetSave.textContent = 'Сбросить';
+        const resetRow = el('settings-reset-row');
+        if (resetRow) resetRow.classList.toggle('hidden', isVkEnvironment());
         const sfxPct = Math.round((game.save.sfxVolume ?? 0.85) * 100);
         const ambPct = Math.round((game.save.ambientVolume ?? 0.75) * 100);
         if (ui.volSfx) ui.volSfx.value = String(sfxPct);
@@ -1268,48 +1270,6 @@ export function createUIController(game, showErrorBanner) {
         if (ui.volAmbientVal) ui.volAmbientVal.textContent = `${v}%`;
         if (v === 0) game.sound.stopAllAmbient();
         persistSave(game.save);
-      });
-    }
-
-    if (ui.btnExportSave) {
-      ui.btnExportSave.addEventListener('click', () => {
-        try {
-          const json = exportSaveJson(game.save);
-          const blob = new Blob([json], { type: 'application/json' });
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = 'tikhiy-zaton-save.json';
-          a.click();
-          setTimeout(() => URL.revokeObjectURL(url), 1000);
-          showToast(game, 'Сохранение скачано!');
-        } catch {
-          showToast(game, 'Не удалось экспортировать сохранение');
-        }
-      });
-    }
-
-    if (ui.btnImportSave && ui.importSaveInput) {
-      ui.btnImportSave.addEventListener('click', () => {
-        ui.importSaveInput.value = '';
-        ui.importSaveInput.click();
-      });
-      ui.importSaveInput.addEventListener('change', () => {
-        const file = ui.importSaveInput.files?.[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = () => {
-          try {
-            const imported = parseImportedSave(String(reader.result || ''));
-            Object.assign(game.save, imported);
-            persistSave(game.save);
-            resetToIdle(game, 'Сохранение загружено!');
-            closeModal(ui.settingsModal);
-          } catch (err) {
-            showToast(game, err?.message || 'Ошибка чтения файла');
-          }
-        };
-        reader.readAsText(file);
       });
     }
 
