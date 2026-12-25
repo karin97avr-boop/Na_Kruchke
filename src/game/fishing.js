@@ -13,6 +13,9 @@ import {
   SEASONS,
   TACKLES,
   TOURNAMENT_MODES,
+  getFeederModel,
+  getHookModel,
+  getLeaderModel,
   getLineModel,
   getReelModel,
   getRodModel,
@@ -193,7 +196,8 @@ function rollBiteFish(game) {
   const wRatio = Math.pow(Math.random(), sizeExp);
   let rawWeight = chosen.minW + (chosen.maxW - chosen.minW) * wRatio;
   if (!isWinterSeason(game) && tackle.id === 'feeder') {
-    rawWeight = Math.min(chosen.maxW * 1.12, rawWeight * 1.25);
+    const fdr = getFeederModel(save.selectedFeeder);
+    rawWeight = Math.min(chosen.maxW * 1.18, rawWeight * 1.25 * (fdr.weightBonus || 1.0));
   }
   const weight = Number(rawWeight.toFixed(2));
   const trophySkill = Math.min(20, save.skills?.trophy || 0);
@@ -1161,9 +1165,10 @@ export function updateGame(game, dt, openTrophyModal) {
       const feederCalm = tackle.id === 'feeder' ? 1.15 : 1.0;
 
       const biteSkillMult = 1 + Math.min(20, save.skills?.bite || 0) * 0.02;
+      const feederGearMult = tackle.id === 'feeder' ? (getFeederModel(save.selectedFeeder).biteBonus || 1.0) : 1.0;
       game.waitTimer =
         ((2.2 + Math.random() * 3.4) * feederCalm) /
-        (tackle.biteBonus * cornSpeed * baitMatchMult * biteSkillMult * (inSchool ? 1.45 : 1) * (game.zhorTimer > 0 ? 1.7 : 1) * chumMult * (inChase ? 1.65 : 1));
+        (tackle.biteBonus * feederGearMult * cornSpeed * baitMatchMult * biteSkillMult * (inSchool ? 1.45 : 1) * (game.zhorTimer > 0 ? 1.7 : 1) * chumMult * (inChase ? 1.65 : 1));
       game.nibbleTimer = 0;
       game.didNibble = false;
       game.spinPauseWindow = 0;
@@ -1305,8 +1310,10 @@ export function updateGame(game, dt, openTrophyModal) {
     const dartBoost = game.dartActive ? (isCountering ? 0.62 : 1.38) : 1.0;
     const fishPull = game.currentFish.str * dartBoost * (0.7 + 0.5 * Math.sin(game.elapsed * 3.2));
     const durMult = save.durability > 0 ? 1.0 : 0.72;
+    const leaderModel = getLeaderModel(save.selectedLeader);
+    const hookModel = getHookModel(save.selectedHook);
     const gearMult = rodModel.power * reelModel.speed;
-    const lineResist = lineModel.resist;
+    const lineResist = lineModel.resist * (tackle.id === 'spinning' ? (leaderModel.resistBonus || 1.0) : 1.0) / Math.max(1, (hookModel.hookBonus || 1.0) * 0.96);
 
     if (isCountering) {
       game.tension -= 34 * dt;

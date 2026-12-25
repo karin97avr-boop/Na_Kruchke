@@ -26,6 +26,16 @@ import {
   getTackleById,
   isTackleUnlocked,
 } from '../data/config.js';
+import {
+  CATALOG_ACCESSORIES,
+  CATALOG_FEEDERS,
+  CATALOG_HOOKS,
+  CATALOG_LEADERS,
+  CATALOG_LINES,
+  CATALOG_REELS,
+  CATALOG_RODS,
+  SHOP_CATS,
+} from '../data/shopCatalog.js';
 import { drawRealisticFish, drawTrophyStage } from '../render/fish.js';
 import { closeModal, isAnyModalOpen, openModal } from '../systems/modals.js';
 import { ensureDailyMarket, exportSaveJson, parseImportedSave, persistSave, resetSaveStorage } from '../systems/save.js';
@@ -73,9 +83,9 @@ import {
 export function createUIController(game, showErrorBanner) {
   const { ui } = game;
   let resetConfirmArmed = false;
-  let shopBaitCat = 'all';
+  let shopCat = 'float_rods';
+  let shopSelectedId = null;
   let dropBaitCat = 'all';
-  let shopGearCat = 'rods';
 
   function getSpeciesTip(sp) {
     if (!sp) return '';
@@ -353,293 +363,400 @@ export function createUIController(game, showErrorBanner) {
   }
 
   function setShopTab(tab) {
-    ui.tabShopBaits.classList.toggle('active', tab === 'baits');
-    ui.tabShopGear.classList.toggle('active', tab === 'gear');
-    ui.tabShopRepair.classList.toggle('active', tab === 'repair');
-    ui.shopBaitsList.classList.toggle('hidden', tab !== 'baits');
-    ui.shopGearList.classList.toggle('hidden', tab !== 'gear');
-    ui.shopRepairList.classList.toggle('hidden', tab !== 'repair');
+    if (tab === 'baits') shopCat = 'baits';
+    else if (tab === 'gear') shopCat = 'float_rods';
+    else if (tab === 'repair') shopCat = 'accessories';
+    else if (SHOP_CATS.some((c) => c.id === tab)) shopCat = tab;
+    shopSelectedId = null;
+    renderFullShop();
   }
 
   function syncShopCoins() {
     const badge = el('shop-coins-badge');
-    if (badge) badge.textContent = `${game.save.coins} сер.`;
+    if (badge) badge.textContent = `${game.save.coins} сер. • ${game.save.gold || 0} 🪙`;
+  }
+
+  function getShopItemsForCat(cat) {
+    const { save } = game;
+    const lvl = save.level || 1;
+    const vipFreeRepair = isVipActive(save);
+
+    if (cat === 'float_rods' || cat === 'spin_rods' || cat === 'feeder_rods') {
+      return CATALOG_RODS.filter((r) => r.cat === cat).map((r) => ({
+        ...r,
+        itemType: 'rod',
+        owned: save.ownedRods.includes(r.id),
+        equipped: save.selectedRod === r.id,
+        locked: !save.ownedRods.includes(r.id) && lvl < (r.minLevel || 1),
+        statLine: `Макс. вес: ${r.maxKg} кг`,
+        fullStat: `Макс. вес: ${r.maxKg} кг • Тяга ×${r.power.toFixed(2)} • ${r.maxDist} м`,
+        placeholder: '🎣',
+      }));
+    }
+    if (cat === 'reels') {
+      return CATALOG_REELS.filter((r) => r.cat === 'reels').map((r) => ({
+        ...r,
+        itemType: 'reel',
+        owned: save.ownedReels.includes(r.id),
+        equipped: save.selectedReel === r.id,
+        locked: !save.ownedReels.includes(r.id) && lvl < (r.minLevel || 1),
+        statLine: `Мощность: ${r.powerPct}%`,
+        fullStat: `Мощность: ${r.powerPct}% • Подмотка ×${r.speed.toFixed(2)}`,
+        placeholder: '⚙️',
+      }));
+    }
+    if (cat === 'lines') {
+      return CATALOG_LINES.map((ln) => {
+        const pct = Math.round((1 - ln.resist) * 100);
+        return {
+          ...ln,
+          itemType: 'line',
+          owned: save.ownedLines.includes(ln.id),
+          equipped: save.selectedLine === ln.id,
+          locked: !save.ownedLines.includes(ln.id) && lvl < (ln.minLevel || 1),
+          statLine: `Макс. вес: ${ln.maxKg} кг`,
+          fullStat: `Макс. вес: ${ln.maxKg} кг • Натяжение -${pct}%`,
+          placeholder: '🧵',
+        };
+      });
+    }
+    if (cat === 'hooks') {
+      const ownedArr = save.ownedHooks || ['hook_1'];
+      return CATALOG_HOOKS.map((h) => ({
+        ...h,
+        itemType: 'hook',
+        owned: ownedArr.includes(h.id),
+        equipped: (save.selectedHook || 'hook_1') === h.id,
+        locked: !ownedArr.includes(h.id) && lvl < (h.minLevel || 1),
+        statLine: `Шанс схода: ${h.escapePct}%`,
+        fullStat: `Шанс схода: ${h.escapePct}% • Подсечка +${Math.round((h.hookBonus - 1) * 100)}%`,
+        placeholder: '🪝',
+      }));
+    }
+    if (cat === 'leaders') {
+      const ownedArr = save.ownedLeaders || ['leader_1'];
+      return CATALOG_LEADERS.map((ld) => {
+        const pct = Math.round((1 - ld.resistBonus) * 100);
+        return {
+          ...ld,
+          itemType: 'leader',
+          owned: ownedArr.includes(ld.id),
+          equipped: (save.selectedLeader || 'leader_1') === ld.id,
+          locked: !ownedArr.includes(ld.id) && lvl < (ld.minLevel || 1),
+          statLine: `Шанс схода: ${ld.escapePct}%`,
+          fullStat: `Спиннинг • Шанс схода: ${ld.escapePct}% • Защита +${pct}%`,
+          placeholder: '➰',
+        };
+      });
+    }
+    if (cat === 'feeders') {
+      const ownedArr = save.ownedFeeders || ['feeder_1'];
+      return CATALOG_FEEDERS.map((f) => ({
+        ...f,
+        itemType: 'feeder',
+        owned: ownedArr.includes(f.id),
+        equipped: (save.selectedFeeder || 'feeder_1') === f.id,
+        locked: !ownedArr.includes(f.id) && lvl < (f.minLevel || 1),
+        statLine: `Клёв +${Math.round((f.biteBonus - 1) * 100)}%`,
+        fullStat: `Донка • Клёв +${Math.round((f.biteBonus - 1) * 100)}% • Вес +${Math.round((f.weightBonus - 1) * 100)}%`,
+        placeholder: '🧺',
+      }));
+    }
+    if (cat === 'baits' || cat === 'lures') {
+      const allowed = cat === 'baits' ? ['live', 'plant'] : ['spoons', 'lures'];
+      return SHOP_BAITS.filter((id) => BAITS[id] && allowed.includes(BAITS[id].cat)).map((id) => {
+        const b = BAITS[id];
+        const count = Math.max(0, save.baitCounts[id] || 0);
+        return {
+          id,
+          itemType: 'bait',
+          name: b.name,
+          desc: b.desc,
+          cost: b.cost,
+          goldCost: Math.max(1, Math.ceil(b.cost / 200)),
+          pack: b.pack || 1,
+          stock: count,
+          owned: false,
+          equipped: false,
+          locked: false,
+          statLine: `+${b.pack || 1} шт. • Есть: ${count}`,
+          fullStat: `Пачка: +${b.pack || 1} шт. • В наличии: ${count} шт.`,
+          placeholder: b.icon || '🪱',
+        };
+      });
+    }
+    if (cat === 'accessories') {
+      const ownedAcc = save.ownedAccessories || [];
+      return CATALOG_ACCESSORIES.map((a) => {
+        if (a.kind === 'repair') {
+          const rCost = vipFreeRepair ? 0 : Math.max(10, Math.round((100 - save.durability) * 0.6));
+          return {
+            ...a,
+            itemType: 'accessory',
+            cost: rCost,
+            goldCost: 0,
+            owned: save.durability >= 100,
+            equipped: false,
+            locked: false,
+            statLine: `Прочность: ${save.durability}%`,
+            fullStat: vipFreeRepair ? 'VIP: ремонт всегда бесплатный' : `Текущая прочность: ${save.durability}%`,
+            placeholder: '🔧',
+          };
+        }
+        const isOwned = a.kind === 'flag' ? !!save[a.flag] : ownedAcc.includes(a.id);
+        return {
+          ...a,
+          itemType: 'accessory',
+          owned: isOwned,
+          equipped: isOwned,
+          locked: false,
+          statLine: a.kind === 'keepnet' ? `+${a.extraCap} мест в садке` : 'Полезный бонус',
+          fullStat: a.desc,
+          placeholder: '🎒',
+        };
+      });
+    }
+    // exclusive
+    const exRods = CATALOG_RODS.filter((r) => r.cat === 'exclusive').map((r) => ({
+      ...r,
+      itemType: 'rod',
+      owned: save.ownedRods.includes(r.id),
+      equipped: save.selectedRod === r.id,
+      locked: false,
+      statLine: `Макс. вес: ${r.maxKg} кг`,
+      fullStat: `ЭКСКЛЮЗИВ • Макс. вес: ${r.maxKg} кг • Тяга ×${r.power.toFixed(2)}`,
+      placeholder: '👑',
+    }));
+    const exReels = CATALOG_REELS.filter((r) => r.cat === 'exclusive').map((r) => ({
+      ...r,
+      itemType: 'reel',
+      owned: save.ownedReels.includes(r.id),
+      equipped: save.selectedReel === r.id,
+      locked: false,
+      statLine: `Мощность: ${r.powerPct}%`,
+      fullStat: `ЭКСКЛЮЗИВ • Мощность: ${r.powerPct}% • Подмотка ×${r.speed.toFixed(2)}`,
+      placeholder: '👑',
+    }));
+    return [...exRods, ...exReels];
+  }
+
+  function handleShopAction(item, currency) {
+    const { save } = game;
+    const isGold = currency === 'gold';
+    const price = isGold ? Math.max(1, Math.ceil(item.goldCost || 1)) : (item.cost || 0);
+
+    if (item.itemType === 'bait') {
+      if (isGold) {
+        if ((save.gold || 0) < price) { showToast(game, 'Недостаточно золота 🪙'); return; }
+        save.gold -= price;
+      } else {
+        if (save.coins < price) { showToast(game, 'Недостаточно серебра'); return; }
+        save.coins -= price;
+      }
+      if (!save.unlockedBaits.includes(item.id)) save.unlockedBaits.push(item.id);
+      save.baitCounts[item.id] = (save.baitCounts[item.id] || 0) + (item.pack || 1);
+      save.selectedBait = item.id;
+      persistSave(save);
+      updateHud(game);
+      renderFullShop();
+      showToast(game, `Куплено: ${item.name} +${item.pack} шт.`);
+      return;
+    }
+
+    if (item.itemType === 'accessory') {
+      if (item.kind === 'repair') {
+        if (save.durability >= 100) { showToast(game, 'Снасть уже в идеале (100%)'); return; }
+        if (save.coins < price) { showToast(game, 'Недостаточно серебра'); return; }
+        save.coins -= price;
+        save.durability = 100;
+        persistSave(save);
+        updateHud(game);
+        renderFullShop();
+        showToast(game, 'Снасть отремонтирована до 100%!');
+        return;
+      }
+      if (item.owned) return;
+      if (isGold) {
+        if ((save.gold || 0) < price) { showToast(game, 'Недостаточно золота 🪙'); return; }
+        save.gold -= price;
+      } else {
+        if (save.coins < price) { showToast(game, 'Недостаточно серебра'); return; }
+        save.coins -= price;
+      }
+      if (item.kind === 'flag') {
+        save[item.flag] = true;
+      } else if (item.kind === 'keepnet') {
+        if (!Array.isArray(save.ownedAccessories)) save.ownedAccessories = [];
+        save.ownedAccessories.push(item.id);
+        save.keepnetExtraCap = (save.keepnetExtraCap || 0) + (item.extraCap || 0);
+      }
+      persistSave(save);
+      updateHud(game);
+      renderFullShop();
+      showToast(game, `Куплено: ${item.name}!`);
+      return;
+    }
+
+    // Gear: rod, reel, line, hook, leader, feeder
+    const map = {
+      rod: ['ownedRods', 'selectedRod'],
+      reel: ['ownedReels', 'selectedReel'],
+      line: ['ownedLines', 'selectedLine'],
+      hook: ['ownedHooks', 'selectedHook'],
+      leader: ['ownedLeaders', 'selectedLeader'],
+      feeder: ['ownedFeeders', 'selectedFeeder'],
+    };
+    const pair = map[item.itemType];
+    if (!pair) return;
+    const [ownedKey, selKey] = pair;
+    if (!Array.isArray(save[ownedKey])) save[ownedKey] = [];
+
+    if (currency === 'equip') {
+      if (!save[ownedKey].includes(item.id)) return;
+      save[selKey] = item.id;
+      persistSave(save);
+      renderFullShop();
+      showToast(game, `Установлено: ${item.name}`);
+      return;
+    }
+
+    if (save[ownedKey].includes(item.id)) return;
+    if (!isGold && item.locked) {
+      showToast(game, `Доступно с уровня ${item.minLevel} (или купите за золото 🪙)`);
+      return;
+    }
+    if (isGold) {
+      if ((save.gold || 0) < price) { showToast(game, 'Недостаточно золота 🪙'); return; }
+      save.gold -= price;
+    } else {
+      if (save.coins < price) { showToast(game, 'Недостаточно серебра'); return; }
+      save.coins -= price;
+    }
+    save[ownedKey].push(item.id);
+    save[selKey] = item.id;
+    persistSave(save);
+    updateHud(game);
+    renderFullShop();
+    showToast(game, `Куплено и установлено: ${item.name}!`);
+  }
+
+  function renderFullShop() {
+    syncShopCoins();
+    const strip = el('shop-cat-strip');
+    const grid = el('shop-grid');
+    const detail = el('shop-detail-bar');
+    if (!strip || !grid || !detail) return;
+
+    strip.innerHTML = SHOP_CATS.map(
+      (c) => `<button type="button" class="shop-cat-btn${shopCat === c.id ? ' active' : ''}" data-shop-cat-id="${c.id}">${c.name}</button>`
+    ).join('');
+
+    strip.querySelectorAll('[data-shop-cat-id]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        shopCat = btn.getAttribute('data-shop-cat-id') || 'float_rods';
+        shopSelectedId = null;
+        renderFullShop();
+      });
+    });
+
+    const items = getShopItemsForCat(shopCat);
+    if (!shopSelectedId || !items.some((x) => x.id === shopSelectedId)) {
+      shopSelectedId = items[0]?.id || null;
+    }
+    const selItem = items.find((x) => x.id === shopSelectedId) || items[0] || null;
+
+    grid.innerHTML = items
+      .map((it) => {
+        const isSel = selItem && selItem.id === it.id;
+        let badge = '';
+        if (it.equipped) badge = '<span class="shop-card-badge eq">Надето</span>';
+        else if (it.owned && it.itemType !== 'accessory') badge = '<span class="shop-card-badge own">Есть</span>';
+        else if (it.owned && it.itemType === 'accessory') badge = '<span class="shop-card-badge eq">✓</span>';
+        else if (it.locked) badge = `<span class="shop-card-badge lock">Ур.${it.minLevel}</span>`;
+
+        const imgHtml = it.icon
+          ? `<img class="shop-card-img" src="${it.icon}" alt="${it.name}" />`
+          : `<div class="shop-card-placeholder">${it.placeholder || '🎣'}</div>`;
+
+        const priceLabel = it.equipped
+          ? 'Установлено'
+          : (it.owned
+            ? (it.itemType === 'accessory' ? 'Куплено' : 'В наличии')
+            : (it.cost === 0 ? 'Бесплатно' : `${it.cost} сер.`));
+
+        return (
+          `<button type="button" class="shop-card${isSel ? ' selected' : ''}${it.locked ? ' locked' : ''}" data-shop-pick="${it.id}">` +
+          badge +
+          imgHtml +
+          `<div class="shop-card-name">${it.name}</div>` +
+          `<div class="shop-card-stat">${it.statLine}</div>` +
+          `<div class="shop-card-price">${priceLabel}</div>` +
+          `</button>`
+        );
+      })
+      .join('');
+
+    grid.querySelectorAll('[data-shop-pick]').forEach((card) => {
+      card.addEventListener('click', () => {
+        shopSelectedId = card.getAttribute('data-shop-pick');
+        renderFullShop();
+      });
+    });
+
+    if (!selItem) {
+      detail.innerHTML = '';
+      return;
+    }
+
+    let btnsHtml = '';
+    if (selItem.itemType === 'bait') {
+      const gCost = Math.max(1, Math.ceil(selItem.goldCost || 1));
+      btnsHtml =
+        `<button type="button" id="shop-buy-silver" class="btn shop-buy-btn">🪙 ${selItem.cost} сер.</button>` +
+        `<button type="button" id="shop-buy-gold" class="btn shop-equip-btn">⭐ ${gCost} зол.</button>`;
+    } else if (selItem.itemType === 'accessory' && selItem.kind === 'repair') {
+      btnsHtml = selItem.owned
+        ? '<span class="shop-owned-tag">Прочность 100%</span>'
+        : `<button type="button" id="shop-buy-silver" class="btn shop-equip-btn">${selItem.cost === 0 ? 'Починить бесплатно (VIP)' : `Починить · ${selItem.cost} сер.`}</button>`;
+    } else if (selItem.equipped) {
+      btnsHtml = '<span class="shop-owned-tag">✓ Установлено</span>';
+    } else if (selItem.owned) {
+      btnsHtml = selItem.itemType === 'accessory'
+        ? '<span class="shop-owned-tag">✓ Куплено</span>'
+        : '<button type="button" id="shop-equip-sel" class="btn shop-equip-btn">Выбрать снасть</button>';
+    } else {
+      const gCost = Math.max(1, Math.ceil(selItem.goldCost || 1));
+      const silverBtn = selItem.locked
+        ? `<button type="button" class="btn shop-buy-btn" disabled>Нужен ур. ${selItem.minLevel}</button>`
+        : `<button type="button" id="shop-buy-silver" class="btn shop-buy-btn">Купить · ${selItem.cost} сер.</button>`;
+      const goldBtn = selItem.goldCost > 0
+        ? `<button type="button" id="shop-buy-gold" class="btn shop-equip-btn">${selItem.locked ? `Без ур. · ${gCost} 🪙` : `Купить · ${gCost} 🪙`}</button>`
+        : '';
+      btnsHtml = silverBtn + goldBtn;
+    }
+
+    detail.innerHTML =
+      `<div class="shop-detail-info">` +
+      `<div class="shop-detail-title">${selItem.name}</div>` +
+      `<div class="shop-detail-desc">${selItem.desc}</div>` +
+      `<div class="shop-detail-stat">${selItem.fullStat}</div>` +
+      `</div>` +
+      `<div class="shop-detail-btns">${btnsHtml}</div>`;
+
+    const bs = el('shop-buy-silver');
+    if (bs) bs.addEventListener('click', () => handleShopAction(selItem, 'silver'));
+    const bg = el('shop-buy-gold');
+    if (bg) bg.addEventListener('click', () => handleShopAction(selItem, 'gold'));
+    const beq = el('shop-equip-sel');
+    if (beq) beq.addEventListener('click', () => handleShopAction(selItem, 'equip'));
   }
 
   function renderShopBaits() {
-    const { save } = game;
-    syncShopCoins();
-    const catBarHtml =
-      '<div class="cat-pills">' +
-      BAIT_CATEGORIES.map(
-        (c) => `<button type="button" class="cat-pill${shopBaitCat === c.id ? ' active' : ''}" data-shop-cat="${c.id}">${c.name}</button>`
-      ).join('') +
-      '</div>';
-
-    const catLabelMap = { live: 'Живая', plant: 'Растит.', spoons: 'Блесна', lures: 'Воблер' };
-    let html = catBarHtml;
-    for (const id of SHOP_BAITS) {
-      const b = BAITS[id];
-      if (shopBaitCat !== 'all' && b.cat !== shopBaitCat) continue;
-      const ownedCount = Math.max(0, save.baitCounts[id] || 0);
-      html += `<div class="list-item"><div class="shop-item-main"><span class="shop-item-icon">${b.icon}</span><div class="shop-item-info"><div class="shop-item-title"><span>${b.name}</span><span class="cat-tag">${catLabelMap[b.cat] || ''}</span></div><div class="shop-item-desc">${b.desc}</div><div class="shop-item-stock">В наличии: ${ownedCount} шт.</div></div></div><button type="button" class="btn shop-buy-btn" data-buy-bait="${id}">+${b.pack} шт. · ${b.cost} сер.</button></div>`;
-    }
-    ui.shopBaitsList.innerHTML = html;
-
-    ui.shopBaitsList.querySelectorAll('[data-shop-cat]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        shopBaitCat = btn.getAttribute('data-shop-cat') || 'all';
-        renderShopBaits();
-      });
-    });
-
-    ui.shopBaitsList.querySelectorAll('[data-buy-bait]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        try {
-          const bid = btn.getAttribute('data-buy-bait');
-          const bait = BAITS[bid];
-          if (!bait) return;
-          if (save.coins < bait.cost) {
-            showToast(game, 'Недостаточно серебра');
-            return;
-          }
-          save.coins -= bait.cost;
-          if (!save.unlockedBaits.includes(bid)) save.unlockedBaits.push(bid);
-          save.baitCounts[bid] = (save.baitCounts[bid] || 0) + (bait.pack || 1);
-          save.selectedBait = bid;
-          persistSave(save);
-          updateHud(game);
-          renderShopBaits();
-          showToast(game, `Куплено: ${bait.name} +${bait.pack} шт. (всего ${save.baitCounts[bid]})`);
-        } catch (err) {
-          showErrorBanner(`Ошибка покупки: ${err?.message || String(err)}`);
-        }
-      });
-    });
+    renderFullShop();
   }
 
   function renderShopGearAndRepair() {
-    const { save } = game;
-    syncShopCoins();
-    const vipFreeRepair = isVipActive(save);
-    const repairCost = vipFreeRepair ? 0 : Math.max(10, Math.round((100 - save.durability) * 0.6));
-
-    const gearCats = [
-      { id: 'rods', name: 'Удилища' },
-      { id: 'reels', name: 'Катушки' },
-      { id: 'lines', name: 'Лески' },
-      { id: 'sonar', name: 'Эхолот' },
-    ];
-    let gearHtml =
-      '<div class="cat-pills">' +
-      gearCats.map((c) => `<button type="button" class="cat-pill${shopGearCat === c.id ? ' active' : ''}" data-gear-cat="${c.id}">${c.name}</button>`).join('') +
-      '</div>';
-
-    if (shopGearCat === 'rods') {
-      for (const r of ROD_MODELS) {
-        const owned = save.ownedRods.includes(r.id);
-        const equipped = save.selectedRod === r.id;
-        const locked = !owned && (save.level || 1) < (r.minLevel || 1);
-        const btnHtml = equipped
-          ? '<span class="shop-owned-tag">В руках</span>'
-          : (owned
-            ? `<button type="button" class="btn shop-equip-btn" data-equip-rod="${r.id}">Выбрать</button>`
-            : (locked
-              ? `<button type="button" class="btn shop-buy-btn" disabled>Ур. ${r.minLevel}</button>`
-              : `<button type="button" class="btn shop-buy-btn" data-buy-rod="${r.id}">${r.cost} сер.</button>`));
-        gearHtml += `<div class="list-item"${locked ? ' style="opacity:0.72;"' : ''}><div class="shop-item-main"><span class="rod-thumb"><img src="${r.preview}" alt="${r.name}" /></span><div class="shop-item-info"><div class="shop-item-title">${r.name}</div><div class="shop-item-desc">${r.desc}</div><div class="shop-item-stat">Тяга ×${r.power.toFixed(2)} • Дальность ${r.maxDist} м${locked ? ` • С ур. ${r.minLevel}` : ''}</div></div></div>${btnHtml}</div>`;
-      }
-    } else if (shopGearCat === 'reels') {
-      for (const rl of REEL_MODELS) {
-        const owned = save.ownedReels.includes(rl.id);
-        const equipped = save.selectedReel === rl.id;
-        const locked = !owned && (save.level || 1) < (rl.minLevel || 1);
-        const btnHtml = equipped
-          ? '<span class="shop-owned-tag">В руках</span>'
-          : (owned
-            ? `<button type="button" class="btn shop-equip-btn" data-equip-reel="${rl.id}">Выбрать</button>`
-            : (locked
-              ? `<button type="button" class="btn shop-buy-btn" disabled>Ур. ${rl.minLevel}</button>`
-              : `<button type="button" class="btn shop-buy-btn" data-buy-reel="${rl.id}">${rl.cost} сер.</button>`));
-        gearHtml += `<div class="list-item"${locked ? ' style="opacity:0.72;"' : ''}><div class="shop-item-info"><div class="shop-item-title">${rl.name}</div><div class="shop-item-desc">${rl.desc}</div><div class="shop-item-stat">Скорость подмотки ×${rl.speed.toFixed(2)}${locked ? ` • С ур. ${rl.minLevel}` : ''}</div></div>${btnHtml}</div>`;
-      }
-    } else if (shopGearCat === 'lines') {
-      for (const ln of LINE_MODELS) {
-        const owned = save.ownedLines.includes(ln.id);
-        const equipped = save.selectedLine === ln.id;
-        const locked = !owned && (save.level || 1) < (ln.minLevel || 1);
-        const resistPct = Math.round((1 - ln.resist) * 100);
-        const btnHtml = equipped
-          ? '<span class="shop-owned-tag">Намотана</span>'
-          : (owned
-            ? `<button type="button" class="btn shop-equip-btn" data-equip-line="${ln.id}">Выбрать</button>`
-            : (locked
-              ? `<button type="button" class="btn shop-buy-btn" disabled>Ур. ${ln.minLevel}</button>`
-              : `<button type="button" class="btn shop-buy-btn" data-buy-line="${ln.id}">${ln.cost} сер.</button>`));
-        gearHtml += `<div class="list-item"${locked ? ' style="opacity:0.72;"' : ''}><div class="shop-item-info"><div class="shop-item-title">${ln.name}</div><div class="shop-item-desc">${ln.desc}</div><div class="shop-item-stock">Защита от натяжения: -${resistPct}%${locked ? ` • С ур. ${ln.minLevel}` : ''}</div></div>${btnHtml}</div>`;
-      }
-    } else {
-      gearHtml += `<div class="list-item"><div class="shop-item-info"><div class="shop-item-title">Эхолот (радар)</div><div class="shop-item-desc">Показывает глубину и трофейную точку на воде (+45% к весу и редким видам)</div></div>${save.hasSonar ? '<span class="shop-owned-tag">Куплено</span>' : '<button type="button" id="buy-sonar" class="btn shop-buy-btn">220 сер.</button>'}</div>`;
-    }
-
-    ui.shopGearList.innerHTML = gearHtml;
-
-    ui.shopGearList.querySelectorAll('[data-gear-cat]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        shopGearCat = btn.getAttribute('data-gear-cat') || 'rods';
-        renderShopGearAndRepair();
-      });
-    });
-
-    ui.shopGearList.querySelectorAll('[data-buy-rod]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const rid = btn.getAttribute('data-buy-rod');
-        const m = ROD_MODELS.find((x) => x.id === rid);
-        if (!m || save.ownedRods.includes(rid)) return;
-        if (save.coins < m.cost) { showToast(game, 'Недостаточно серебра'); return; }
-        save.coins -= m.cost;
-        save.ownedRods.push(rid);
-        save.selectedRod = rid;
-        persistSave(save);
-        updateHud(game);
-        renderShopGearAndRepair();
-        showToast(game, `Куплено удилище: ${m.name}!`);
-      });
-    });
-
-    ui.shopGearList.querySelectorAll('[data-equip-rod]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const rid = btn.getAttribute('data-equip-rod');
-        if (!save.ownedRods.includes(rid)) return;
-        save.selectedRod = rid;
-        persistSave(save);
-        renderShopGearAndRepair();
-        showToast(game, `Выбрано: ${ROD_MODELS.find((x) => x.id === rid)?.name}`);
-      });
-    });
-
-    ui.shopGearList.querySelectorAll('[data-buy-reel]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const rid = btn.getAttribute('data-buy-reel');
-        const m = REEL_MODELS.find((x) => x.id === rid);
-        if (!m || save.ownedReels.includes(rid)) return;
-        if (save.coins < m.cost) { showToast(game, 'Недостаточно серебра'); return; }
-        save.coins -= m.cost;
-        save.ownedReels.push(rid);
-        save.selectedReel = rid;
-        persistSave(save);
-        updateHud(game);
-        renderShopGearAndRepair();
-        showToast(game, `Куплена катушка: ${m.name}!`);
-      });
-    });
-
-    ui.shopGearList.querySelectorAll('[data-equip-reel]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const rid = btn.getAttribute('data-equip-reel');
-        if (!save.ownedReels.includes(rid)) return;
-        save.selectedReel = rid;
-        persistSave(save);
-        renderShopGearAndRepair();
-        showToast(game, `Выбрана: ${REEL_MODELS.find((x) => x.id === rid)?.name}`);
-      });
-    });
-
-    ui.shopGearList.querySelectorAll('[data-buy-line]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const lid = btn.getAttribute('data-buy-line');
-        const m = LINE_MODELS.find((x) => x.id === lid);
-        if (!m || save.ownedLines.includes(lid)) return;
-        if (save.coins < m.cost) { showToast(game, 'Недостаточно серебра'); return; }
-        save.coins -= m.cost;
-        save.ownedLines.push(lid);
-        save.selectedLine = lid;
-        persistSave(save);
-        updateHud(game);
-        renderShopGearAndRepair();
-        showToast(game, `Куплена леска: ${m.name}!`);
-      });
-    });
-
-    ui.shopGearList.querySelectorAll('[data-equip-line]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const lid = btn.getAttribute('data-equip-line');
-        if (!save.ownedLines.includes(lid)) return;
-        save.selectedLine = lid;
-        persistSave(save);
-        renderShopGearAndRepair();
-        showToast(game, `Намотана: ${LINE_MODELS.find((x) => x.id === lid)?.name}`);
-      });
-    });
-
-    const bs = el('buy-sonar');
-    if (bs) {
-      bs.addEventListener('click', () => {
-        if (save.coins < 220) { showToast(game, 'Недостаточно серебра'); return; }
-        save.coins -= 220;
-        save.hasSonar = true;
-        persistSave(save);
-        updateHud(game);
-        renderShopGearAndRepair();
-        showToast(game, 'Эхолот куплен! Ищите голубой радар на воде.');
-      });
-    }
-
-    ui.shopRepairList.innerHTML =
-      `<div class="list-item"><div class="shop-item-info"><div class="shop-item-title">Ремонт снасти (${save.durability}%)</div><div class="shop-item-desc">${vipFreeRepair ? 'Бесплатно по Клубу рыболова (VIP)' : 'Восстановить прочность до 100%'}</div></div><button type="button" id="buy-repair" class="btn shop-equip-btn">${vipFreeRepair ? 'Бесплатно' : `${repairCost} сер.`}</button></div>` +
-      `<div class="list-item"><div class="shop-item-info"><div class="shop-item-title">Деревянные мостки</div><div class="shop-item-desc">Бонус: +15% к максимальной дальности заброса</div></div>${save.hasPier ? '<span class="shop-owned-tag">Куплено</span>' : '<button type="button" id="buy-pier" class="btn shop-buy-btn">120 сер.</button>'}</div>` +
-      `<div class="list-item"><div class="shop-item-info"><div class="shop-item-title">Рыбацкая лодка</div><div class="shop-item-desc">Глубокие ямы: +25% к редкой рыбе и крупнее трофеи</div></div>${save.hasBoat ? '<span class="shop-owned-tag">Куплено</span>' : '<button type="button" id="buy-boat" class="btn shop-buy-btn">260 сер.</button>'}</div>` +
-      `<div class="list-item"><div class="shop-item-info"><div class="shop-item-title">Стойка для 2-й удочки (Род-под)</div><div class="shop-item-desc">Донка с колокольчиком на берегу — ловите на 2 удочки одновременно!</div></div>${save.hasRodPod ? '<span class="shop-owned-tag">Куплено</span>' : '<button type="button" id="buy-rodpod" class="btn shop-buy-btn">340 сер.</button>'}</div>`;
-
-    el('buy-repair').addEventListener('click', () => {
-      if (save.durability >= 100) { showToast(game, 'Снасть в идеале'); return; }
-      if (save.coins < repairCost) { showToast(game, 'Недостаточно серебра'); return; }
-      save.coins -= repairCost;
-      save.durability = 100;
-      persistSave(save);
-      updateHud(game);
-      renderShopGearAndRepair();
-      showToast(game, 'Снасть отремонтирована!');
-    });
-
-    const bp = el('buy-pier');
-    if (bp) {
-      bp.addEventListener('click', () => {
-        if (save.coins < 120) { showToast(game, 'Недостаточно серебра'); return; }
-        save.coins -= 120;
-        save.hasPier = true;
-        persistSave(save);
-        updateHud(game);
-        renderShopGearAndRepair();
-        showToast(game, 'Мостки построены!');
-      });
-    }
-
-    const bb = el('buy-boat');
-    if (bb) {
-      bb.addEventListener('click', () => {
-        if (save.coins < 260) { showToast(game, 'Недостаточно серебра'); return; }
-        save.coins -= 260;
-        save.hasBoat = true;
-        persistSave(save);
-        updateHud(game);
-        renderShopGearAndRepair();
-        showToast(game, 'Лодка куплена!');
-      });
-    }
-
-    const brp = el('buy-rodpod');
-    if (brp) {
-      brp.addEventListener('click', () => {
-        if (save.coins < 340) { showToast(game, 'Недостаточно серебра'); return; }
-        save.coins -= 340;
-        save.hasRodPod = true;
-        persistSave(save);
-        updateHud(game);
-        renderShopGearAndRepair();
-        showToast(game, 'Стойка (Род-под) куплена! Нажмите «🔔 Поставить донку».');
-      });
-    }
+    renderFullShop();
   }
 
   function renderBagModal() {

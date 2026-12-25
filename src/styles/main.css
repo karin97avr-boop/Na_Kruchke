@@ -3544,6 +3544,189 @@ body.in-vk #app {
   padding-right: 4px;
 }
 
+/* ===== ЛАВКА РЫБОЛОВА (12 КАТЕГОРИЙ, СЕТКА + НИЖНЯЯ ПАНЕЛЬ) ===== */
+.shop-full-modal {
+  max-width: 404px;
+  max-height: 88dvh;
+}
+
+.shop-cat-strip {
+  display: flex;
+  gap: 5px;
+  overflow-x: auto;
+  padding-bottom: 5px;
+  margin-bottom: 6px;
+  flex-shrink: 0;
+  scrollbar-width: none;
+  touch-action: pan-x;
+}
+
+.shop-cat-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.shop-cat-btn {
+  flex: 0 0 auto;
+  padding: 5px 10px;
+  border-radius: 9px;
+  border: 1px solid rgba(138, 114, 82, 0.44);
+  background: rgba(138, 114, 82, 0.12);
+  color: #5d4a34;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.shop-cat-btn.active {
+  background: linear-gradient(180deg, #b88a44, #8f6528);
+  border-color: #6b491a;
+  color: #fffdf8;
+}
+
+.shop-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 7px;
+  padding-bottom: 4px;
+}
+
+.shop-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 6px 7px;
+  border-radius: 11px;
+  border: 1.5px solid rgba(138, 114, 82, 0.36);
+  background: linear-gradient(180deg, #fbf4e4, #efe2c4);
+  color: #2b241d;
+  text-align: center;
+  cursor: pointer;
+}
+
+.shop-card.selected {
+  border: 2px solid #d97706;
+  background: linear-gradient(180deg, #fff9e6, #fde68a);
+  box-shadow: 0 0 0 2px rgba(217, 119, 6, 0.22);
+}
+
+.shop-card.locked {
+  opacity: 0.7;
+}
+
+.shop-card-badge {
+  position: absolute;
+  top: 4px;
+  right: 5px;
+  padding: 1px 5px;
+  border-radius: 6px;
+  font-size: 8.5px;
+  font-weight: 900;
+  background: #15803d;
+  color: #fffdf8;
+}
+
+.shop-card-badge.owned {
+  background: #6b563e;
+}
+
+.shop-card-badge.lvl {
+  background: #92400e;
+}
+
+.shop-card-img {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.2));
+}
+
+.shop-card-placeholder {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  background: rgba(138, 114, 82, 0.16);
+  border: 1px dashed rgba(138, 114, 82, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  color: #6b563e;
+}
+
+.shop-card-name {
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.15;
+  color: #2b241d;
+}
+
+.shop-card-stat {
+  font-size: 9.5px;
+  font-weight: 700;
+  color: #6b563e;
+}
+
+.shop-card-price {
+  margin-top: auto;
+  width: 100%;
+  padding: 3px 6px;
+  border-radius: 7px;
+  background: rgba(107, 73, 26, 0.12);
+  font-size: 10.5px;
+  font-weight: 900;
+  color: #3b240b;
+}
+
+.shop-detail-bar {
+  margin-top: 8px;
+  padding: 9px 10px;
+  border-radius: 12px;
+  border: 1.5px solid rgba(138, 114, 82, 0.48);
+  background: linear-gradient(180deg, #f6ecd5, #e6d4b0);
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.shop-detail-top {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.shop-detail-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.shop-detail-title {
+  font-size: 13px;
+  font-weight: 900;
+  color: #2b241d;
+}
+
+.shop-detail-desc {
+  font-size: 10.5px;
+  line-height: 1.3;
+  color: #5d4a34;
+  margin-top: 2px;
+}
+
+.shop-detail-btns {
+  display: flex;
+  gap: 6px;
+}
+
+.shop-detail-btns .btn {
+  flex: 1;
+  padding: 7px 8px;
+  font-size: 12px;
+}
+
 .tilt-chevron.counter-pulse {
   color: #fbbf24;
   text-shadow: 0 0 12px rgba(251, 191, 36, 0.9);

@@ -54,6 +54,13 @@ export function createDefaultSave() {
     ownedReels: ['basic_reel'],
     selectedLine: 'mono_020',
     ownedLines: ['mono_020'],
+    selectedHook: 'hook_1',
+    ownedHooks: ['hook_1'],
+    selectedLeader: 'leader_1',
+    ownedLeaders: ['leader_1'],
+    selectedFeeder: 'feeder_1',
+    ownedFeeders: ['feeder_1'],
+    ownedAccessories: [],
     hasSonar: false,
     hasPier: false,
     hasBoat: false,
@@ -146,6 +153,13 @@ export function normalizeSave(rawObj) {
   if (!save.ownedRods.includes(save.selectedRod)) save.selectedRod = save.ownedRods[0];
   if (!save.ownedReels.includes(save.selectedReel)) save.selectedReel = save.ownedReels[0];
   if (!save.ownedLines.includes(save.selectedLine)) save.selectedLine = save.ownedLines[0];
+  if (!Array.isArray(save.ownedHooks) || !save.ownedHooks.length) save.ownedHooks = ['hook_1'];
+  if (!save.ownedHooks.includes(save.selectedHook)) save.selectedHook = save.ownedHooks[0];
+  if (!Array.isArray(save.ownedLeaders) || !save.ownedLeaders.length) save.ownedLeaders = ['leader_1'];
+  if (!save.ownedLeaders.includes(save.selectedLeader)) save.selectedLeader = save.ownedLeaders[0];
+  if (!Array.isArray(save.ownedFeeders) || !save.ownedFeeders.length) save.ownedFeeders = ['feeder_1'];
+  if (!save.ownedFeeders.includes(save.selectedFeeder)) save.selectedFeeder = save.ownedFeeders[0];
+  if (!Array.isArray(save.ownedAccessories)) save.ownedAccessories = [];
   if (!Array.isArray(save.claimedAchievements)) save.claimedAchievements = [];
   if (!save.baitUsage || typeof save.baitUsage !== 'object') save.baitUsage = {};
   if (typeof save.totalWeight !== 'number') save.totalWeight = 0;

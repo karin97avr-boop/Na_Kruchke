@@ -1,5 +1,14 @@
 import { SVG_ICONS } from './icons.js';
 
+import {
+  CATALOG_FEEDERS,
+  CATALOG_HOOKS,
+  CATALOG_LEADERS,
+  CATALOG_LINES,
+  CATALOG_REELS,
+  CATALOG_RODS,
+} from './shopCatalog.js';
+
 export const BAIT_CATEGORIES = [
   { id: 'all', name: 'Все' },
   { id: 'live', name: 'Живые' },
@@ -88,15 +97,27 @@ export function isTackleUnlocked(save, tackle) {
 }
 
 export function getRodModel(id) {
-  return ROD_MODELS.find((r) => r.id === id) || ROD_MODELS[0];
+  return CATALOG_RODS.find((r) => r.id === id) || ROD_MODELS.find((r) => r.id === id) || CATALOG_RODS[0];
 }
 
 export function getReelModel(id) {
-  return REEL_MODELS.find((r) => r.id === id) || REEL_MODELS[0];
+  return CATALOG_REELS.find((r) => r.id === id) || REEL_MODELS.find((r) => r.id === id) || CATALOG_REELS[0];
 }
 
 export function getLineModel(id) {
-  return LINE_MODELS.find((l) => l.id === id) || LINE_MODELS[0];
+  return CATALOG_LINES.find((l) => l.id === id) || LINE_MODELS.find((l) => l.id === id) || CATALOG_LINES[0];
+}
+
+export function getHookModel(id) {
+  return CATALOG_HOOKS.find((h) => h.id === id) || CATALOG_HOOKS[0];
+}
+
+export function getLeaderModel(id) {
+  return CATALOG_LEADERS.find((l) => l.id === id) || CATALOG_LEADERS[0];
+}
+
+export function getFeederModel(id) {
+  return CATALOG_FEEDERS.find((f) => f.id === id) || CATALOG_FEEDERS[0];
 }
 
 export function getTackleById(id) {
