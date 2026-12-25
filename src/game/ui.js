@@ -23,6 +23,12 @@ import {
   SHOP_BAITS,
   TACKLES,
   TOURNAMENT_MODES,
+  getFeederModel,
+  getHookModel,
+  getLeaderModel,
+  getLineModel,
+  getReelModel,
+  getRodModel,
   getTackleById,
   isTackleUnlocked,
 } from '../data/config.js';
@@ -648,7 +654,216 @@ export function createUIController(game, showErrorBanner) {
     persistSave(save);
     updateHud(game);
     renderFullShop();
+    renderGearModal();
     showToast(game, `Куплено и установлено: ${item.name}!`);
+  }
+
+  function renderGearModal() {
+    const { save } = game;
+    const tabsBox = el('gear-kit-tabs');
+    const summaryBox = el('gear-summary');
+    const slotsBox = el('gear-slots');
+    const durPill = el('gear-dur-pill');
+    if (!tabsBox || !summaryBox || !slotsBox) return;
+
+    if (durPill) {
+      durPill.textContent = `Прочность ${save.durability}%`;
+      durPill.style.color = save.durability < 35 ? '#991b1b' : '';
+    }
+
+    const activeTackle = TACKLES[save.tackleIndex] || TACKLES[0];
+    const rodShopCat = activeTackle.id === 'spinning' ? 'spin_rods' : (activeTackle.id === 'feeder' ? 'feeder_rods' : 'float_rods');
+
+    tabsBox.innerHTML = TACKLES.map((t, idx) => {
+      const unlocked = isTackleUnlocked(save, t);
+      const active = save.tackleIndex === idx;
+      const sub = unlocked ? (active ? 'Активна' : 'Выбрать') : `🔒 Ур. ${t.minLevel}`;
+      return (
+        `<button type="button" class="gear-kit-btn${active ? ' active' : ''}${unlocked ? '' : ' locked'}" data-gear-kit="${idx}">` +
+        `<span>${t.name}</span><span class="gear-kit-sub">${sub}</span>` +
+        `</button>`
+      );
+    }).join('');
+
+    tabsBox.querySelectorAll('[data-gear-kit]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const idx = Number(btn.getAttribute('data-gear-kit'));
+        const t = TACKLES[idx];
+        if (!t) return;
+        if (!isTackleUnlocked(save, t)) {
+          showToast(game, `${t.name} откроется на ${t.minLevel} уровне!`);
+          return;
+        }
+        save.tackleIndex = idx;
+        save.selectedBait = pickBestBaitForTackle(save, t.id);
+        persistSave(save);
+        updateHud(game);
+        renderGearModal();
+      });
+    });
+
+    const rod = getRodModel(save);
+    const reel = getReelModel(save);
+    const line = getLineModel(save);
+    const hook = getHookModel(save);
+    const leader = getLeaderModel(save);
+    const feeder = getFeederModel(save);
+
+    const maxLoadKg = Math.min(rod.maxKg || 4, line.maxKg || 4);
+    const reelPct = reel.powerPct || Math.round((reel.speed || 1) * 100);
+    const maxDistM = Math.round((rod.maxDist || 22) * (save.hasPier ? 1.15 : 1));
+
+    let alertClass = 'ok';
+    let alertText = '✅ Сбалансированная сборка — все элементы отлично подходят друг к другу!';
+    let alertShopCat = null;
+    let alertBtnLbl = '';
+
+    if (save.durability < 35) {
+      alertClass = 'danger';
+      alertText = `⚠️ Низкая прочность снасти (${save.durability}%) — пора отремонтировать!`;
+      alertShopCat = 'accessories';
+      alertBtnLbl = 'Ремонт →';
+    } else if ((line.maxKg || 4) < (rod.maxKg || 4) * 0.75) {
+      alertClass = 'warn';
+      alertText = `⚠️ Слабое звено: леска (${line.maxKg || 4} кг) слабее удилища (${rod.maxKg || 4} кг)!`;
+      alertShopCat = 'lines';
+      alertBtnLbl = 'Лески →';
+    } else if ((rod.maxKg || 4) < (line.maxKg || 4) * 0.7) {
+      alertClass = 'warn';
+      alertText = `⚠️ Слабое звено: удилище (${rod.maxKg || 4} кг) слабее лески (${line.maxKg || 4} кг).`;
+      alertShopCat = rodShopCat;
+      alertBtnLbl = 'Удилища →';
+    } else if ((reel.speed || 1) < 1.15 && (rod.maxKg || 4) >= 12) {
+      alertClass = 'warn';
+      alertText = '💡 Катушка слабовата для этого удилища — мощнее ускорит вываживание.';
+      alertShopCat = 'reels';
+      alertBtnLbl = 'Катушки →';
+    }
+
+    summaryBox.innerHTML =
+      `<div class="gear-metrics">` +
+      `<div class="gear-metric-box"><div class="gear-metric-lbl">Макс. нагрузка</div><div class="gear-metric-val">${maxLoadKg} кг</div></div>` +
+      `<div class="gear-metric-box"><div class="gear-metric-lbl">Мощность</div><div class="gear-metric-val">${reelPct}%</div></div>` +
+      `<div class="gear-metric-box"><div class="gear-metric-lbl">Дальность</div><div class="gear-metric-val">${maxDistM} м</div></div>` +
+      `</div>` +
+      `<div class="gear-alert ${alertClass}"><span>${alertText}</span>` +
+      (alertShopCat ? `<button type="button" class="btn shop-buy-btn gear-alert-btn" data-gear-shop="${alertShopCat}">${alertBtnLbl}</button>` : '') +
+      `</div>`;
+
+    const buildSelect = (slotKey, ownedIds, catalog, currentId) => {
+      const list = catalog.filter((x) => ownedIds.includes(x.id));
+      if (list.length <= 1) return '';
+      return (
+        `<select class="gear-slot-select" data-gear-sel="${slotKey}">` +
+        list.map((x) => `<option value="${x.id}"${x.id === currentId ? ' selected' : ''}>${x.name}</option>`).join('') +
+        `</select>`
+      );
+    };
+
+    const fourthSlot = activeTackle.id === 'spinning'
+      ? {
+          kind: 'Поводок (для спиннинга)',
+          icon: '➰',
+          name: leader.name,
+          stat: `Шанс схода: ${leader.escapePct}% • Защита +${Math.round((1 - leader.resistBonus) * 100)}%`,
+          shopCat: 'leaders',
+          selectHtml: buildSelect('selectedLeader', save.ownedLeaders || ['leader_1'], CATALOG_LEADERS, leader.id),
+        }
+      : (activeTackle.id === 'feeder'
+        ? {
+            kind: 'Кормушка (для донки)',
+            icon: '🧺',
+            name: feeder.name,
+            stat: `Клёв +${Math.round((feeder.biteBonus - 1) * 100)}% • Вес +${Math.round((feeder.weightBonus - 1) * 100)}%`,
+            shopCat: 'feeders',
+            selectHtml: buildSelect('selectedFeeder', save.ownedFeeders || ['feeder_1'], CATALOG_FEEDERS, feeder.id),
+          }
+        : {
+            kind: 'Крючок (для поплавка)',
+            icon: '🪝',
+            name: hook.name,
+            stat: `Шанс схода: ${hook.escapePct}% • Подсечка +${Math.round((hook.hookBonus - 1) * 100)}%`,
+            shopCat: 'hooks',
+            selectHtml: buildSelect('selectedHook', save.ownedHooks || ['hook_1'], CATALOG_HOOKS, hook.id),
+          });
+
+    const curBait = BAITS[save.selectedBait] || BAITS.worm;
+    const baitStock = BASE_BAITS.includes(curBait.id) ? '∞' : `${Math.max(0, save.baitCounts[curBait.id] || 0)} шт.`;
+    const baitShopCat = activeTackle.id === 'spinning' ? 'lures' : 'baits';
+
+    const slots = [
+      {
+        kind: 'Удилище',
+        img: rod.icon || rod.preview || './rods/float.png',
+        name: rod.name,
+        stat: `Макс. вес: ${rod.maxKg || 4} кг • Тяга ×${rod.power.toFixed(2)} • ${rod.maxDist} м`,
+        shopCat: rodShopCat,
+        selectHtml: buildSelect('selectedRod', save.ownedRods || ['bamboo'], CATALOG_RODS, rod.id),
+      },
+      {
+        kind: 'Катушка',
+        icon: '⚙️',
+        name: reel.name,
+        stat: `Мощность: ${reelPct}% • Подмотка ×${reel.speed.toFixed(2)}`,
+        shopCat: 'reels',
+        selectHtml: buildSelect('selectedReel', save.ownedReels || ['basic_reel'], CATALOG_REELS, reel.id),
+      },
+      {
+        kind: 'Леска',
+        icon: '🧵',
+        name: line.name,
+        stat: `Макс. вес: ${line.maxKg || 4} кг • Натяжение -${Math.round((1 - line.resist) * 100)}%`,
+        shopCat: 'lines',
+        selectHtml: buildSelect('selectedLine', save.ownedLines || ['mono_020'], CATALOG_LINES, line.id),
+      },
+      fourthSlot,
+      {
+        kind: activeTackle.id === 'spinning' ? 'Спиннинговая приманка' : 'Наживка',
+        icon: curBait.icon || '🪱',
+        name: curBait.name,
+        stat: `В наличии: ${baitStock}`,
+        shopCat: baitShopCat,
+        selectHtml: '',
+      },
+    ];
+
+    slotsBox.innerHTML = slots
+      .map(
+        (s) =>
+          `<div class="gear-slot-card">` +
+          `<div class="gear-slot-top">` +
+          `<div class="gear-slot-icon">${s.img ? `<img src="${s.img}" alt="" />` : s.icon}</div>` +
+          `<div class="gear-slot-info"><div class="gear-slot-kind">${s.kind}</div><div class="gear-slot-name">${s.name}</div><div class="gear-slot-stat">${s.stat}</div></div>` +
+          `<div class="gear-slot-actions"><button type="button" class="btn shop-equip-btn" style="padding:6px 9px;font-size:11px;" data-gear-shop="${s.shopCat}">Лавка</button></div>` +
+          `</div>` +
+          s.selectHtml +
+          `</div>`
+      )
+      .join('');
+
+    const bindShopJump = (root) => {
+      root.querySelectorAll('[data-gear-shop]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const targetCat = btn.getAttribute('data-gear-shop') || 'float_rods';
+          setShopTab(targetCat);
+          openModal(ui.shopModal);
+        });
+      });
+    };
+    bindShopJump(summaryBox);
+    bindShopJump(slotsBox);
+
+    slotsBox.querySelectorAll('[data-gear-sel]').forEach((sel) => {
+      sel.addEventListener('change', () => {
+        const key = sel.getAttribute('data-gear-sel');
+        if (!key) return;
+        save[key] = sel.value;
+        persistSave(save);
+        updateHud(game);
+        renderGearModal();
+        showToast(game, 'Сборка обновлена!');
+      });
+    });
   }
 
   function renderFullShop() {
@@ -2455,7 +2670,7 @@ export function createUIController(game, showErrorBanner) {
     bindClick('btn-home-play', enterWaterFromHome);
     bindClick('btn-home-locs', () => { renderLocationsModal(); openModal(ui.locModal); });
     bindClick('btn-home-shop', () => { renderShopBaits(); renderShopGearAndRepair(); setShopTab('baits'); openModal(ui.shopModal); });
-    bindClick('btn-home-gear', () => { renderShopBaits(); renderShopGearAndRepair(); setShopTab('gear'); openModal(ui.shopModal); });
+    bindClick('btn-home-gear', () => { renderGearModal(); openModal(el('gear-modal')); });
     bindClick('btn-home-market', () => { renderBagModal(); setBagTab('list'); openModal(ui.bagModal); });
     bindClick('btn-home-album', () => { renderBagModal(); setBagTab('album'); openModal(ui.bagModal); });
     bindClick('btn-home-records', () => { renderBagModal(); setBagTab('stats'); openModal(ui.bagModal); });
