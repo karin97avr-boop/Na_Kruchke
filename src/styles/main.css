@@ -2014,11 +2014,16 @@ body.in-vk #app {
 .journal-modal .stat-box .hud-lbl {
   color: #7c6750;
   font-size: 9px;
+  font-weight: 700;
+  text-shadow: none;
 }
 
 .journal-modal .stat-box .hud-val {
-  color: #231f1a;
-  font-size: 14px;
+  color: #2b241d;
+  font-size: 15px;
+  font-weight: 800;
+  text-shadow: none;
+  margin-top: 2px;
 }
 
 .journal-modal .album-cell {
