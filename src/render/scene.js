@@ -576,11 +576,41 @@ function drawPlayerRod(ctx, game, rod, isNight) {
       ctx.save();
       ctx.strokeStyle = 'rgba(254, 240, 138, 0.85)';
       ctx.lineWidth = 1.25;
-      ctx.beginPath();
-      ctx.moveTo(lx, ly);
-      const rigEndY = tackle.id === 'spinning' ? ly + 98 : ly + 132;
-      ctx.quadraticCurveTo(lx - 4 + sway * 0.4, (ly + rigEndY) * 0.5, lx - 6 + sway, rigEndY);
-      ctx.stroke();
+      if (tackle.id === 'spinning') {
+        // Леска идёт ровно до верхнего вертлюжка поводка
+        const joinX = lx - 4 + sway * 0.5;
+        const joinY = ly + 46;
+        ctx.beginPath();
+        ctx.moveTo(lx, ly);
+        ctx.quadraticCurveTo(lx - 2 + sway * 0.22, ly + 23, joinX, joinY);
+        ctx.stroke();
+
+        // Стальной поводок с вертлюжком и карабином строго от конца лески вниз
+        const ldh = 52;
+        if (leaderImg && leaderImg.naturalWidth > 0) {
+          const ldw = ldh * (leaderImg.naturalWidth / leaderImg.naturalHeight);
+          ctx.drawImage(leaderImg, joinX - ldw / 2, joinY - 2, ldw, ldh);
+        }
+        // Приманка висит ВЕРТИКАЛЬНО прямо на нижнем карабине поводка
+        const clipX = joinX;
+        const clipY = joinY + ldh - 4;
+        if (baitImg && baitImg.naturalWidth > 0) {
+          const sc = Math.min(20 / baitImg.naturalWidth, 20 / baitImg.naturalHeight);
+          const lw = baitImg.naturalWidth * sc;
+          const lh = baitImg.naturalHeight * sc;
+          const isWide = baitImg.naturalWidth > baitImg.naturalHeight * 1.15;
+          ctx.save();
+          ctx.translate(clipX, clipY + (isWide ? lw * 0.45 : lh * 0.45));
+          if (isWide) ctx.rotate(Math.PI * 0.5);
+          ctx.drawImage(baitImg, -lw / 2, -lh / 2, lw, lh);
+          ctx.restore();
+        }
+      } else {
+        ctx.beginPath();
+        ctx.moveTo(lx, ly);
+        ctx.quadraticCurveTo(lx - 4 + sway * 0.4, ly + 66, lx - 6 + sway, ly + 132);
+        ctx.stroke();
+      }
 
       if (tackle.id === 'float') {
         // 1) Поплавок
@@ -623,24 +653,7 @@ function drawPlayerRod(ctx, game, rod, isNight) {
             ctx.drawImage(baitImg, hx - btw * 0.25, hy + 5.5, btw, bth);
           }
         }
-      } else if (tackle.id === 'spinning') {
-        // Поводок с вертлюжком и карабином -> спиннинговая приманка
-        const ldx = lx - 4.5 + sway * 0.68;
-        const ldy = ly + 48;
-        if (leaderImg && leaderImg.naturalWidth > 0) {
-          const ldh = 52;
-          const ldw = ldh * (leaderImg.naturalWidth / leaderImg.naturalHeight);
-          ctx.drawImage(leaderImg, ldx - ldw / 2, ldy, ldw, ldh);
-        }
-        const bx = lx - 6 + sway;
-        const by = ly + 106;
-        if (baitImg && baitImg.naturalWidth > 0) {
-          const sc = Math.min(18 / baitImg.naturalWidth, 18 / baitImg.naturalHeight);
-          const lw = baitImg.naturalWidth * sc;
-          const lh = baitImg.naturalHeight * sc;
-          ctx.drawImage(baitImg, bx - lw / 2, by - lh * 0.35, lw, lh);
-        }
-      } else {
+      } else if (tackle.id === 'feeder') {
         // Фидерная кормушка -> поводок -> крючок -> наживка
         const bx = lx - 4.5 + sway * 0.72;
         const by = ly + 92;
