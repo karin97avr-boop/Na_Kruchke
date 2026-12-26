@@ -89,6 +89,7 @@ export function createDefaultSave() {
     dailyStreak: 0,
     soundOn: true,
     hapticsOn: true,
+    floatDepthCm: 150,
     sfxVolume: 0.85,
     ambientVolume: 0.75,
     tutorialDone: false,
@@ -157,6 +158,8 @@ export function normalizeSave(rawObj) {
   if (!Array.isArray(save.specialOrders)) save.specialOrders = [];
   if (typeof save.hasRodPod !== 'boolean') save.hasRodPod = false;
   if (typeof save.hapticsOn !== 'boolean') save.hapticsOn = true;
+  if (typeof save.floatDepthCm !== 'number' || Number.isNaN(save.floatDepthCm)) save.floatDepthCm = 150;
+  save.floatDepthCm = Math.max(30, Math.min(450, Math.round(save.floatDepthCm)));
   if (typeof save.gold !== 'number') save.gold = 0;
   if (typeof save.vipUntil !== 'number') save.vipUntil = 0;
   if (typeof save.starterPackBought !== 'boolean') save.starterPackBought = false;

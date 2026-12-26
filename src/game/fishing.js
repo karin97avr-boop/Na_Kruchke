@@ -95,9 +95,46 @@ export function pickBestBaitForTackle(save, tackleId, isWinter) {
   return tackleId === 'spinning' ? 'lure' : 'worm';
 }
 
+export function computeSpotDepthCm(game, depthRatio) {
+  const loc = LOCATIONS[game.save.selectedLocation] || LOCATIONS[0];
+  const locMaxMap = {
+    bay: 270,
+    river: 330,
+    nightpond: 290,
+    lake: 390,
+    mountain: 310,
+    volga: 410,
+    baikal: 450,
+    amazon: 440,
+  };
+  const maxCm = locMaxMap[loc.id] || 340;
+  const minCm = 85;
+  return Math.round(minCm + Math.max(0, Math.min(1, depthRatio)) * (maxCm - minCm));
+}
+
+export function computeWaterTempC(game) {
+  const loc = LOCATIONS[game.save.selectedLocation] || LOCATIONS[0];
+  const season = SEASONS[game.save.seasonIndex] || SEASONS[1];
+  const baseBySeason = { spring: 11, summer: 19, autumn: 8, winter: 2 };
+  const locOffset = {
+    bay: 1,
+    river: 0,
+    nightpond: -1,
+    lake: -1,
+    mountain: -5,
+    volga: 2,
+    baikal: -6,
+    amazon: 8,
+  };
+  const base = (baseBySeason[season.id] ?? 14) + (locOffset[loc.id] ?? 0);
+  const nightDrop = (game.timeCycle > 0.76 || game.timeCycle < 0.14) ? -2 : 0;
+  return Math.max(1, base + nightDrop);
+}
+
 function getSpeciesBiteStyle(fish) {
   if (!fish || fish.isSpecial) return 'nibble';
-  if (['carp', 'catfish', 'eel'].includes(fish.id)) return 'pull';
+  if (['bream', 'crucian', 'tench'].includes(fish.id) && Math.random() < 0.45) return 'lift';
+  if (['carp', 'catfish', 'eel', 'grass_carp'].includes(fish.id)) return 'pull';
   if (PREDATOR_IDS.includes(fish.id)) return 'plunge';
   return 'nibble';
 }
@@ -182,6 +219,21 @@ function rollBiteFish(game) {
     if (isNight && (sp.id === 'catfish' || sp.id === 'eel')) w *= 2.0;
     if (inHotspot && sp.rarity !== 'common') w *= 1.8;
     if (save.hasBoat && sp.rarity !== 'common') w *= 1.25;
+    // Глубина лова поплавком (поверхность / полводы / дно)
+    if (!isWinterSeason(game) && tackle.id === 'float' && game.spotDepthCm > 0) {
+      const ratio = (save.floatDepthCm || 150) / Math.max(60, game.spotDepthCm);
+      const isSurfaceSp = ['rudd', 'chub', 'asp', 'omul'].includes(sp.id);
+      const isBottomSp = ['carp', 'bream', 'crucian', 'tench', 'catfish', 'burbot', 'eel', 'redtail_catfish', 'grass_carp'].includes(sp.id);
+      if (ratio <= 0.42) {
+        if (isSurfaceSp) w *= 1.65;
+        else if (isBottomSp) w *= 0.55;
+      } else if (ratio >= 0.68) {
+        if (isBottomSp) w *= 1.65;
+        else if (isSurfaceSp) w *= 0.55;
+      } else {
+        if (!isSurfaceSp && !isBottomSp) w *= 1.35;
+      }
+    }
     for (let c = 0; c < Math.max(1, Math.round(w)); c++) pool.push(sp);
   }
 
@@ -378,6 +430,9 @@ export function executeCastToPoint(game, tx, ty) {
   const depthRatio = Math.max(0, Math.min(1, (nY - cy) / Math.max(1, nY - hY)));
   const rodModel = getRodModel(save.selectedRod);
   const tackle = TACKLES[save.tackleIndex] || TACKLES[0];
+  game.spotDepthCm = computeSpotDepthCm(game, depthRatio);
+  game.waterTempC = computeWaterTempC(game);
+  game.bobberLying = tackle.id === 'float' && (save.floatDepthCm || 150) > game.spotDepthCm + 15;
   const pierMult = save.hasPier ? 1.15 : 1.0;
   const feederDistMult = tackle.id === 'feeder' ? 1.2 : 1.0;
   game.maxDist = Number((1.5 + depthRatio * (rodModel.maxDist * pierMult * feederDistMult - 1.5)).toFixed(1));
@@ -1404,6 +1459,20 @@ export function updateGame(game, dt, openTrophyModal) {
     }
     if (ui.tensionArcSvg) {
       ui.tensionArcSvg.classList.toggle('danger-glow', game.tension >= 75);
+    }
+    // Две шкалы нагрузки: «Удочка» и «Леска»
+    const rodFillEl = document.getElementById('load-rod-fill');
+    const lineFillEl = document.getElementById('load-line-fill');
+    if (rodFillEl && lineFillEl && game.currentFish) {
+      const rodMax = Math.max(2, rodModel.maxKg || 4);
+      const lineMax = Math.max(2, lineModel.maxKg || 4);
+      const wFactor = Math.max(0.45, Math.min(1.45, game.currentFish.weight / Math.min(rodMax, lineMax)));
+      const rodStress = Math.max(4, Math.min(100, game.tension * (0.78 + (lineMax / (rodMax + lineMax)) * 0.42) * Math.min(1.18, 0.85 + wFactor * 0.25)));
+      const lineStress = Math.max(4, Math.min(100, game.tension * (0.78 + (rodMax / (rodMax + lineMax)) * 0.42) * (lineModel.resist || 1.0) * 1.08));
+      rodFillEl.style.width = `${Math.round(rodStress)}%`;
+      rodFillEl.className = `load-bar-fill${rodStress >= 80 ? ' hot' : (rodStress >= 55 ? ' mid' : '')}`;
+      lineFillEl.style.width = `${Math.round(lineStress)}%`;
+      lineFillEl.className = `load-bar-fill${lineStress >= 80 ? ' hot' : (lineStress >= 55 ? ' mid' : '')}`;
     }
     if (ui.actionDist) {
       ui.actionDist.textContent = `${game.fishDist.toFixed(1)} м`;

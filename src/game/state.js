@@ -354,8 +354,8 @@ export function getRodBaseAndTip(game) {
     }
   }
 
-  const baseX = game.W * 0.08 + (game.smoothTilt || 0) * 8 + breathX * 0.35;
-  const baseY = game.H * 0.98 + breathY * 0.25;
+  const baseX = game.W * 0.56 + (game.smoothTilt || 0) * 14 + breathX * 0.35;
+  const baseY = game.H * 0.99 + breathY * 0.25;
 
   if (isWinterSeason(game)) {
     const straightTipX = (game.iceHole ? game.iceHole.x * game.W : game.W * 0.46) + tiltShift * 0.45 + breathX;
@@ -393,22 +393,22 @@ export function getRodBaseAndTip(game) {
   const bendPx = bendAmt * 48 + (game.dartActive ? 12 : 0) + (tackle.id === 'feeder' && game.state === 'bite' ? 9 : 0);
 
   const straightTipX =
-    game.W * (0.48 * lenMult + 0.06) +
+    game.W * (0.45 + (1 - lenMult) * 0.04) +
     tiltShift +
     breathX +
     whipX +
     jerkX +
     spinX -
-    chargePull * 28 +
+    chargePull * 24 +
     quiverX +
     fightTremble * 0.55;
   const straightTipY =
-    game.H * (0.61 + (1 - lenMult) * 0.08) +
+    game.H * (0.44 + (1 - lenMult) * 0.09) +
     breathY +
     whipY +
     jerkY +
     spinY -
-    chargePull * 22 +
+    chargePull * 18 +
     quiverY +
     fightTremble;
 
@@ -514,6 +514,12 @@ export function updateHud(game) {
     ui.btnTempo.classList.toggle('hidden', isWinter || tackle.id !== 'spinning');
     ui.btnTempo.textContent = save.spinTempo === 'jerk' ? 'Проводка: Рывки' : 'Проводка: Ровная';
   }
+  const btnDepth = el('btn-depth');
+  if (btnDepth) {
+    btnDepth.classList.toggle('hidden', isWinter || tackle.id !== 'float');
+  }
+  const depthLbl = el('depth-label');
+  if (depthLbl) depthLbl.textContent = `${save.floatDepthCm || 150} см`;
 
   const drag = DRAG_LEVELS[save.dragIndex] || DRAG_LEVELS[1];
   const dragImg = save.dragIndex === 0 ? './ui/icons/drag-low.png' : (save.dragIndex === 2 ? './ui/icons/drag-high.png' : './ui/icons/drag-mid.png');
@@ -657,6 +663,25 @@ export function setActionUI(game) {
   const tackle = TACKLES[save.tackleIndex] || TACKLES[0];
 
   const isFighting = state === 'fighting';
+  const dualBars = el('dual-load-bars');
+  if (dualBars) dualBars.classList.toggle('hidden', !isFighting);
+
+  const wiPill = el('water-info-pill');
+  if (wiPill) {
+    const showInfo = !isWinter && (state === 'waiting' || state === 'bite' || state === 'fighting');
+    wiPill.classList.toggle('hidden', !showInfo);
+    if (showInfo) {
+      const wt = el('wi-temp');
+      const wd = el('wi-depth');
+      const ww = el('wi-warn');
+      const tempVal = typeof game.waterTempC === 'number' ? game.waterTempC : 15;
+      const depthM = ((game.spotDepthCm || 200) / 100).toFixed(2);
+      if (wt) wt.textContent = `${tempVal > 0 ? '+' : ''}${tempVal}°C`;
+      if (wd) wd.textContent = `${depthM} м`;
+      if (ww) ww.classList.toggle('hidden', !(tackle.id === 'float' && game.bobberLying));
+    }
+  }
+
   if (ui.tensionArcSvg) {
     ui.tensionArcSvg.classList.toggle('hidden', !isFighting);
     if (!isFighting) ui.tensionArcSvg.classList.remove('danger-glow');

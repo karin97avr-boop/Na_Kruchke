@@ -4176,3 +4176,243 @@ body.in-vk #app {
   font-weight: 700;
   color: #7c6244;
 }
+
+/* ===== ТАБЛО ТЕМПЕРАТУРЫ И ГЛУБИНЫ В ТОЧКЕ ===== */
+.water-info-pill {
+  position: absolute;
+  top: calc(max(8px, env(safe-area-inset-top)) + 56px);
+  right: 10px;
+  z-index: 16;
+  padding: 5px 9px;
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 78px;
+  pointer-events: none;
+}
+
+.wi-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 11px;
+  color: #e2e8f0;
+}
+
+.wi-row strong {
+  font-weight: 900;
+  color: #f8fafc;
+}
+
+.wi-warn {
+  margin-top: 2px;
+  font-size: 9.5px;
+  font-weight: 800;
+  color: #fde047;
+  text-align: center;
+  background: rgba(217, 119, 6, 0.35);
+  border-radius: 5px;
+  padding: 1px 4px;
+}
+
+/* ===== ДВОЙНАЯ ШКАЛА НАГРУЗКИ (УДОЧКА / ЛЕСКА) ===== */
+.dual-load-bars {
+  width: min(290px, 86vw);
+  padding: 6px 10px;
+  border-radius: 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  pointer-events: none;
+}
+
+.load-bar-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.load-bar-lbl {
+  width: 48px;
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #f8fafc;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
+  flex-shrink: 0;
+}
+
+.load-bar-track {
+  flex: 1;
+  height: 9px;
+  border-radius: 99px;
+  background: rgba(15, 23, 42, 0.76);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  overflow: hidden;
+}
+
+.load-bar-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #22c55e, #86efac);
+  transition: width 0.06s linear;
+}
+
+.load-bar-fill.mid {
+  background: linear-gradient(90deg, #eab308, #fde047);
+}
+
+.load-bar-fill.hot {
+  background: linear-gradient(90deg, #ef4444, #f97316);
+}
+
+/* ===== МОДАЛКА «НАСТРОЙКИ ГЛУБИНЫ» ===== */
+.depth-body {
+  display: flex;
+  gap: 12px;
+  align-items: stretch;
+  padding: 4px 0;
+}
+
+.depth-column-wrap {
+  width: 72px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.depth-col-lbl {
+  font-size: 9px;
+  font-weight: 800;
+  text-transform: uppercase;
+  color: #5d4a34;
+}
+
+.depth-column {
+  position: relative;
+  width: 48px;
+  flex: 1;
+  min-height: 170px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #60a5fa 0%, #2563eb 52%, #1e3a8a 100%);
+  border: 1.5px solid rgba(51, 37, 24, 0.45);
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.depth-red-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 2px;
+  background: rgba(239, 68, 68, 0.85);
+}
+
+.depth-marker {
+  position: absolute;
+  left: 50%;
+  top: 33%;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: #facc15;
+  border: 3px solid #1e293b;
+  box-shadow: 0 0 10px rgba(250, 204, 21, 0.9);
+  pointer-events: none;
+}
+
+.depth-controls {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  justify-content: center;
+}
+
+.depth-stepper {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.depth-step-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: rgba(51, 37, 24, 0.12);
+  border: 1.5px solid rgba(138, 114, 82, 0.5);
+  color: #231f1a;
+  font-size: 20px;
+  font-weight: 900;
+  padding: 0;
+}
+
+.depth-val-box {
+  flex: 1;
+  text-align: center;
+  font-size: 24px;
+  font-weight: 900;
+  color: #8c5308;
+  background: rgba(255, 250, 238, 0.88);
+  border: 1.5px solid rgba(180, 118, 18, 0.45);
+  border-radius: 10px;
+  padding: 4px 6px;
+}
+
+.depth-val-box small {
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.depth-zone-badge {
+  text-align: center;
+  padding: 4px 8px;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  background: rgba(37, 99, 235, 0.16);
+  color: #1d4ed8;
+  border: 1px solid rgba(37, 99, 235, 0.35);
+}
+
+.depth-zone-badge.bottom {
+  background: rgba(185, 28, 28, 0.15);
+  color: #991b1b;
+  border-color: rgba(185, 28, 28, 0.4);
+}
+
+.depth-zone-badge.surface {
+  background: rgba(21, 128, 61, 0.15);
+  color: #166534;
+  border-color: rgba(21, 128, 61, 0.4);
+}
+
+.depth-hint-text {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #5d4a34;
+  text-align: center;
+}
+
+.depth-presets {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+}
+
+.depth-preset-btn {
+  padding: 6px 4px;
+  font-size: 10px;
+  font-weight: 800;
+  border-radius: 8px;
+  background: rgba(138, 114, 82, 0.14);
+  border: 1px solid rgba(138, 114, 82, 0.4);
+  color: #3b2a1a;
+}

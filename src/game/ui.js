@@ -3029,6 +3029,94 @@ export function createUIController(game, showErrorBanner) {
       showToast(game, game.save.hapticsOn ? 'Вибрация включена' : 'Вибрация выключена');
     });
 
+    // Модалка «Настройки глубины поплавка»
+    let draftDepthCm = game.save.floatDepthCm || 150;
+    function renderDepthModal() {
+      const maxCm = game.spotDepthCm > 0 ? Math.max(250, Math.min(450, game.spotDepthCm + 80)) : 450;
+      const spotCm = game.spotDepthCm || 260;
+      draftDepthCm = Math.max(30, Math.min(450, Math.round(draftDepthCm)));
+      const valEl = el('depth-val-cm');
+      const pillEl = el('depth-spot-pill');
+      const markerEl = el('depth-marker');
+      const redEl = el('depth-red-line');
+      const badgeEl = el('depth-zone-badge');
+      const hintEl = el('depth-hint-text');
+
+      if (valEl) valEl.textContent = String(draftDepthCm);
+      if (pillEl) {
+        pillEl.textContent = game.spotDepthCm > 0
+          ? `В точке: ${(game.spotDepthCm / 100).toFixed(2)} м`
+          : `Макс: ${maxCm} см`;
+      }
+      const pct = Math.max(4, Math.min(96, (draftDepthCm / maxCm) * 100));
+      if (markerEl) markerEl.style.top = `${pct}%`;
+      if (redEl) {
+        const spotPct = Math.max(10, Math.min(95, (spotCm / maxCm) * 100));
+        redEl.style.top = `${spotPct}%`;
+      }
+      const ratio = draftDepthCm / Math.max(60, spotCm);
+      if (badgeEl && hintEl) {
+        if (draftDepthCm > spotCm + 15 && game.spotDepthCm > 0) {
+          badgeEl.textContent = 'ГЛУБЖЕ ДНА (ПОПЛАВОК ЛЯЖЕТ)';
+          badgeEl.className = 'depth-zone-badge bottom';
+          hintEl.textContent = 'Уменьшите глубину ниже отметки дна';
+        } else if (ratio <= 0.42) {
+          badgeEl.textContent = 'ПОВЕРХНОСТЬ';
+          badgeEl.className = 'depth-zone-badge surface';
+          hintEl.textContent = 'Краснопёрка, голавль, жерех, омуль';
+        } else if (ratio >= 0.68) {
+          badgeEl.textContent = 'У ДНА';
+          badgeEl.className = 'depth-zone-badge bottom';
+          hintEl.textContent = 'Карась, лещ, карп, линь, сом, налим';
+        } else {
+          badgeEl.textContent = 'ПОЛВОДЫ';
+          badgeEl.className = 'depth-zone-badge';
+          hintEl.textContent = 'Плотва, окунь, щука, судак, форель';
+        }
+      }
+    }
+
+    bindClick('btn-depth', () => {
+      draftDepthCm = game.save.floatDepthCm || 150;
+      renderDepthModal();
+      openModal(el('depth-modal'));
+    });
+    bindClick('btn-depth-minus', () => { draftDepthCm -= 10; renderDepthModal(); });
+    bindClick('btn-depth-plus', () => { draftDepthCm += 10; renderDepthModal(); });
+    document.querySelectorAll('[data-depth-preset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const v = Number(btn.getAttribute('data-depth-preset')) || 150;
+        if (v >= 300 && game.spotDepthCm > 0) draftDepthCm = Math.max(40, game.spotDepthCm - 10);
+        else if (v === 180 && game.spotDepthCm > 0) draftDepthCm = Math.round(game.spotDepthCm * 0.52);
+        else draftDepthCm = v;
+        renderDepthModal();
+      });
+    });
+    const depthCol = el('depth-column');
+    if (depthCol) {
+      const pickCol = (ev) => {
+        const rect = depthCol.getBoundingClientRect();
+        const clientY = ev.touches ? ev.touches[0].clientY : ev.clientY;
+        const frac = Math.max(0, Math.min(1, (clientY - rect.top) / Math.max(1, rect.height)));
+        const maxCm = game.spotDepthCm > 0 ? Math.max(250, Math.min(450, game.spotDepthCm + 80)) : 450;
+        draftDepthCm = Math.round((30 + frac * (maxCm - 30)) / 5) * 5;
+        renderDepthModal();
+      };
+      depthCol.addEventListener('pointerdown', pickCol);
+    }
+    bindClick('btn-depth-confirm', () => {
+      game.save.floatDepthCm = Math.max(30, Math.min(450, Math.round(draftDepthCm)));
+      if (game.spotDepthCm > 0) {
+        const t = TACKLES[game.save.tackleIndex] || TACKLES[0];
+        game.bobberLying = t.id === 'float' && game.save.floatDepthCm > game.spotDepthCm + 15;
+      }
+      persistSave(game.save);
+      updateHud(game);
+      setActionUI(game);
+      closeModal(el('depth-modal'));
+      showToast(game, `Глубина поплавка: ${game.save.floatDepthCm} см`);
+    });
+
     bindClick('btn-home-settings', () => { ui.btnSettings.click(); });
     bindClick('home-wall-trophy', () => {
       const rec = game.save.record;

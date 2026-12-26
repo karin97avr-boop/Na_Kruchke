@@ -68,6 +68,11 @@
     </div>
 
     <div id="zhor-pill" class="zhor-pill hidden">🔥 ЖОР! Клёв x2</div>
+    <div id="water-info-pill" class="water-info-pill glass-panel hidden">
+      <div class="wi-row"><span>🌡️</span><strong id="wi-temp">+15°C</strong></div>
+      <div class="wi-row"><span>📏</span><strong id="wi-depth">2.10 м</strong></div>
+      <div id="wi-warn" class="wi-warn hidden">Поплавок лежит</div>
+    </div>
     <button id="tourney-pill" type="button" class="tourney-pill glass-panel hidden"></button>
     <button id="rodpod-pill" type="button" class="rodpod-pill glass-panel hidden"><img class="pill-bell-icon" src="./ui/icons/bell.png" alt="" /><span>Поставить донку</span></button>
     <div id="toast" class="toast glass-panel hidden"></div>
@@ -83,6 +88,10 @@
         <button id="btn-tackle" type="button" class="side-btn active">
           <span id="tackle-icon"></span>
           <span id="tackle-label">Поплавок</span>
+        </button>
+        <button id="btn-depth" type="button" class="side-btn" title="Настройка глубины">
+          <span style="font-size:17px;line-height:1;">📏</span>
+          <span id="depth-label" style="font-size:9px;font-weight:800;">150 см</span>
         </button>
         <button id="btn-drag" type="button" class="side-btn">
           <span id="drag-icon" class="side-svg drag-svg"></span>
@@ -124,6 +133,16 @@
 
     <!-- НИЖНЯЯ ЗОНА УПРАВЛЕНИЯ -->
     <div class="bottom-dock">
+      <div id="dual-load-bars" class="dual-load-bars glass-panel hidden">
+        <div class="load-bar-row">
+          <span class="load-bar-lbl">Удочка</span>
+          <div class="load-bar-track"><div id="load-rod-fill" class="load-bar-fill"></div></div>
+        </div>
+        <div class="load-bar-row">
+          <span class="load-bar-lbl">Леска</span>
+          <div class="load-bar-track"><div id="load-line-fill" class="load-bar-fill"></div></div>
+        </div>
+      </div>
       <button id="btn-tempo" type="button" class="tempo-pill hidden">Проводка: Ровная</button>
       <div id="hint-pill" class="hint-pill glass-panel">Тапните по воде или удерживайте «ЗАБРОС»</div>
       <div class="action-row">
@@ -633,6 +652,44 @@
           <button type="button" class="journal-close" data-close="market-modal" aria-label="Закрыть">✕</button>
         </div>
         <div id="market-content" class="journal-scroll market-content"></div>
+      </div>
+    </div>
+
+    <!-- НАСТРОЙКИ ГЛУБИНЫ ПОПЛАВКА -->
+    <div id="depth-modal" class="modal-backdrop hidden">
+      <div class="modal-card journal-modal depth-modal">
+        <div class="journal-head">
+          <div class="journal-title-wrap">
+            <h2 class="journal-title">Настройки глубины</h2>
+            <span id="depth-spot-pill" class="journal-coins-pill">Макс: 450 см</span>
+          </div>
+          <button type="button" class="journal-close" data-close="depth-modal" aria-label="Закрыть">✕</button>
+        </div>
+        <div class="depth-body">
+          <div class="depth-column-wrap">
+            <span class="depth-col-lbl top">Поверхность</span>
+            <div id="depth-column" class="depth-column">
+              <div id="depth-red-line" class="depth-red-line"></div>
+              <div id="depth-marker" class="depth-marker"></div>
+            </div>
+            <span class="depth-col-lbl bot">Дно</span>
+          </div>
+          <div class="depth-controls">
+            <div class="depth-stepper">
+              <button id="btn-depth-minus" type="button" class="btn depth-step-btn">−</button>
+              <div class="depth-val-box"><span id="depth-val-cm">150</span> <small>см</small></div>
+              <button id="btn-depth-plus" type="button" class="btn depth-step-btn">+</button>
+            </div>
+            <div id="depth-zone-badge" class="depth-zone-badge">ПОЛВОДЫ</div>
+            <div id="depth-hint-text" class="depth-hint-text">Плотва, окунь, щука, форель</div>
+            <div class="depth-presets">
+              <button type="button" class="btn depth-preset-btn" data-depth-preset="50">Поверхность</button>
+              <button type="button" class="btn depth-preset-btn" data-depth-preset="180">Полводы</button>
+              <button type="button" class="btn depth-preset-btn" data-depth-preset="340">Дно</button>
+            </div>
+            <button id="btn-depth-confirm" type="button" class="btn daily-claim-btn" style="margin-top:4px;">Подтвердить</button>
+          </div>
+        </div>
       </div>
     </div>
 

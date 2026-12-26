@@ -540,6 +540,99 @@ function drawPlayerRod(ctx, game, rod, isNight) {
     const jointDist = Math.hypot(jx0 - bx0, jy0 - by0) * scale;
     const jointFrac = Math.min(0.62, Math.max(0.38, jointDist / Math.max(1, len)));
 
+    // Рогулька-стойка под удилище в спокойном состоянии и при ожидании поклёвки
+    if (!isWinter && (state === 'idle' || state === 'waiting' || state === 'bite')) {
+      const standX = rod.baseX + (stTipX - rod.baseX) * 0.26;
+      const standY = rod.baseY + (stTipY - rod.baseY) * 0.26;
+      ctx.save();
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.78)';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(standX, H);
+      ctx.lineTo(standX, standY + 4);
+      ctx.stroke();
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 3.2;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(standX - 8, standY - 5);
+      ctx.quadraticCurveTo(standX, standY + 6, standX + 8, standY - 5);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Видимая оснастка на весу до заброса (леска -> поплавок -> грузик -> крючок с наживкой)
+    if (!isWinter && state === 'idle') {
+      const sway = Math.sin(elapsed * 2.1) * 4;
+      const lx = rod.tipX;
+      const ly = rod.tipY;
+      ctx.save();
+      ctx.strokeStyle = 'rgba(254, 240, 138, 0.85)';
+      ctx.lineWidth = 1.25;
+      ctx.beginPath();
+      ctx.moveTo(lx, ly);
+      ctx.quadraticCurveTo(lx - 4 + sway * 0.4, ly + 62, lx - 6 + sway, ly + 126);
+      ctx.stroke();
+
+      if (tackle.id === 'float') {
+        // Поплавок на леске
+        const fx = lx - 2.5 + sway * 0.35;
+        const fy = ly + 44;
+        ctx.fillStyle = '#dc2626';
+        ctx.beginPath();
+        ctx.ellipse(fx, fy - 4, 3.2, 5.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(fx - 2.8, fy - 1, 5.6, 3.2);
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.ellipse(fx, fy + 5, 2.8, 4.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        // Свинцовый грузик
+        const sx = lx - 4.5 + sway * 0.72;
+        const sy = ly + 88;
+        ctx.fillStyle = '#64748b';
+        ctx.beginPath();
+        ctx.ellipse(sx, sy, 3.2, 4.4, 0, 0, Math.PI * 2);
+        ctx.fill();
+        // Крючок и наживка
+        const hx = lx - 6 + sway;
+        const hy = ly + 126;
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.moveTo(hx, hy - 6);
+        ctx.lineTo(hx, hy + 4);
+        ctx.arc(hx - 3.5, hy + 4, 3.5, 0, Math.PI);
+        ctx.stroke();
+        const baitColor = save.selectedBait === 'corn' ? '#facc15' : (save.selectedBait === 'maggot' || save.selectedBait === 'bread' ? '#fef3c7' : '#ef4444');
+        ctx.fillStyle = baitColor;
+        ctx.beginPath();
+        ctx.ellipse(hx - 3.5, hy + 8, 3.2, 2.2, 0.3, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (tackle.id === 'spinning') {
+        const bx = lx - 6 + sway;
+        const by = ly + 96;
+        ctx.fillStyle = '#e2e8f0';
+        ctx.beginPath();
+        ctx.ellipse(bx, by, 4, 10, 0.15, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath();
+        ctx.arc(bx, by + 6, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        const bx = lx - 6 + sway;
+        const by = ly + 104;
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(bx - 5, by - 8, 10, 14);
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(bx - 5, by - 8, 10, 14);
+      }
+      ctx.restore();
+    }
+
     // 1) Цельный фотореалистичный комель + ручка + катушка (обрезается перпендикулярно оси на стыке)
     ctx.save();
     ctx.translate(rod.baseX, rod.baseY);
@@ -1313,40 +1406,127 @@ export function renderFrame(ctx, game) {
         ctx.stroke();
       }
     } else if (game.state !== 'fighting') {
-      // Реалистичный вытянутый поплавок с отражением в воде
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.28)';
-      ctx.beginPath();
-      ctx.ellipse(bx, by + 3, 5.5, 2, 0, 0, Math.PI * 2);
-      ctx.fill();
+      // Подводная тень подходящей рыбы перед и во время поклёвки
+      const fishApproaching =
+        (game.state === 'waiting' && ((game.waitTimer > 0 && game.waitTimer < 2.2) || game.nibbleTimer > 0)) ||
+        game.state === 'bite';
+      if (fishApproaching) {
+        const approachPhase = game.state === 'bite' ? 1 : Math.max(0.15, 1 - (game.waitTimer || 0) / 2.2);
+        const sx = bx + Math.cos(elapsed * 2.4) * (18 * (1.15 - approachPhase * 0.7));
+        const sy = by + 18 + Math.sin(elapsed * 2.1) * 5;
+        ctx.save();
+        ctx.translate(sx, sy);
+        ctx.rotate(Math.sin(elapsed * 3.5) * 0.25);
+        ctx.fillStyle = `rgba(6, 22, 34, ${(0.22 + approachPhase * 0.22).toFixed(2)})`;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 12, 4.2, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(-10, 0);
+        ctx.lineTo(-16, -4);
+        ctx.lineTo(-16, 4);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
 
-      // Отражение антенны в воде
-      ctx.strokeStyle = isNight ? 'rgba(74, 222, 128, 0.32)' : 'rgba(249, 115, 22, 0.32)';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(bx, by + 3);
-      ctx.lineTo(bx + Math.sin(elapsed * 4) * 1.2, by + 11);
-      ctx.stroke();
+      const isSubmerged =
+        game.state === 'bite' &&
+        (game.biteStyle === 'plunge' || (game.biteStyle === 'pull' && Math.sin(elapsed * 10) > 0.05));
+      const isLying =
+        !isSubmerged &&
+        (game.bobberLying || (game.state === 'bite' && game.biteStyle === 'lift'));
 
-      // Корпус поплавка
-      ctx.fillStyle = '#1e293b';
-      ctx.beginPath();
-      ctx.ellipse(bx, by + 1, 2.6, 5.2, 0, 0, Math.PI * 2);
-      ctx.fill();
+      // Концентрические круги на воде вокруг поплавка
+      const ringCount = game.state === 'bite' ? 3 : 2;
+      for (let ri = 0; ri < ringCount; ri++) {
+        const rp = ((elapsed * (game.state === 'bite' ? 1.45 : 0.55) + ri / ringCount) % 1);
+        const rr = 5 + rp * (game.state === 'bite' ? 24 : 15);
+        const ra = (1 - rp) * (game.state === 'bite' ? 0.58 : 0.3);
+        ctx.strokeStyle = `rgba(224, 242, 254, ${ra.toFixed(2)})`;
+        ctx.lineWidth = game.state === 'bite' ? 1.5 : 1.05;
+        ctx.beginPath();
+        ctx.ellipse(bx, by + 1, rr, rr * 0.42, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
 
-      // Тонкая антенна с ярким кончиком
-      ctx.strokeStyle = '#f8fafc';
-      ctx.lineWidth = 1.6;
-      ctx.beginPath();
-      ctx.moveTo(bx, by - 3);
-      ctx.lineTo(bx, by - 12);
-      ctx.stroke();
+      if (isSubmerged) {
+        // Поплавок полностью ушёл под воду — видна только точка входа лески и круги
+        ctx.fillStyle = 'rgba(224, 242, 254, 0.72)';
+        ctx.beginPath();
+        ctx.arc(bx, by + 1, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (isLying) {
+        // Поплавок ЛЕЖИТ на боку (слишком большая глубина или подъёмная поклёвка)
+        ctx.save();
+        ctx.translate(bx, by + 1);
+        ctx.rotate(Math.sin(elapsed * 3) * 0.06);
+        // Тень на воде
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.28)';
+        ctx.beginPath();
+        ctx.ellipse(0, 3, 13, 3.2, 0, 0, Math.PI * 2);
+        ctx.fill();
+        // Горизонтальный корпус (чёрный / белый / красный + антенна)
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.ellipse(-7, 0, 5.5, 3.2, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(-3.5, -3, 4.2, 6);
+        ctx.fillStyle = isNight ? '#4ade80' : '#ef4444';
+        ctx.beginPath();
+        ctx.ellipse(3, 0, 4.5, 2.8, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = isNight ? '#4ade80' : '#ef4444';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(6, 0);
+        ctx.lineTo(15, 0);
+        ctx.stroke();
+        ctx.restore();
+      } else {
+        // Стоячий красно-бело-чёрный поплавок с чётким отражением в воде
+        const tilt = game.state === 'bite' ? Math.sin(elapsed * 20) * 0.22 : Math.sin(elapsed * 2.2) * 0.04;
+        ctx.save();
+        ctx.translate(bx, by);
+        ctx.rotate(tilt);
 
-      ctx.strokeStyle = isNight ? '#4ade80' : '#f97316';
-      ctx.lineWidth = 2.1;
-      ctx.beginPath();
-      ctx.moveTo(bx, by - 8);
-      ctx.lineTo(bx, by - 14);
-      ctx.stroke();
+        // Отражение поплавка и антенны в воде
+        ctx.strokeStyle = isNight ? 'rgba(74, 222, 128, 0.36)' : 'rgba(239, 68, 68, 0.38)';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(0, 2);
+        ctx.lineTo(Math.sin(elapsed * 4) * 1.1, 15);
+        ctx.stroke();
+
+        // Нижняя часть тела (чёрная + белая полоса)
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.ellipse(0, 2, 3.4, 4.2, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(-3.1, -1.5, 6.2, 2.6);
+
+        // Верхняя красная часть + яркая антенна
+        ctx.fillStyle = isNight ? '#4ade80' : '#ef4444';
+        ctx.beginPath();
+        ctx.ellipse(0, -3.5, 3.4, 4.2, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = isNight ? '#4ade80' : '#ef4444';
+        ctx.lineWidth = 2.1;
+        ctx.beginPath();
+        ctx.moveTo(0, -6);
+        ctx.lineTo(0, -17);
+        ctx.stroke();
+
+        // Жёлтый кончик антенны
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath();
+        ctx.arc(0, -17.5, 1.4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
     }
   }
 
