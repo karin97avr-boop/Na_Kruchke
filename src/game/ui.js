@@ -44,7 +44,7 @@ import {
 } from '../data/shopCatalog.js';
 import { drawRealisticFish, drawTrophyStage } from '../render/fish.js';
 import { closeModal, isAnyModalOpen, openModal } from '../systems/modals.js';
-import { ensureDailyMarket, persistSave, resetSaveStorage } from '../systems/save.js';
+import { createSpecialOrder, ensureDailyMarket, ensureSpecialOrders, persistSave, resetSaveStorage } from '../systems/save.js';
 import {
   addVkToFavorites,
   addVkToHomeScreen,
@@ -230,7 +230,9 @@ export function createUIController(game, showErrorBanner) {
     const rewardsRow = el('catch-rewards-row');
     if (rewardsRow) rewardsRow.classList.toggle('hidden', isGuide);
 
-    ui.catchPrice.textContent = entry.released ? 'Отпущено' : `+${entry.price} сер.`;
+    ui.catchPrice.textContent = entry.released
+      ? 'Отпущено'
+      : (needsChoice ? 'В садок → Рынок' : `+${entry.price} сер.`);
     ui.catchXp.textContent = `+${entry.xp} XP`;
 
     ui.catchFod.classList.toggle('hidden', isGuide || !entry.isFod);
@@ -238,20 +240,24 @@ export function createUIController(game, showErrorBanner) {
     ui.catchTrophy.classList.toggle('hidden', isGuide || !entry.isTrophy);
     ui.catchNewRecord.classList.toggle('hidden', isGuide || !entry.isNewRecord);
 
-    if (ui.btnCatchSell && ui.btnCatchRelease) {
-      ui.btnCatchSell.classList.toggle('hidden', !needsChoice);
+    if (ui.btnCatchSell) {
+      ui.btnCatchSell.classList.add('hidden');
+    }
+    if (ui.btnCatchRelease) {
       ui.btnCatchRelease.classList.toggle('hidden', !needsChoice);
       if (needsChoice) {
-        ui.btnCatchSell.textContent = 'Продать';
-        ui.btnCatchRelease.textContent = 'Отпустить';
+        ui.btnCatchRelease.textContent = `Отпустить (+${entry.releaseXp || Math.round(entry.xp * 2)} XP)`;
       }
     }
     if (ui.btnCatchKeep) {
       const keepCount = (game.save.keepnet || []).length;
       const keepCap = getKeepnetCap(game.save);
-      const canKeep = needsChoice && keepCount < keepCap;
-      ui.btnCatchKeep.classList.toggle('hidden', !canKeep);
-      if (canKeep) ui.btnCatchKeep.textContent = `В садок (${keepCount}/${keepCap})`;
+      const hasRoom = keepCount < keepCap;
+      ui.btnCatchKeep.classList.toggle('hidden', !needsChoice);
+      ui.btnCatchKeep.disabled = !hasRoom;
+      ui.btnCatchKeep.textContent = hasRoom
+        ? `В садок (${keepCount}/${keepCap})`
+        : `Садок полон (${keepCap}/${keepCap})`;
     }
     if (ui.btnCatchClose) {
       ui.btnCatchClose.classList.toggle('hidden', needsChoice);
@@ -322,7 +328,7 @@ export function createUIController(game, showErrorBanner) {
 
   function flushPendingCatchIfClosed() {
     if (game.pendingCatch && ui.catchModal.classList.contains('hidden')) {
-      resolvePendingCatch(game, 'sell');
+      resolvePendingCatch(game, 'keep');
     }
   }
 
@@ -1024,6 +1030,145 @@ export function createUIController(game, showErrorBanner) {
     renderFullShop();
   }
 
+  function getFishGoldValue(item) {
+    if (!item) return 0;
+    if (item.rarity === 'epic') return item.isTrophy ? 4 : 2;
+    if (item.rarity === 'rare') return item.isTrophy ? 2 : 1;
+    if (item.isTrophy) return 1;
+    return 0;
+  }
+
+  function renderMarketModal() {
+    const { save } = game;
+    ensureSpecialOrders(save);
+    const box = el('market-content');
+    const pill = el('market-bal-pill');
+    if (!box) return;
+
+    const keepnet = save.keepnet || [];
+    const keepCap = getKeepnetCap(save);
+    if (pill) pill.textContent = `Садок ${keepnet.length}/${keepCap} • ${save.coins} сер. • ${save.gold || 0} 🪙`;
+
+    // 1. Редкая / трофейная рыба -> за золото
+    const rareItems = keepnet.filter((it) => getFishGoldValue(it) > 0);
+    const rareGoldSum = rareItems.reduce((acc, it) => acc + getFishGoldValue(it), 0);
+
+    // 2. Крупная (зачётная) рыба -> дорого за серебро
+    const largeItems = keepnet.filter((it) => !it.isUndersize);
+    const largeSilverSum = largeItems.reduce((acc, it) => acc + Math.max(8, Math.round((it.price || 10) * 1.15)), 0);
+
+    // 3. Вся рыба оптом -> дёшево (мелочь по 1-3 сер., крупная с оптовым дисконтом 0.55)
+    const bulkSilverSum = keepnet.reduce((acc, it) => {
+      if (it.isUndersize) return acc + Math.max(1, Math.min(4, Math.round((it.price || 2) * 0.7)));
+      return acc + Math.max(2, Math.round((it.price || 8) * 0.55));
+    }, 0);
+
+    const ordersHtml = (save.specialOrders || [])
+      .map((ord, idx) => {
+        const matchIdx = keepnet.findIndex((it) => it.id === ord.speciesId);
+        const ready = matchIdx >= 0;
+        return (
+          `<div class="market-order-card${ready ? ' ready' : ''}">` +
+          `<img class="market-order-img" src="./fish/${ord.speciesId}.png" alt="${ord.name}" />` +
+          `<div class="market-order-name">${ord.name}</div>` +
+          `<div class="market-order-rew">${ord.reward} сер.</div>` +
+          (ready
+            ? `<button type="button" class="btn shop-equip-btn" style="width:100%;padding:6px 8px;font-size:11px;" data-fill-order="${idx}">Сдать (+${ord.reward})</button>`
+            : '<div class="market-order-status">Поймайте в садок</div>') +
+          `</div>`
+        );
+      })
+      .join('');
+
+    box.innerHTML =
+      `<div class="market-sec-title">Опции продажи</div>` +
+      `<div class="market-opt-card gold-tier">` +
+      `<div class="market-opt-icon">🪙</div>` +
+      `<div class="market-opt-info"><div class="market-opt-title">Продать редкую рыбу за золото</div><div class="market-opt-sub">У вас: ${rareItems.length} шт. • Оценка: <strong>${rareGoldSum} 🪙</strong></div></div>` +
+      `<button type="button" id="btn-mkt-sell-gold" class="btn shop-buy-btn market-opt-btn" ${rareItems.length ? '' : 'disabled'}>+${rareGoldSum} 🪙</button>` +
+      `</div>` +
+      `<div class="market-opt-card">` +
+      `<div class="market-opt-icon">🐟</div>` +
+      `<div class="market-opt-info"><div class="market-opt-title">Продать крупную рыбу (Дорого)</div><div class="market-opt-sub">У вас: ${largeItems.length} шт. • Оценка: <strong>${largeSilverSum} сер.</strong></div></div>` +
+      `<button type="button" id="btn-mkt-sell-large" class="btn shop-equip-btn market-opt-btn" ${largeItems.length ? '' : 'disabled'}>+${largeSilverSum} сер.</button>` +
+      `</div>` +
+      `<div class="market-opt-card">` +
+      `<div class="market-opt-icon">🧺</div>` +
+      `<div class="market-opt-info"><div class="market-opt-title">Продать всю рыбу оптом (Дёшево)</div><div class="market-opt-sub">У вас: ${keepnet.length} шт. • Оценка: <strong>${bulkSilverSum} сер.</strong></div></div>` +
+      `<button type="button" id="btn-mkt-sell-bulk" class="btn catch-btn-release market-opt-btn" ${keepnet.length ? '' : 'disabled'}>+${bulkSilverSum} сер.</button>` +
+      `</div>` +
+      `<div class="market-sec-title" style="margin-top:6px;">Специальные заказы (повышенная награда)</div>` +
+      `<div class="market-orders-grid">${ordersHtml}</div>` +
+      `<button type="button" id="btn-mkt-open-bag" class="btn catch-btn-keep" style="margin-top:4px;">Открыть садок (${keepnet.length}/${keepCap})</button>`;
+
+    const bGold = el('btn-mkt-sell-gold');
+    if (bGold) {
+      bGold.addEventListener('click', () => {
+        if (!rareItems.length) return;
+        save.gold = (save.gold || 0) + rareGoldSum;
+        save.keepnet = keepnet.filter((it) => getFishGoldValue(it) === 0);
+        persistSave(save);
+        updateHud(game);
+        renderMarketModal();
+        showToast(game, `Редкая рыба (${rareItems.length} шт.) продана за +${rareGoldSum} 🪙!`);
+      });
+    }
+
+    const bLarge = el('btn-mkt-sell-large');
+    if (bLarge) {
+      bLarge.addEventListener('click', () => {
+        if (!largeItems.length) return;
+        save.coins += largeSilverSum;
+        save.keepnet = keepnet.filter((it) => !!it.isUndersize);
+        persistSave(save);
+        updateHud(game);
+        renderMarketModal();
+        showToast(game, `Крупная рыба (${largeItems.length} шт.) продана за +${largeSilverSum} сер.!`);
+      });
+    }
+
+    const bBulk = el('btn-mkt-sell-bulk');
+    if (bBulk) {
+      bBulk.addEventListener('click', () => {
+        if (!keepnet.length) return;
+        const cnt = keepnet.length;
+        save.coins += bulkSilverSum;
+        save.keepnet = [];
+        persistSave(save);
+        updateHud(game);
+        renderMarketModal();
+        showToast(game, `Весь садок (${cnt} шт.) продан оптом за +${bulkSilverSum} сер.`);
+      });
+    }
+
+    box.querySelectorAll('[data-fill-order]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const idx = Number(btn.getAttribute('data-fill-order'));
+        const ord = save.specialOrders[idx];
+        if (!ord) return;
+        const matchIdx = save.keepnet.findIndex((it) => it.id === ord.speciesId);
+        if (matchIdx < 0) return;
+        save.keepnet.splice(matchIdx, 1);
+        save.coins += ord.reward;
+        const used = save.specialOrders.map((o, i) => (i === idx ? null : o.speciesId)).filter(Boolean);
+        save.specialOrders[idx] = createSpecialOrder(save, [...used, ord.speciesId]);
+        persistSave(save);
+        updateHud(game);
+        renderMarketModal();
+        showToast(game, `Заказ выполнен: ${ord.name} (+${ord.reward} сер.)!`);
+      });
+    });
+
+    const bBag = el('btn-mkt-open-bag');
+    if (bBag) {
+      bBag.addEventListener('click', () => {
+        renderBagModal();
+        setBagTab('list');
+        openModal(ui.bagModal);
+      });
+    }
+  }
+
   function renderBagModal() {
     const { save } = game;
     ensureDailyMarket(save);
@@ -1046,24 +1191,25 @@ export function createUIController(game, showErrorBanner) {
 
     const keepnet = save.keepnet || [];
     const keepCap = getKeepnetCap(save);
-    const getMarketPrice = (item) => (demandIds.includes(item.id) ? Math.round(item.price * 1.35) : Math.round(item.price * 1.15));
-    const totalKeepValue = keepnet.reduce((acc, it) => acc + getMarketPrice(it), 0);
+    const inCabin = ui.homeScreen && !ui.homeScreen.classList.contains('hidden');
 
     let bagHtml =
       `<div class="list-item" style="flex-direction:column;align-items:stretch;gap:6px;">` +
-      `<div class="j-row"><span class="shop-item-title j-accent-gold">Рыбный рынок • Спрос дня</span><span class="j-badge">Садок ${keepnet.length}/${keepCap}</span></div>` +
-      `<div class="guide-chips">${demandChips}</div>` +
-      (keepnet.length
-        ? `<button type="button" id="btn-sell-keepnet" class="btn shop-buy-btn" style="width:100%;padding:8px 12px;font-size:12px;">Продать весь садок (+${totalKeepValue} сер.)</button>`
-        : `<div class="shop-item-desc">Складывайте свежую рыбу кнопкой «В садок», чтобы выгодно продать на рынке!</div>`) +
+      `<div class="j-row"><span class="shop-item-title j-accent-gold">Садок рыболова</span><span class="j-badge">${keepnet.length}/${keepCap} рыб</span></div>` +
+      `<div class="shop-item-desc">Продажа улова и спецзаказы доступны на <strong>Рынке в Избе</strong>. Здесь можно просмотреть или отпустить рыбу.</div>` +
+      (inCabin
+        ? `<button type="button" id="btn-bag-open-market" class="btn shop-buy-btn" style="width:100%;padding:8px 12px;font-size:12px;">Перейти на Рынок (Продажа рыбы) →</button>`
+        : '') +
       `</div>`;
 
     if (keepnet.length) {
       bagHtml += keepnet
         .map((item, idx) => {
-          const mp = getMarketPrice(item);
-          const hot = demandIds.includes(item.id);
-          return `<div class="list-item"><div class="shop-item-info"><div class="shop-item-title"><span>${item.name} — ${item.weight.toFixed(2)} кг</span>${hot ? '<span class="cat-tag">+35%</span>' : ''}</div><div class="shop-item-desc">${item.locName} • В садке</div></div><button type="button" class="btn shop-buy-btn" data-sell-keep="${idx}">+${mp} сер.</button></div>`;
+          const isRareGold = item.rarity === 'rare' || item.rarity === 'epic' || item.isTrophy;
+          const tag = isRareGold
+            ? '<span class="cat-tag" style="background:rgba(217,146,28,0.22);color:#8c5308;">🪙 Редкая</span>'
+            : (item.isUndersize ? '<span class="cat-tag">Мелочь</span>' : '<span class="cat-tag">Крупная</span>');
+          return `<div class="list-item"><div class="shop-item-info"><div class="shop-item-title"><span>${item.name} — ${item.weight.toFixed(2)} кг</span>${tag}</div><div class="shop-item-desc">${item.locName} • В садке</div></div><button type="button" class="btn catch-btn-release" style="font-size:11px;padding:6px 9px;" data-release-keep="${idx}">Отпустить</button></div>`;
         })
         .join('');
     }
@@ -1082,33 +1228,27 @@ export function createUIController(game, showErrorBanner) {
     }
     ui.bagList.innerHTML = bagHtml;
 
-    const sellAllBtn = el('btn-sell-keepnet');
-    if (sellAllBtn) {
-      sellAllBtn.addEventListener('click', () => {
-        if (!save.keepnet || !save.keepnet.length) return;
-        const count = save.keepnet.length;
-        const sum = save.keepnet.reduce((acc, it) => acc + getMarketPrice(it), 0);
-        save.coins += sum;
-        save.keepnet = [];
-        persistSave(save);
-        updateHud(game);
-        renderBagModal();
-        showToast(game, `Продано ${count} рыб на рынке: +${sum} сер.!`);
+    const openMktBtn = el('btn-bag-open-market');
+    if (openMktBtn) {
+      openMktBtn.addEventListener('click', () => {
+        closeModal(ui.bagModal);
+        renderMarketModal();
+        openModal(el('market-modal'));
       });
     }
 
-    ui.bagList.querySelectorAll('[data-sell-keep]').forEach((btn) => {
+    ui.bagList.querySelectorAll('[data-release-keep]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        const idx = Number(btn.getAttribute('data-sell-keep'));
+        const idx = Number(btn.getAttribute('data-release-keep'));
         const item = save.keepnet[idx];
         if (!item) return;
-        const mp = getMarketPrice(item);
-        save.coins += mp;
         save.keepnet.splice(idx, 1);
+        save.releasedCount = (save.releasedCount || 0) + 1;
+        save.npcRep += 1;
         persistSave(save);
         updateHud(game);
         renderBagModal();
-        showToast(game, `Продано на рынке: ${item.name} (+${mp} сер.)`);
+        showToast(game, `Рыба «${item.name}» отпущена (+1 репутация).`);
       });
     });
 
@@ -2865,7 +3005,7 @@ export function createUIController(game, showErrorBanner) {
     bindClick('btn-home-locs', () => { renderLocationsModal(); openModal(ui.locModal); });
     bindClick('btn-home-shop', () => { renderShopBaits(); renderShopGearAndRepair(); setShopTab('baits'); openModal(ui.shopModal); });
     bindClick('btn-home-gear', () => { renderGearModal(); openModal(el('gear-modal')); });
-    bindClick('btn-home-market', () => { renderBagModal(); setBagTab('list'); openModal(ui.bagModal); });
+    bindClick('btn-home-market', () => { renderMarketModal(); openModal(el('market-modal')); });
     bindClick('btn-home-album', () => { renderBagModal(); setBagTab('album'); openModal(ui.bagModal); });
     bindClick('btn-home-records', () => { renderBagModal(); setBagTab('stats'); openModal(ui.bagModal); });
     bindClick('btn-home-quests', () => { renderQuestsMain(); setQuestsTab('main'); openModal(ui.questsModal); });

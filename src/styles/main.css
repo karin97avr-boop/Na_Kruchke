@@ -4053,3 +4053,126 @@ body.in-vk #app {
   75% { opacity: 1; }
   100% { transform: translate(var(--tx), var(--ty)) scale(1.15); opacity: 0; }
 }
+
+/* ===== ЭКРАН «ПРОДАЖА РЫБЫ» (РЫНОК В ИЗБЕ) ===== */
+.market-content {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.market-sec-title {
+  font-size: 11px;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #6b563e;
+  margin-top: 2px;
+}
+
+.market-opt-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: 12px;
+  background: rgba(255, 250, 238, 0.84);
+  border: 1.5px solid rgba(138, 114, 82, 0.36);
+}
+
+.market-opt-card.gold-tier {
+  background: linear-gradient(135deg, rgba(254, 243, 199, 0.92), rgba(253, 230, 138, 0.52));
+  border-color: rgba(217, 146, 28, 0.65);
+}
+
+.market-opt-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  background: rgba(51, 37, 24, 0.09);
+  border: 1px solid rgba(138, 114, 82, 0.3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  flex-shrink: 0;
+}
+
+.market-opt-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.market-opt-title {
+  font-size: 12.5px;
+  font-weight: 900;
+  color: #231f1a;
+  line-height: 1.2;
+}
+
+.market-opt-sub {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #5d4a34;
+  margin-top: 2px;
+}
+
+.market-opt-btn {
+  flex-shrink: 0;
+  padding: 7px 10px;
+  font-size: 11.5px;
+  min-width: 82px;
+}
+
+.market-orders-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.market-order-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 8px 8px;
+  border-radius: 12px;
+  background: rgba(255, 250, 238, 0.82);
+  border: 1.5px solid rgba(138, 114, 82, 0.34);
+  text-align: center;
+}
+
+.market-order-card.ready {
+  background: linear-gradient(180deg, rgba(236, 253, 245, 0.94), rgba(209, 250, 229, 0.72));
+  border-color: rgba(21, 128, 61, 0.6);
+  box-shadow: 0 2px 10px rgba(21, 128, 61, 0.16);
+}
+
+.market-order-img {
+  width: 86px;
+  height: 50px;
+  object-fit: contain;
+  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.2));
+}
+
+.market-order-name {
+  font-size: 12px;
+  font-weight: 900;
+  color: #231f1a;
+}
+
+.market-order-rew {
+  font-size: 11.5px;
+  font-weight: 900;
+  color: #8c5308;
+  background: rgba(217, 146, 28, 0.16);
+  border: 1px solid rgba(180, 118, 18, 0.38);
+  padding: 2px 8px;
+  border-radius: 99px;
+}
+
+.market-order-status {
+  font-size: 10px;
+  font-weight: 700;
+  color: #7c6244;
+}

@@ -1,4 +1,4 @@
-import { BAITS, BASE_BAITS, FISH_SPECIES, LINE_MODELS, REEL_MODELS, ROD_MODELS } from '../data/config.js';
+import { BAITS, BASE_BAITS, FISH_SPECIES, LINE_MODELS, LOCATIONS, REEL_MODELS, ROD_MODELS } from '../data/config.js';
 import { scheduleVkCloudSave } from './vkBridge.js';
 
 export const SAVE_KEY = 'quiet_bay_fishing_v7';
@@ -83,6 +83,7 @@ export function createDefaultSave() {
     keepnet: [],
     marketDate: '',
     marketDemand: [],
+    specialOrders: [],
     claimedAchievements: [],
     lastDailyDate: '',
     dailyStreak: 0,
@@ -109,6 +110,31 @@ export function ensureDailyMarket(save) {
   save.marketDemand = pool.slice(0, 3);
 }
 
+export function createSpecialOrder(save, excludeIds = []) {
+  const unlockedIds = (save.unlockedLocations || [0])
+    .map((idx) => LOCATIONS[idx]?.id)
+    .filter(Boolean);
+  let candidates = FISH_SPECIES.filter(
+    (sp) => !excludeIds.includes(sp.id) && sp.locs.some((l) => unlockedIds.includes(l))
+  );
+  if (!candidates.length) {
+    candidates = FISH_SPECIES.filter((sp) => !excludeIds.includes(sp.id));
+  }
+  const sp = candidates[Math.floor(Math.random() * candidates.length)] || FISH_SPECIES[0];
+  const mult = sp.rarity === 'epic' ? 2.8 : (sp.rarity === 'rare' ? 2.5 : 2.2);
+  const reward = Math.max(20, Math.round(sp.basePrice * mult));
+  return { speciesId: sp.id, name: sp.name, reward };
+}
+
+export function ensureSpecialOrders(save) {
+  if (!Array.isArray(save.specialOrders)) save.specialOrders = [];
+  save.specialOrders = save.specialOrders.filter((o) => o && FISH_SPECIES.some((sp) => sp.id === o.speciesId));
+  while (save.specialOrders.length < 4) {
+    const used = save.specialOrders.map((o) => o.speciesId);
+    save.specialOrders.push(createSpecialOrder(save, used));
+  }
+}
+
 export function normalizeSave(rawObj) {
   const save = createDefaultSave();
   if (rawObj && typeof rawObj === 'object') {
@@ -128,6 +154,7 @@ export function normalizeSave(rawObj) {
   if (!Array.isArray(save.bagHistory)) save.bagHistory = [];
   if (!Array.isArray(save.keepnet)) save.keepnet = [];
   if (!Array.isArray(save.marketDemand)) save.marketDemand = [];
+  if (!Array.isArray(save.specialOrders)) save.specialOrders = [];
   if (typeof save.hasRodPod !== 'boolean') save.hasRodPod = false;
   if (typeof save.hapticsOn !== 'boolean') save.hapticsOn = true;
   if (typeof save.gold !== 'number') save.gold = 0;

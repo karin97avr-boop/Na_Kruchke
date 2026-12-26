@@ -215,11 +215,12 @@ function rollBiteFish(game) {
   }
 
   const mObj = MORPHS[morph] || MORPHS.normal;
-  const gradePriceMult = isTrophy ? 1.8 : (isUndersize ? 0.5 : 1.0);
-  const price = Math.max(
-    5,
-    Math.round(chosen.basePrice * (0.65 + Math.pow(Math.max(0.1, weight), 0.72) * 0.85) * loc.mult * mObj.mult * gradePriceMult)
-  );
+  const price = isUndersize
+    ? Math.max(1, Math.min(5, Math.round(chosen.basePrice * 0.14 * loc.mult)))
+    : Math.max(
+        8,
+        Math.round(chosen.basePrice * (0.65 + Math.pow(Math.max(0.1, weight), 0.72) * 0.85) * loc.mult * mObj.mult * (isTrophy ? 1.8 : 1.0))
+      );
   return {
     id: chosen.id,
     name: chosen.name,
@@ -684,6 +685,7 @@ export function onCatchSuccess(game, usedNet, openTrophyModal) {
     seasonName: season.name,
     compareText,
     isSpecial: !!fish.isSpecial,
+    isUndersize: !!fish.isUndersize,
     isTrophy: !!fish.isTrophy,
     isFod,
     isNpcOrder,
@@ -735,24 +737,19 @@ export function resolvePendingCatch(game, action) {
     addSplash(game, game.W * 0.5, game.H * 0.62, 10);
     addFloatingText(game, `+${entry.xp} XP • +1 реп.`, game.W * 0.5, game.H * 0.46, '#34d399');
     showToast(game, `Отпущено на волю: +${entry.xp} XP и +1 репутация!`);
-  } else if (action === 'keep') {
+  } else {
     if (!Array.isArray(save.keepnet)) save.keepnet = [];
     const cap = getKeepnetCap(save);
     if (save.keepnet.length >= cap) {
-      save.coins += entry.price;
+      entry.released = true;
       addXp(game, entry.xp);
-      showToast(game, `Садок полон (${cap}/${cap}) — продано за +${entry.price} сер.`);
+      showToast(game, `Садок полон (${cap}/${cap})! Рыба отпущена (+${entry.xp} XP). Сдайте улов на Рынке в Избе.`);
     } else {
       save.keepnet.unshift(entry);
       addXp(game, entry.xp);
-      addFloatingText(game, `В САДОК (${save.keepnet.length}/${cap})`, game.W * 0.5, game.H * 0.46, '#34d399');
+      addFloatingText(game, `В САДОК (${save.keepnet.length}/${cap}) • +${entry.xp} XP`, game.W * 0.5, game.H * 0.46, '#34d399');
       showToast(game, `${entry.name} в садке (${save.keepnet.length}/${cap}) • +${entry.xp} XP`);
     }
-  } else {
-    save.coins += entry.price;
-    addXp(game, entry.xp);
-    addFloatingText(game, `+${entry.price} сер.  +${entry.xp} XP`, game.W * 0.5, game.H * 0.46, '#fbbf24');
-    showToast(game, `Продано: ${entry.name} (+${entry.price} сер.)`);
   }
 
   save.bagHistory.unshift(entry);
