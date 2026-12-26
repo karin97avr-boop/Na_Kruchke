@@ -1473,25 +1473,29 @@ export function renderFrame(ctx, game) {
         ctx.stroke();
       }
     } else if (game.state !== 'fighting') {
-      // Подводная тень подходящей рыбы перед и во время поклёвки
+      // Подводная тень подходящей рыбы перед и во время поклёвки (размер зависит от реального веса рыбы!)
       const fishApproaching =
         (game.state === 'waiting' && ((game.waitTimer > 0 && game.waitTimer < 2.2) || game.nibbleTimer > 0)) ||
         game.state === 'bite';
       if (fishApproaching) {
-        const approachPhase = game.state === 'bite' ? 1 : Math.max(0.15, 1 - (game.waitTimer || 0) / 2.2);
+        const refFish = game.pendingBiteFish || game.approachingFish;
+        const wKg = refFish && !refFish.isSpecial ? Math.max(0.2, refFish.weight || 0.6) : 0.7;
+        const shadowScale = Math.max(0.68, Math.min(2.15, 0.72 + Math.pow(wKg, 0.36) * 0.45));
+        const approachPhase = game.state === 'bite' || game.nibbleTimer > 0 ? 1 : Math.max(0.15, 1 - (game.waitTimer || 0) / 2.2);
         const sx = bx + Math.cos(elapsed * 2.4) * (18 * (1.15 - approachPhase * 0.7));
         const sy = by + 18 + Math.sin(elapsed * 2.1) * 5;
         ctx.save();
         ctx.translate(sx, sy);
         ctx.rotate(Math.sin(elapsed * 3.5) * 0.25);
+        ctx.scale(shadowScale, shadowScale);
         ctx.fillStyle = `rgba(6, 22, 34, ${(0.22 + approachPhase * 0.22).toFixed(2)})`;
         ctx.beginPath();
-        ctx.ellipse(0, 0, 12, 4.2, 0, 0, Math.PI * 2);
+        ctx.ellipse(0, 0, 11, 3.8, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.beginPath();
-        ctx.moveTo(-10, 0);
-        ctx.lineTo(-16, -4);
-        ctx.lineTo(-16, 4);
+        ctx.moveTo(-9, 0);
+        ctx.lineTo(-15, -3.8);
+        ctx.lineTo(-15, 3.8);
         ctx.closePath();
         ctx.fill();
         ctx.restore();

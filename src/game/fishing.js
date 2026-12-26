@@ -21,6 +21,7 @@ import {
   getRodModel,
   isFishAllowedForBait,
 } from '../data/config.js';
+import { getFishBehavior } from '../data/fishBehavior.js';
 import { safeVibrate } from '../systems/audio.js';
 import { ensureNpcOrder, persistSave } from '../systems/save.js';
 import { tapticImpact, tapticNotification } from '../systems/vkBridge.js';
@@ -131,12 +132,26 @@ export function computeWaterTempC(game) {
   return Math.max(1, base + nightDrop);
 }
 
+export function computePressureMm(game) {
+  if (game.rainIntensity > 0.25) return Math.round(738 + (1 - Math.min(1, game.rainIntensity)) * 9);
+  if ((game.fogIntensity || 0) > 0.25) return 751;
+  const tc = game.timeCycle || 0.45;
+  return tc > 0.3 && tc < 0.62 ? 764 : 756;
+}
+
+function getTimeSlot(game) {
+  const loc = LOCATIONS[game.save.selectedLocation] || LOCATIONS[0];
+  const tc = game.timeCycle || 0.45;
+  if (loc.id === 'nightpond' || tc > 0.76 || tc < 0.14) return 'night';
+  if (tc < 0.30) return 'dawn';
+  if (tc > 0.62) return 'sunset';
+  return 'day';
+}
+
 function getSpeciesBiteStyle(fish) {
   if (!fish || fish.isSpecial) return 'nibble';
-  if (['bream', 'crucian', 'tench'].includes(fish.id) && Math.random() < 0.45) return 'lift';
-  if (['carp', 'catfish', 'eel', 'grass_carp'].includes(fish.id)) return 'pull';
-  if (PREDATOR_IDS.includes(fish.id)) return 'plunge';
-  return 'nibble';
+  const bh = getFishBehavior(fish.id);
+  return bh.bite || 'nibble';
 }
 
 function rollBiteFish(game) {
@@ -191,49 +206,84 @@ function rollBiteFish(game) {
   const season = SEASONS[save.seasonIndex] || SEASONS[1];
   const isPlantBait = ['bread', 'corn', 'dough', 'boilie'].includes(baitId);
   const isAnimalBait = ['worm', 'maggot', 'bloodworm', 'nightcrawler', 'livebait'].includes(baitId);
+  const timeSlot = getTimeSlot(game);
+  const waterTemp = typeof game.waterTempC === 'number' ? game.waterTempC : computeWaterTempC(game);
+  const pressureMm = typeof game.pressureMm === 'number' ? game.pressureMm : computePressureMm(game);
+  const pressureBand = pressureMm < 749 ? 'low' : (pressureMm > 762 ? 'high' : 'stable');
+  const windStr = game.windStrength || 0;
+  const lineMaxKg = getLineModel(save.selectedLine).maxKg || 4;
+  const castDist = game.maxDist || 12;
+  const distZone = castDist < 11 ? 'near' : (castDist > 19 ? 'far' : 'mid');
+  const depthRatio = game.spotDepthCm > 0 ? (save.floatDepthCm || 150) / Math.max(60, game.spotDepthCm) : 0.6;
 
   for (const sp of candidates) {
-    let w = 3.5;
-    if (sp.baits.includes(baitId)) w *= 2.8;
+    const bh = getFishBehavior(sp.id);
+    // Базовая частотность вида (~72% common / ~22% rare / ~6% epic)
+    let w = bh.freq || 15;
+
+    // 1. Любимая наживка и сезон
+    if (sp.baits.includes(baitId)) w *= 2.4;
     if (season.id === 'summer' && isPlantBait && (sp.diet === 'peaceful' || sp.diet === 'carp')) w *= 1.2;
-    if ((season.id === 'spring' || season.id === 'autumn') && isAnimalBait) w *= 1.2;
-    if (baitId === 'nightcrawler' && (sp.id === 'catfish' || sp.id === 'eel' || sp.id === 'burbot' || sp.id === 'redtail_catfish') && (isNight || isRain)) w *= 2.5;
-    if (baitId === 'livebait' && (sp.id === 'pike' || sp.id === 'zander' || sp.id === 'catfish' || sp.id === 'taimen' || sp.id === 'arapaima' || sp.id === 'piranha' || sp.id === 'burbot' || sp.id === 'peacock_bass' || sp.id === 'redtail_catfish')) w *= 2.6;
-    if (baitId === 'bloodworm' && isWinterSeason(game) && (sp.id === 'perch' || sp.id === 'roach' || sp.id === 'bream' || sp.id === 'omul')) w *= 2.4;
-    if (baitId === 'mormyshka' && isWinterSeason(game)) w *= 2.2;
-    if (baitId === 'dough' && tackle.id === 'feeder' && (sp.id === 'carp' || sp.id === 'bream' || sp.id === 'crucian')) w *= 2.3;
-    if (baitId === 'boilie' && (sp.id === 'carp' || sp.id === 'bream' || sp.id === 'grass_carp' || sp.id === 'tench')) w *= 2.4;
-    if (baitId === 'spinner' && (sp.id === 'trout' || sp.id === 'grayling' || sp.id === 'perch' || sp.id === 'chub' || sp.id === 'omul' || sp.id === 'asp' || sp.id === 'char')) w *= 2.3;
-    if (baitId === 'wobbler' && PREDATOR_IDS.includes(sp.id)) w *= 2.2;
-    if (baitId === 'popper' && isJerkSpinning && (sp.id === 'pike' || sp.id === 'perch' || sp.id === 'chub' || sp.id === 'piranha' || sp.id === 'arapaima' || sp.id === 'asp' || sp.id === 'peacock_bass')) w *= 2.5;
-    if (baitId === 'twister' && (sp.id === 'zander' || sp.id === 'pike' || sp.id === 'catfish' || sp.id === 'trout' || sp.id === 'salmon' || sp.id === 'taimen')) w *= 2.2;
-    if (baitId === 'crank' && (sp.id === 'salmon' || sp.id === 'trout' || sp.id === 'zander' || sp.id === 'taimen' || sp.id === 'arapaima')) w *= 2.7;
-    if (isJerkSpinning && PREDATOR_IDS.includes(sp.id)) w *= 1.65;
-    if (!isWinterSeason(game) && tackle.id === 'spinning') {
-      if (PREDATOR_IDS.includes(sp.id) || sp.id === 'chub') w *= 3.2;
-      else w *= 0.25;
+    if ((season.id === 'spring' || season.id === 'autumn') && isAnimalBait) w *= 1.15;
+
+    // 2. Температура воды (°C)
+    const [tMin, tMax] = bh.temp;
+    if (waterTemp >= tMin && waterTemp <= tMax) {
+      w *= 1.45;
+    } else {
+      const tDiff = waterTemp < tMin ? tMin - waterTemp : waterTemp - tMax;
+      w *= tDiff <= 4 ? 0.8 : 0.35;
     }
-    if (!isWinterSeason(game) && tackle.id === 'feeder' && BOTTOM_SPECIES.includes(sp.id)) {
-      w *= 2.2;
+
+    // 3. Время суток
+    if (bh.times.includes(timeSlot)) w *= 1.5;
+    else if (timeSlot === 'night') w *= 0.25;
+    else w *= 0.65;
+
+    // 4. Погода / ветер
+    if (bh.weather === 'rain' && (isRain || windStr > 0.35)) w *= 1.35;
+    else if (bh.weather === 'calm' && !isRain && windStr <= 0.35) w *= 1.25;
+
+    // 5. Атмосферное давление
+    if (bh.pressure === pressureBand) w *= 1.3;
+    else if (bh.pressure !== 'any' && bh.pressure !== pressureBand) w *= 0.8;
+
+    // 6. Осторожность к толщине лески
+    if (bh.cautious) {
+      if (lineMaxKg <= 14) w *= 1.25;
+      else if (lineMaxKg >= 40) w *= 0.72;
     }
-    if (isNight && (sp.id === 'catfish' || sp.id === 'eel')) w *= 2.0;
-    if (inHotspot && sp.rarity !== 'common') w *= 1.8;
-    if (save.hasBoat && sp.rarity !== 'common') w *= 1.25;
-    // Глубина лова поплавком (поверхность / полводы / дно)
+
+    // 7. Дистанция заброса (берег / середина / дальняя бровка)
+    if (bh.dist === distZone) w *= 1.3;
+    else if (bh.dist !== 'any' && ((bh.dist === 'near' && distZone === 'far') || (bh.dist === 'far' && distZone === 'near'))) {
+      w *= 0.65;
+    }
+
+    // 8. Горизонт глубины (поплавок) + лежачий поплавок
     if (!isWinterSeason(game) && tackle.id === 'float' && game.spotDepthCm > 0) {
-      const ratio = (save.floatDepthCm || 150) / Math.max(60, game.spotDepthCm);
-      const isSurfaceSp = ['rudd', 'chub', 'asp', 'omul'].includes(sp.id);
-      const isBottomSp = ['carp', 'bream', 'crucian', 'tench', 'catfish', 'burbot', 'eel', 'redtail_catfish', 'grass_carp'].includes(sp.id);
-      if (ratio <= 0.42) {
-        if (isSurfaceSp) w *= 1.65;
-        else if (isBottomSp) w *= 0.55;
-      } else if (ratio >= 0.68) {
-        if (isBottomSp) w *= 1.65;
-        else if (isSurfaceSp) w *= 0.55;
+      const [dMin, dMax] = bh.depth;
+      if (game.bobberLying) {
+        w *= dMin >= 0.65 ? 1.0 : 0.15;
+      } else if (depthRatio >= dMin && depthRatio <= dMax) {
+        w *= 1.65;
       } else {
-        if (!isSurfaceSp && !isBottomSp) w *= 1.35;
+        w *= 0.55;
       }
     }
+
+    // 9. Снасть и спец-бонусы
+    if (isJerkSpinning && PREDATOR_IDS.includes(sp.id)) w *= 1.55;
+    if (!isWinterSeason(game) && tackle.id === 'spinning') {
+      if (PREDATOR_IDS.includes(sp.id) || sp.id === 'chub') w *= 2.8;
+      else w *= 0.2;
+    }
+    if (!isWinterSeason(game) && tackle.id === 'feeder' && BOTTOM_SPECIES.includes(sp.id)) {
+      w *= 2.0;
+    }
+    if (inHotspot && sp.rarity !== 'common') w *= 1.85;
+    if (save.hasBoat && sp.rarity !== 'common') w *= 1.25;
+
     for (let c = 0; c < Math.max(1, Math.round(w)); c++) pool.push(sp);
   }
 
@@ -289,10 +339,13 @@ function rollBiteFish(game) {
 
 function triggerBite(game) {
   game.isRetrieving = false;
-  game.pendingBiteFish = rollBiteFish(game);
+  game.pendingBiteFish = game.approachingFish || rollBiteFish(game);
+  game.approachingFish = null;
   game.biteStyle = getSpeciesBiteStyle(game.pendingBiteFish);
   game.state = 'bite';
-  game.biteTimer = game.biteStyle === 'plunge' ? 2.8 : 3.4;
+  const hookBonus = getHookModel(game.save.selectedHook).hookBonus || 1.0;
+  const baseWin = game.biteStyle === 'plunge' ? 2.7 : (game.biteStyle === 'lift' ? 3.5 : 3.2);
+  game.biteTimer = baseWin * hookBonus;
   game.sound.playBite();
   tapticImpact('light', game.save.hapticsOn);
   addRipple(game, game.bobberX, game.bobberY, game.biteStyle === 'plunge' ? 11 : 7);
@@ -432,6 +485,7 @@ export function executeCastToPoint(game, tx, ty) {
   const tackle = TACKLES[save.tackleIndex] || TACKLES[0];
   game.spotDepthCm = computeSpotDepthCm(game, depthRatio);
   game.waterTempC = computeWaterTempC(game);
+  game.pressureMm = computePressureMm(game);
   game.bobberLying = tackle.id === 'float' && (save.floatDepthCm || 150) > game.spotDepthCm + 15;
   const pierMult = save.hasPier ? 1.15 : 1.0;
   const feederDistMult = tackle.id === 'feeder' ? 1.2 : 1.0;
@@ -1228,10 +1282,16 @@ export function updateGame(game, dt, openTrophyModal) {
 
       const biteSkillMult = 1 + Math.min(20, save.skills?.bite || 0) * 0.02;
       const feederGearMult = tackle.id === 'feeder' ? (getFeederModel(save.selectedFeeder).biteBonus || 1.0) : 1.0;
+      const slot = getTimeSlot(game);
+      const timeMult = slot === 'dawn' || slot === 'sunset' ? 1.35 : (slot === 'night' ? 0.82 : 1.0);
+      const weatherMult = (game.rainIntensity > 0.2 || (game.fogIntensity || 0) > 0.25) ? 1.2 : 1.0;
+      const lyingMult = game.bobberLying ? 0.45 : 1.0;
       game.waitTimer =
-        ((2.2 + Math.random() * 3.4) * feederCalm) /
-        (tackle.biteBonus * feederGearMult * cornSpeed * baitMatchMult * biteSkillMult * (inSchool ? 1.45 : 1) * (game.zhorTimer > 0 ? 1.7 : 1) * chumMult * (inChase ? 1.65 : 1));
+        ((3.4 + Math.random() * 4.0) * feederCalm) /
+        (tackle.biteBonus * feederGearMult * cornSpeed * baitMatchMult * biteSkillMult * timeMult * weatherMult * lyingMult * (inSchool ? 1.45 : 1) * (game.zhorTimer > 0 ? 1.7 : 1) * chumMult * (inChase ? 1.65 : 1));
+      game.approachingFish = rollBiteFish(game);
       game.nibbleTimer = 0;
+      game.nibblePausesLeft = 0;
       game.didNibble = false;
       game.spinPauseWindow = 0;
       game.sound.playSplash();
@@ -1302,12 +1362,30 @@ export function updateGame(game, dt, openTrophyModal) {
         }
       }
     } else if (!isWinter && tackle.id === 'float' && game.nibbleTimer > 0) {
-      // Двухфазная поклёвка на поплавок: фаза 1 — лёгкие тычки (рано подсекать)
+      // 3-фазная поклёвка: фаза 2 — осторожная проба (тычки + возможная пауза у крупной/осторожной рыбы)
       game.nibbleTimer -= dt;
-      if (Math.random() < dt * 3.2) addRipple(game, game.bobberX, game.bobberY, 3);
-      ui.hintPill.textContent = 'Поплавок шевелится... ждите резкой поклёвки!';
+      if (Math.random() < dt * 3.5) addRipple(game, game.bobberX, game.bobberY, 3);
+      ui.hintPill.textContent = 'Рыба пробует наживку... не спешите с подсечкой!';
       if (game.nibbleTimer <= 0) {
-        triggerBite(game);
+        const appr = game.approachingFish;
+        const spObj = appr && !appr.isSpecial ? FISH_SPECIES.find((s) => s.id === appr.id) : null;
+        const bh = appr && !appr.isSpecial ? getFishBehavior(appr.id) : null;
+        const isFavBait = !spObj || spObj.baits.includes(save.selectedBait);
+
+        // Осторожная рыба может сделать короткую паузу перед решающей поклёвкой
+        if (game.nibblePausesLeft > 0) {
+          game.nibblePausesLeft -= 1;
+          game.waitTimer = 0.9 + Math.random() * 1.1;
+          ui.hintPill.textContent = 'Затихла... ждите продолжения поклёвки!';
+        } else if (!isFavBait && bh && Math.random() < Math.min(0.22, bh.shy * 0.35)) {
+          // 15% шанс, что рыба понюхала нелюбимую наживку и отошла
+          game.didNibble = false;
+          game.waitTimer = 2.6 + Math.random() * 2.6;
+          game.approachingFish = rollBiteFish(game);
+          ui.hintPill.textContent = 'Рыба понюхала наживку и отошла...';
+        } else {
+          triggerBite(game);
+        }
       }
     } else {
       game.waitTimer -= dt;
@@ -1315,7 +1393,10 @@ export function updateGame(game, dt, openTrophyModal) {
       if (game.waitTimer <= 0) {
         if (!isWinter && tackle.id === 'float' && !game.didNibble) {
           game.didNibble = true;
-          game.nibbleTimer = 0.95 + Math.random() * 0.95;
+          const appr = game.approachingFish;
+          const bh = appr && !appr.isSpecial ? getFishBehavior(appr.id) : null;
+          game.nibblePausesLeft = bh && bh.shy >= 0.45 && Math.random() < 0.55 ? 1 : 0;
+          game.nibbleTimer = 1.0 + Math.random() * 1.1;
           addRipple(game, game.bobberX, game.bobberY, 4);
         } else {
           triggerBite(game);

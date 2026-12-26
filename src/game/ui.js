@@ -350,6 +350,9 @@ export function createUIController(game, showErrorBanner) {
     } else if (game.state === 'waiting') {
       if (!isWinter && tackle.id === 'spinning') {
         game.isRetrieving = true;
+      } else if (!isWinter && tackle.id === 'float' && game.nibbleTimer > 0) {
+        addRipple(game, game.bobberX, game.bobberY, 10);
+        resetToIdle(game, 'Рано! Рыба испугалась — ждите уверенной поклёвки!');
       } else {
         resetToIdle(game, 'Снасть вымотана');
       }

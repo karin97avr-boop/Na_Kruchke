@@ -673,11 +673,14 @@ export function setActionUI(game) {
     if (showInfo) {
       const wt = el('wi-temp');
       const wd = el('wi-depth');
+      const wp = el('wi-press');
       const ww = el('wi-warn');
       const tempVal = typeof game.waterTempC === 'number' ? game.waterTempC : 15;
       const depthM = ((game.spotDepthCm || 200) / 100).toFixed(2);
+      const pressMm = typeof game.pressureMm === 'number' ? game.pressureMm : 756;
       if (wt) wt.textContent = `${tempVal > 0 ? '+' : ''}${tempVal}°C`;
       if (wd) wd.textContent = `${depthM} м`;
+      if (wp) wp.textContent = `${pressMm} мм`;
       if (ww) ww.classList.toggle('hidden', !(tackle.id === 'float' && game.bobberLying));
     }
   }
