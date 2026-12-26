@@ -548,18 +548,19 @@ export function onCatchSuccess(game, usedNet, openTrophyModal) {
   let isNewSpecies = false;
 
   // Опыт от редкости + реального веса + градации (незачёт / зачёт / трофей) + локации
-  let baseXp = 10;
+  // Обычная рыбёшка: 2–3 XP, редкая: 5–10 XP, трофей/эпик: 12–30 XP
+  let baseXp = 2;
   if (!fish.isSpecial) {
-    const rarityBase = fish.rarity === 'epic' ? 35 : (fish.rarity === 'rare' ? 20 : 10);
-    const weightXp = Math.round(Math.sqrt(Math.max(0.1, fish.weight)) * 12);
-    const gradeXpMult = fish.isTrophy ? 1.8 : (fish.isUndersize ? 0.7 : 1.0);
-    const locXpMult = 0.85 + loc.mult * 0.2;
-    baseXp = Math.max(8, Math.round((rarityBase + weightXp) * gradeXpMult * locXpMult));
+    const rarityBase = fish.rarity === 'epic' ? 9 : (fish.rarity === 'rare' ? 4 : 1.5);
+    const weightXp = Math.sqrt(Math.max(0.1, fish.weight)) * 1.6;
+    const gradeXpMult = fish.isTrophy ? 1.6 : (fish.isUndersize ? 0.7 : 1.0);
+    const locXpMult = 0.9 + loc.mult * 0.1;
+    baseXp = Math.max(2, Math.round((rarityBase + weightXp) * gradeXpMult * locXpMult));
 
     // Серия без сходов (Комбо: 3+ -> +10%, 5+ -> +20%, 10+ -> +30% XP)
     game.catchStreak = (game.catchStreak || 0) + 1;
     const streakMult = game.catchStreak >= 10 ? 1.3 : (game.catchStreak >= 5 ? 1.2 : (game.catchStreak >= 3 ? 1.1 : 1.0));
-    baseXp = Math.round(baseXp * streakMult);
+    baseXp = Math.max(2, Math.round(baseXp * streakMult));
   }
 
   if (isVipActive(save)) {
@@ -605,10 +606,10 @@ export function onCatchSuccess(game, usedNet, openTrophyModal) {
     const hadSpecies = Boolean(save.encyclopedia[fish.id] && save.encyclopedia[fish.id].count > 0);
     if (!hadSpecies) {
       isNewSpecies = true;
-      baseXp += 50; // Разовый бонус за открытие нового вида в альбоме
+      baseXp += 5; // Разовый бонус за открытие нового вида в альбоме
     }
     if (isNewRecord || isNewLocRecord) {
-      baseXp = Math.round(baseXp * 1.25); // +25% XP за новый рекорд
+      baseXp = Math.max(baseXp + 1, Math.round(baseXp * 1.15)); // +15% XP за новый рекорд
     }
 
     const enc = save.encyclopedia[fish.id] || { count: 0, maxW: 0, trophy: false, morph: 'normal' };
@@ -676,7 +677,7 @@ export function onCatchSuccess(game, usedNet, openTrophyModal) {
     weight: fish.weight,
     price,
     xp: baseXp,
-    releaseXp: Math.round(baseXp * 2.0),
+    releaseXp: Math.max(baseXp + 1, Math.round(baseXp * 1.5)),
     tackleId: tackleObj.id,
     tackleName: isWinterSeason(game) ? 'Зимняя удочка' : tackleObj.name,
     baitId: baitObj.id,
