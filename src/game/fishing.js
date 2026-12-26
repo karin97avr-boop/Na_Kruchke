@@ -548,19 +548,19 @@ export function onCatchSuccess(game, usedNet, openTrophyModal) {
   let isNewSpecies = false;
 
   // Опыт от редкости + реального веса + градации (незачёт / зачёт / трофей) + локации
-  // Обычная рыбёшка: 2–3 XP, редкая: 5–10 XP, трофей/эпик: 12–30 XP
-  let baseXp = 2;
+  // Плотва 0.5 кг: 1 XP, обычная 1–4 кг: 2–3 XP, редкая: 4–8 XP, трофей/эпик: 8–20 XP
+  let baseXp = 1;
   if (!fish.isSpecial) {
-    const rarityBase = fish.rarity === 'epic' ? 9 : (fish.rarity === 'rare' ? 4 : 1.5);
-    const weightXp = Math.sqrt(Math.max(0.1, fish.weight)) * 1.6;
+    const rarityBase = fish.rarity === 'epic' ? 6 : (fish.rarity === 'rare' ? 2.5 : 0.6);
+    const weightXp = Math.sqrt(Math.max(0.1, fish.weight)) * 1.0;
     const gradeXpMult = fish.isTrophy ? 1.6 : (fish.isUndersize ? 0.7 : 1.0);
     const locXpMult = 0.9 + loc.mult * 0.1;
-    baseXp = Math.max(2, Math.round((rarityBase + weightXp) * gradeXpMult * locXpMult));
+    baseXp = Math.max(1, Math.round((rarityBase + weightXp) * gradeXpMult * locXpMult));
 
     // Серия без сходов (Комбо: 3+ -> +10%, 5+ -> +20%, 10+ -> +30% XP)
     game.catchStreak = (game.catchStreak || 0) + 1;
     const streakMult = game.catchStreak >= 10 ? 1.3 : (game.catchStreak >= 5 ? 1.2 : (game.catchStreak >= 3 ? 1.1 : 1.0));
-    baseXp = Math.max(2, Math.round(baseXp * streakMult));
+    baseXp = Math.max(1, Math.round(baseXp * streakMult));
   }
 
   if (isVipActive(save)) {
@@ -606,7 +606,7 @@ export function onCatchSuccess(game, usedNet, openTrophyModal) {
     const hadSpecies = Boolean(save.encyclopedia[fish.id] && save.encyclopedia[fish.id].count > 0);
     if (!hadSpecies) {
       isNewSpecies = true;
-      baseXp += 5; // Разовый бонус за открытие нового вида в альбоме
+      baseXp += 3; // Разовый бонус за открытие нового вида в альбоме
     }
     if (isNewRecord || isNewLocRecord) {
       baseXp = Math.max(baseXp + 1, Math.round(baseXp * 1.15)); // +15% XP за новый рекорд
