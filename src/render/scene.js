@@ -561,74 +561,83 @@ function drawPlayerRod(ctx, game, rod, isNight) {
       ctx.restore();
     }
 
-    // Видимая оснастка на весу до заброса (леска -> поплавок -> грузик -> крючок с наживкой)
+    // Видимая оснастка на весу до заброса (реальные PNG: поплавок -> грузило -> крючок -> наживка)
     if (!isWinter && state === 'idle') {
       const sway = Math.sin(elapsed * 2.1) * 4;
       const lx = rod.tipX;
       const ly = rod.tipY;
+      const bobberImg = getCachedImage('./tackle/bobber.png');
+      const sinkerImg = getCachedImage('./tackle/sinker.png');
+      const hookImg = getCachedImage('./tackle/hook.png');
+      const baitImg = getCachedImage(`./baits/${save.selectedBait || 'worm'}.png`);
+
       ctx.save();
       ctx.strokeStyle = 'rgba(254, 240, 138, 0.85)';
       ctx.lineWidth = 1.25;
       ctx.beginPath();
       ctx.moveTo(lx, ly);
-      ctx.quadraticCurveTo(lx - 4 + sway * 0.4, ly + 62, lx - 6 + sway, ly + 126);
+      ctx.quadraticCurveTo(lx - 4 + sway * 0.4, ly + 66, lx - 6 + sway, ly + 132);
       ctx.stroke();
 
       if (tackle.id === 'float') {
-        // Поплавок на леске
-        const fx = lx - 2.5 + sway * 0.35;
+        // 1) Поплавок
+        const fx = lx - 2.5 + sway * 0.34;
         const fy = ly + 44;
-        ctx.fillStyle = '#dc2626';
-        ctx.beginPath();
-        ctx.ellipse(fx, fy - 4, 3.2, 5.5, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#f8fafc';
-        ctx.fillRect(fx - 2.8, fy - 1, 5.6, 3.2);
-        ctx.fillStyle = '#0f172a';
-        ctx.beginPath();
-        ctx.ellipse(fx, fy + 5, 2.8, 4.5, 0, 0, Math.PI * 2);
-        ctx.fill();
-        // Свинцовый грузик
+        if (bobberImg && bobberImg.naturalWidth > 0) {
+          const bh = 44;
+          const bw = bh * (bobberImg.naturalWidth / bobberImg.naturalHeight);
+          ctx.drawImage(bobberImg, fx - bw / 2, fy - bh / 2, bw, bh);
+        }
+        // 2) Грузило
         const sx = lx - 4.5 + sway * 0.72;
-        const sy = ly + 88;
-        ctx.fillStyle = '#64748b';
-        ctx.beginPath();
-        ctx.ellipse(sx, sy, 3.2, 4.4, 0, 0, Math.PI * 2);
-        ctx.fill();
-        // Крючок и наживка
+        const sy = ly + 92;
+        if (sinkerImg && sinkerImg.naturalWidth > 0) {
+          const sh = 17;
+          const sw = sh * (sinkerImg.naturalWidth / sinkerImg.naturalHeight);
+          ctx.drawImage(sinkerImg, sx - sw / 2, sy - sh / 2, sw, sh);
+        }
+        // 3) Крючок
         const hx = lx - 6 + sway;
-        const hy = ly + 126;
-        ctx.strokeStyle = '#cbd5e1';
-        ctx.lineWidth = 1.3;
-        ctx.beginPath();
-        ctx.moveTo(hx, hy - 6);
-        ctx.lineTo(hx, hy + 4);
-        ctx.arc(hx - 3.5, hy + 4, 3.5, 0, Math.PI);
-        ctx.stroke();
-        const baitColor = save.selectedBait === 'corn' ? '#facc15' : (save.selectedBait === 'maggot' || save.selectedBait === 'bread' ? '#fef3c7' : '#ef4444');
-        ctx.fillStyle = baitColor;
-        ctx.beginPath();
-        ctx.ellipse(hx - 3.5, hy + 8, 3.2, 2.2, 0.3, 0, Math.PI * 2);
-        ctx.fill();
+        const hy = ly + 130;
+        if (hookImg && hookImg.naturalWidth > 0) {
+          const hh = 19;
+          const hw = hh * (hookImg.naturalWidth / hookImg.naturalHeight);
+          ctx.drawImage(hookImg, hx - hw * 0.35, hy - 4, hw, hh);
+        }
+        // 4) Наживка на крючке
+        if (baitImg && baitImg.naturalWidth > 0) {
+          const bth = 16;
+          const btw = bth * (baitImg.naturalWidth / baitImg.naturalHeight);
+          ctx.drawImage(baitImg, hx - btw * 0.25, hy + 7, btw, bth);
+        }
       } else if (tackle.id === 'spinning') {
         const bx = lx - 6 + sway;
-        const by = ly + 96;
-        ctx.fillStyle = '#e2e8f0';
-        ctx.beginPath();
-        ctx.ellipse(bx, by, 4, 10, 0.15, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#ef4444';
-        ctx.beginPath();
-        ctx.arc(bx, by + 6, 2.5, 0, Math.PI * 2);
-        ctx.fill();
+        const by = ly + 98;
+        if (baitImg && baitImg.naturalWidth > 0) {
+          const lh = 26;
+          const lw = lh * (baitImg.naturalWidth / baitImg.naturalHeight);
+          ctx.drawImage(baitImg, bx - lw / 2, by - lh / 2, lw, lh);
+        }
       } else {
-        const bx = lx - 6 + sway;
-        const by = ly + 104;
+        const bx = lx - 5 + sway * 0.75;
+        const by = ly + 96;
         ctx.fillStyle = '#475569';
         ctx.fillRect(bx - 5, by - 8, 10, 14);
         ctx.strokeStyle = '#cbd5e1';
         ctx.lineWidth = 1;
         ctx.strokeRect(bx - 5, by - 8, 10, 14);
+        const hx = lx - 6 + sway;
+        const hy = ly + 128;
+        if (hookImg && hookImg.naturalWidth > 0) {
+          const hh = 18;
+          const hw = hh * (hookImg.naturalWidth / hookImg.naturalHeight);
+          ctx.drawImage(hookImg, hx - hw * 0.35, hy - 4, hw, hh);
+        }
+        if (baitImg && baitImg.naturalWidth > 0) {
+          const bth = 15;
+          const btw = bth * (baitImg.naturalWidth / baitImg.naturalHeight);
+          ctx.drawImage(baitImg, hx - btw * 0.25, hy + 6, btw, bth);
+        }
       }
       ctx.restore();
     }
@@ -1450,6 +1459,7 @@ export function renderFrame(ctx, game) {
         ctx.stroke();
       }
 
+      const bobberWaterImg = getCachedImage('./tackle/bobber.png');
       if (isSubmerged) {
         // Поплавок полностью ушёл под воду — видна только точка входа лески и круги
         ctx.fillStyle = 'rgba(224, 242, 254, 0.72)';
@@ -1460,71 +1470,46 @@ export function renderFrame(ctx, game) {
         // Поплавок ЛЕЖИТ на боку (слишком большая глубина или подъёмная поклёвка)
         ctx.save();
         ctx.translate(bx, by + 1);
-        ctx.rotate(Math.sin(elapsed * 3) * 0.06);
-        // Тень на воде
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.28)';
+        ctx.rotate(Math.PI * 0.5 + Math.sin(elapsed * 3) * 0.05);
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.24)';
         ctx.beginPath();
-        ctx.ellipse(0, 3, 13, 3.2, 0, 0, Math.PI * 2);
+        ctx.ellipse(3, 0, 3.4, 14, 0, 0, Math.PI * 2);
         ctx.fill();
-        // Горизонтальный корпус (чёрный / белый / красный + антенна)
-        ctx.fillStyle = '#0f172a';
-        ctx.beginPath();
-        ctx.ellipse(-7, 0, 5.5, 3.2, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#f8fafc';
-        ctx.fillRect(-3.5, -3, 4.2, 6);
-        ctx.fillStyle = isNight ? '#4ade80' : '#ef4444';
-        ctx.beginPath();
-        ctx.ellipse(3, 0, 4.5, 2.8, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = isNight ? '#4ade80' : '#ef4444';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(6, 0);
-        ctx.lineTo(15, 0);
-        ctx.stroke();
+        if (bobberWaterImg && bobberWaterImg.naturalWidth > 0) {
+          const bh = 36;
+          const bw = bh * (bobberWaterImg.naturalWidth / bobberWaterImg.naturalHeight);
+          ctx.drawImage(bobberWaterImg, -bw / 2, -bh / 2, bw, bh);
+        }
         ctx.restore();
-      } else {
-        // Стоячий красно-бело-чёрный поплавок с чётким отражением в воде
-        const tilt = game.state === 'bite' ? Math.sin(elapsed * 20) * 0.22 : Math.sin(elapsed * 2.2) * 0.04;
+      } else if (bobberWaterImg && bobberWaterImg.naturalWidth > 0) {
+        // Стоячий фотореалистичный поплавок с отражением в воде (нижняя часть погружена под ватерлинию)
+        const tilt = game.state === 'bite' ? Math.sin(elapsed * 20) * 0.2 : Math.sin(elapsed * 2.2) * 0.035;
+        const bh = 42;
+        const bw = bh * (bobberWaterImg.naturalWidth / bobberWaterImg.naturalHeight);
+        const waterlineFrac = 0.52; // до белой полосы — выше воды, чёрная часть — в воде
+        const aboveH = bh * waterlineFrac;
+
+        // Отражение надводной части в воде
         ctx.save();
-        ctx.translate(bx, by);
+        ctx.translate(bx, by + 1);
+        ctx.scale(1, -0.55);
+        ctx.globalAlpha = 0.34;
+        ctx.drawImage(
+          bobberWaterImg,
+          0, 0, bobberWaterImg.naturalWidth, bobberWaterImg.naturalHeight * waterlineFrac,
+          -bw / 2, -aboveH, bw, aboveH
+        );
+        ctx.restore();
+
+        // Надводная часть поплавка
+        ctx.save();
+        ctx.translate(bx, by + 1);
         ctx.rotate(tilt);
-
-        // Отражение поплавка и антенны в воде
-        ctx.strokeStyle = isNight ? 'rgba(74, 222, 128, 0.36)' : 'rgba(239, 68, 68, 0.38)';
-        ctx.lineWidth = 2.2;
-        ctx.beginPath();
-        ctx.moveTo(0, 2);
-        ctx.lineTo(Math.sin(elapsed * 4) * 1.1, 15);
-        ctx.stroke();
-
-        // Нижняя часть тела (чёрная + белая полоса)
-        ctx.fillStyle = '#0f172a';
-        ctx.beginPath();
-        ctx.ellipse(0, 2, 3.4, 4.2, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#f8fafc';
-        ctx.fillRect(-3.1, -1.5, 6.2, 2.6);
-
-        // Верхняя красная часть + яркая антенна
-        ctx.fillStyle = isNight ? '#4ade80' : '#ef4444';
-        ctx.beginPath();
-        ctx.ellipse(0, -3.5, 3.4, 4.2, 0, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.strokeStyle = isNight ? '#4ade80' : '#ef4444';
-        ctx.lineWidth = 2.1;
-        ctx.beginPath();
-        ctx.moveTo(0, -6);
-        ctx.lineTo(0, -17);
-        ctx.stroke();
-
-        // Жёлтый кончик антенны
-        ctx.fillStyle = '#fde047';
-        ctx.beginPath();
-        ctx.arc(0, -17.5, 1.4, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.drawImage(
+          bobberWaterImg,
+          0, 0, bobberWaterImg.naturalWidth, bobberWaterImg.naturalHeight * waterlineFrac,
+          -bw / 2, -aboveH, bw, aboveH
+        );
         ctx.restore();
       }
     }

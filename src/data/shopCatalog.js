@@ -72,11 +72,11 @@ export const CATALOG_LINES = [
 ];
 
 export const CATALOG_HOOKS = [
-  { id: 'hook_1', cat: 'hooks', name: 'Крючок «Старт» №8', minLevel: 1, escapePct: 12, hookBonus: 1.0, cost: 0, goldCost: 0, desc: 'Обычный базовый крючок для поплавка и донки' },
-  { id: 'hook_2', cat: 'hooks', name: 'Острый «Коготь» №6', minLevel: 2, escapePct: 8, hookBonus: 1.06, cost: 75, goldCost: toGold(75), desc: 'Надёжнее держит рыбу при подсечке (-4% схода)' },
-  { id: 'hook_3', cat: 'hooks', name: 'Карповый «Титан» №4', minLevel: 5, escapePct: 5, hookBonus: 1.12, cost: 260, goldCost: toGold(260), desc: 'Кованая сталь для карпа и леща (-7% схода)' },
-  { id: 'hook_4', cat: 'hooks', name: 'Мастер «Идеал-1»', minLevel: 9, escapePct: 3, hookBonus: 1.18, cost: 780, goldCost: toGold(780), desc: 'Лазерная заточка, +18% окно подсечки' },
-  { id: 'hook_5', cat: 'hooks', name: 'Трофейный «Идеал-2»', minLevel: 14, escapePct: 1, hookBonus: 1.26, cost: 2200, goldCost: toGold(2200), desc: 'Почти нулевой сход даже на гигантах' },
+  { id: 'hook_1', cat: 'hooks', name: 'Крючок «Старт» №8', minLevel: 1, escapePct: 12, hookBonus: 1.0, cost: 0, goldCost: 0, icon: './tackle/hook.png', desc: 'Обычный базовый крючок для поплавка и донки' },
+  { id: 'hook_2', cat: 'hooks', name: 'Острый «Коготь» №6', minLevel: 2, escapePct: 8, hookBonus: 1.06, cost: 75, goldCost: toGold(75), icon: './tackle/hook.png', desc: 'Надёжнее держит рыбу при подсечке (-4% схода)' },
+  { id: 'hook_3', cat: 'hooks', name: 'Карповый «Титан» №4', minLevel: 5, escapePct: 5, hookBonus: 1.12, cost: 260, goldCost: toGold(260), icon: './tackle/hook.png', desc: 'Кованая сталь для карпа и леща (-7% схода)' },
+  { id: 'hook_4', cat: 'hooks', name: 'Мастер «Идеал-1»', minLevel: 9, escapePct: 3, hookBonus: 1.18, cost: 780, goldCost: toGold(780), icon: './tackle/hook.png', desc: 'Лазерная заточка, +18% окно подсечки' },
+  { id: 'hook_5', cat: 'hooks', name: 'Трофейный «Идеал-2»', minLevel: 14, escapePct: 1, hookBonus: 1.26, cost: 2200, goldCost: toGold(2200), icon: './tackle/hook.png', desc: 'Почти нулевой сход даже на гигантах' },
 ];
 
 export const CATALOG_LEADERS = [
