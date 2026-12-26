@@ -596,34 +596,37 @@ function drawPlayerRod(ctx, game, rod, isNight) {
           const sw = sh * (sinkerImg.naturalWidth / sinkerImg.naturalHeight);
           ctx.drawImage(sinkerImg, sx - sw / 2, sy - sh / 2, sw, sh);
         }
-        // 3) Крючок и 4) Наживка (пропорционально поплавку и грузилу)
+        // 3) Крючок и 4) Наживка (единый компактный бокс по ширине и высоте)
         const hx = lx - 6 + sway;
         const hy = ly + 130;
         const baitHasOwnHook = ['corn', 'bread', 'boilie'].includes(save.selectedBait);
         if (baitHasOwnHook) {
           if (baitImg && baitImg.naturalWidth > 0) {
-            const bth = 19;
-            const btw = bth * (baitImg.naturalWidth / baitImg.naturalHeight);
+            const sc = Math.min(14 / baitImg.naturalWidth, 18 / baitImg.naturalHeight);
+            const btw = baitImg.naturalWidth * sc;
+            const bth = baitImg.naturalHeight * sc;
             ctx.drawImage(baitImg, hx - btw * 0.5, hy - 3, btw, bth);
           }
         } else {
           if (hookImg && hookImg.naturalWidth > 0) {
-            const hh = 15;
+            const hh = 14;
             const hw = hh * (hookImg.naturalWidth / hookImg.naturalHeight);
             ctx.drawImage(hookImg, hx - hw * 0.35, hy - 3, hw, hh);
           }
           if (baitImg && baitImg.naturalWidth > 0) {
-            const bth = 10;
-            const btw = bth * (baitImg.naturalWidth / baitImg.naturalHeight);
-            ctx.drawImage(baitImg, hx - btw * 0.2, hy + 6, btw, bth);
+            const sc = Math.min(11 / baitImg.naturalWidth, 10 / baitImg.naturalHeight);
+            const btw = baitImg.naturalWidth * sc;
+            const bth = baitImg.naturalHeight * sc;
+            ctx.drawImage(baitImg, hx - btw * 0.25, hy + 5.5, btw, bth);
           }
         }
       } else if (tackle.id === 'spinning') {
         const bx = lx - 6 + sway;
         const by = ly + 98;
         if (baitImg && baitImg.naturalWidth > 0) {
-          const lh = 22;
-          const lw = lh * (baitImg.naturalWidth / baitImg.naturalHeight);
+          const sc = Math.min(18 / baitImg.naturalWidth, 18 / baitImg.naturalHeight);
+          const lw = baitImg.naturalWidth * sc;
+          const lh = baitImg.naturalHeight * sc;
           ctx.drawImage(baitImg, bx - lw / 2, by - lh / 2, lw, lh);
         }
       } else {
@@ -639,20 +642,22 @@ function drawPlayerRod(ctx, game, rod, isNight) {
         const baitHasOwnHook = ['corn', 'bread', 'boilie'].includes(save.selectedBait);
         if (baitHasOwnHook) {
           if (baitImg && baitImg.naturalWidth > 0) {
-            const bth = 18;
-            const btw = bth * (baitImg.naturalWidth / baitImg.naturalHeight);
+            const sc = Math.min(13 / baitImg.naturalWidth, 17 / baitImg.naturalHeight);
+            const btw = baitImg.naturalWidth * sc;
+            const bth = baitImg.naturalHeight * sc;
             ctx.drawImage(baitImg, hx - btw * 0.5, hy - 3, btw, bth);
           }
         } else {
           if (hookImg && hookImg.naturalWidth > 0) {
-            const hh = 14;
+            const hh = 13.5;
             const hw = hh * (hookImg.naturalWidth / hookImg.naturalHeight);
             ctx.drawImage(hookImg, hx - hw * 0.35, hy - 3, hw, hh);
           }
           if (baitImg && baitImg.naturalWidth > 0) {
-            const bth = 9.5;
-            const btw = bth * (baitImg.naturalWidth / baitImg.naturalHeight);
-            ctx.drawImage(baitImg, hx - btw * 0.2, hy + 5.5, btw, bth);
+            const sc = Math.min(10.5 / baitImg.naturalWidth, 9.5 / baitImg.naturalHeight);
+            const btw = baitImg.naturalWidth * sc;
+            const bth = baitImg.naturalHeight * sc;
+            ctx.drawImage(baitImg, hx - btw * 0.25, hy + 5, btw, bth);
           }
         }
       }
