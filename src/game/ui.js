@@ -1428,10 +1428,8 @@ export function createUIController(game, showErrorBanner) {
         const isEmpty = btn.getAttribute('data-empty') === '1';
         if (isEmpty) {
           closeBaitDropdown();
-          shopBaitCat = BAITS[bid]?.cat || 'all';
-          renderShopBaits();
-          renderShopGearAndRepair();
-          setShopTab('baits');
+          const bCat = BAITS[bid]?.cat;
+          setShopTab(bCat === 'spoons' || bCat === 'lures' ? 'lures' : 'baits');
           openModal(ui.shopModal);
           return;
         }

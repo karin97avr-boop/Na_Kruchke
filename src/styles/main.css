@@ -4180,23 +4180,24 @@ body.in-vk #app {
 /* ===== ТАБЛО ТЕМПЕРАТУРЫ И ГЛУБИНЫ В ТОЧКЕ ===== */
 .water-info-pill {
   position: absolute;
-  top: calc(max(8px, env(safe-area-inset-top)) + 56px);
-  right: 10px;
+  top: calc(max(8px, env(safe-area-inset-top)) + 52px);
+  left: 50%;
+  transform: translateX(-50%);
   z-index: 16;
-  padding: 5px 9px;
-  border-radius: 10px;
+  padding: 4px 10px;
+  border-radius: 99px;
   display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 78px;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  white-space: nowrap;
   pointer-events: none;
 }
 
 .wi-row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 6px;
+  gap: 4px;
   font-size: 11px;
   color: #e2e8f0;
 }
@@ -4207,14 +4208,13 @@ body.in-vk #app {
 }
 
 .wi-warn {
-  margin-top: 2px;
   font-size: 9.5px;
   font-weight: 800;
   color: #fde047;
   text-align: center;
-  background: rgba(217, 119, 6, 0.35);
-  border-radius: 5px;
-  padding: 1px 4px;
+  background: rgba(217, 119, 6, 0.45);
+  border-radius: 99px;
+  padding: 1px 6px;
 }
 
 /* ===== ДВОЙНАЯ ШКАЛА НАГРУЗКИ (УДОЧКА / ЛЕСКА) ===== */
