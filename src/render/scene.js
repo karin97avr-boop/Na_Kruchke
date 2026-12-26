@@ -569,6 +569,8 @@ function drawPlayerRod(ctx, game, rod, isNight) {
       const bobberImg = getCachedImage('./tackle/bobber.png');
       const sinkerImg = getCachedImage('./tackle/sinker.png');
       const hookImg = getCachedImage('./tackle/hook.png');
+      const leaderImg = getCachedImage('./tackle/leader.png');
+      const feederImg = getCachedImage('./tackle/feeder.png');
       const baitImg = getCachedImage(`./baits/${save.selectedBait || 'worm'}.png`);
 
       ctx.save();
@@ -576,7 +578,8 @@ function drawPlayerRod(ctx, game, rod, isNight) {
       ctx.lineWidth = 1.25;
       ctx.beginPath();
       ctx.moveTo(lx, ly);
-      ctx.quadraticCurveTo(lx - 4 + sway * 0.4, ly + 66, lx - 6 + sway, ly + 132);
+      const rigEndY = tackle.id === 'spinning' ? ly + 98 : ly + 132;
+      ctx.quadraticCurveTo(lx - 4 + sway * 0.4, (ly + rigEndY) * 0.5, lx - 6 + sway, rigEndY);
       ctx.stroke();
 
       if (tackle.id === 'float') {
@@ -621,24 +624,33 @@ function drawPlayerRod(ctx, game, rod, isNight) {
           }
         }
       } else if (tackle.id === 'spinning') {
+        // Поводок с вертлюжком и карабином -> спиннинговая приманка
+        const ldx = lx - 4.5 + sway * 0.68;
+        const ldy = ly + 48;
+        if (leaderImg && leaderImg.naturalWidth > 0) {
+          const ldh = 52;
+          const ldw = ldh * (leaderImg.naturalWidth / leaderImg.naturalHeight);
+          ctx.drawImage(leaderImg, ldx - ldw / 2, ldy, ldw, ldh);
+        }
         const bx = lx - 6 + sway;
-        const by = ly + 98;
+        const by = ly + 106;
         if (baitImg && baitImg.naturalWidth > 0) {
           const sc = Math.min(18 / baitImg.naturalWidth, 18 / baitImg.naturalHeight);
           const lw = baitImg.naturalWidth * sc;
           const lh = baitImg.naturalHeight * sc;
-          ctx.drawImage(baitImg, bx - lw / 2, by - lh / 2, lw, lh);
+          ctx.drawImage(baitImg, bx - lw / 2, by - lh * 0.35, lw, lh);
         }
       } else {
-        const bx = lx - 5 + sway * 0.75;
-        const by = ly + 96;
-        ctx.fillStyle = '#475569';
-        ctx.fillRect(bx - 5, by - 8, 10, 14);
-        ctx.strokeStyle = '#cbd5e1';
-        ctx.lineWidth = 1;
-        ctx.strokeRect(bx - 5, by - 8, 10, 14);
+        // Фидерная кормушка -> поводок -> крючок -> наживка
+        const bx = lx - 4.5 + sway * 0.72;
+        const by = ly + 92;
+        if (feederImg && feederImg.naturalWidth > 0) {
+          const fh = 26;
+          const fw = fh * (feederImg.naturalWidth / feederImg.naturalHeight);
+          ctx.drawImage(feederImg, bx - fw / 2, by - fh / 2, fw, fh);
+        }
         const hx = lx - 6 + sway;
-        const hy = ly + 128;
+        const hy = ly + 130;
         const baitHasOwnHook = ['corn', 'bread', 'boilie'].includes(save.selectedBait);
         if (baitHasOwnHook) {
           if (baitImg && baitImg.naturalWidth > 0) {
@@ -1408,23 +1420,47 @@ export function renderFrame(ctx, game) {
         ctx.ellipse(bx, by, 5, 2.2, Math.sin(elapsed * 24) * 0.5, 0, Math.PI * 2);
         ctx.fill();
       } else {
-        // Реалистичный блестящий воблер/блесна с бликом на воде
-        ctx.fillStyle = 'rgba(248, 250, 252, 0.82)';
-        ctx.beginPath();
-        ctx.ellipse(bx, by, 6, 2.2, Math.sin(elapsed * 14) * 0.3, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = 'rgba(251, 191, 36, 0.65)';
-        ctx.beginPath();
-        ctx.arc(bx + 2, by, 1.5, 0, Math.PI * 2);
-        ctx.fill();
+        // Реальная блесна/воблер на воде с лёгким пенистым следом
+        const lureImg = getCachedImage(`./baits/${save.selectedBait || 'spinner'}.png`);
+        if (game.isRetrieving) {
+          ctx.strokeStyle = 'rgba(224, 242, 254, 0.45)';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(bx - 10, by - 4);
+          ctx.lineTo(bx, by);
+          ctx.lineTo(bx - 10, by + 4);
+          ctx.stroke();
+        }
+        if (lureImg && lureImg.naturalWidth > 0) {
+          const sc = Math.min(16 / lureImg.naturalWidth, 14 / lureImg.naturalHeight);
+          const lw = lureImg.naturalWidth * sc;
+          const lh = lureImg.naturalHeight * sc;
+          ctx.save();
+          ctx.translate(bx, by);
+          ctx.rotate(Math.sin(elapsed * 14) * 0.2);
+          ctx.drawImage(lureImg, -lw / 2, -lh / 2, lw, lh);
+          ctx.restore();
+        } else {
+          ctx.fillStyle = 'rgba(248, 250, 252, 0.82)';
+          ctx.beginPath();
+          ctx.ellipse(bx, by, 6, 2.2, Math.sin(elapsed * 14) * 0.3, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
     } else if (!isWinter && tackle.id === 'feeder' && game.state !== 'fighting') {
       if (game.state === 'casting') {
-        // Полёт кормушки-грузила при забросе донки
-        ctx.fillStyle = '#475569';
-        ctx.beginPath();
-        ctx.ellipse(bx, by, 4.5, 3, 0.3, 0, Math.PI * 2);
-        ctx.fill();
+        // Полёт реальной фидерной кормушки при забросе донки
+        const fImg = getCachedImage('./tackle/feeder.png');
+        if (fImg && fImg.naturalWidth > 0) {
+          const fh = 16;
+          const fw = fh * (fImg.naturalWidth / fImg.naturalHeight);
+          ctx.drawImage(fImg, bx - fw / 2, by - fh / 2, fw, fh);
+        } else {
+          ctx.fillStyle = '#475569';
+          ctx.beginPath();
+          ctx.ellipse(bx, by, 4.5, 3, 0.3, 0, Math.PI * 2);
+          ctx.fill();
+        }
       } else {
         // Донка на дне: без поплавка — только точка входа лески в воду и круги при поклёвке
         const pulse = game.state === 'bite' ? Math.abs(Math.sin(elapsed * 20)) : 0;

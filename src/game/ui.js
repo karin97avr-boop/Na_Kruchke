@@ -808,7 +808,7 @@ export function createUIController(game, showErrorBanner) {
     const fourthSlot = activeTackle.id === 'spinning'
       ? {
           kind: 'Поводок (для спиннинга)',
-          icon: '➰',
+          img: './tackle/leader.png',
           name: leader.name,
           stat: `Шанс схода: ${leader.escapePct}% • Защита +${Math.round((1 - leader.resistBonus) * 100)}%`,
           shopCat: 'leaders',
@@ -817,7 +817,7 @@ export function createUIController(game, showErrorBanner) {
       : (activeTackle.id === 'feeder'
         ? {
             kind: 'Кормушка (для донки)',
-            icon: '🧺',
+            img: './tackle/feeder.png',
             name: feeder.name,
             stat: `Клёв +${Math.round((feeder.biteBonus - 1) * 100)}% • Вес +${Math.round((feeder.weightBonus - 1) * 100)}%`,
             shopCat: 'feeders',
@@ -825,7 +825,7 @@ export function createUIController(game, showErrorBanner) {
           }
         : {
             kind: 'Крючок (для поплавка)',
-            icon: '🪝',
+            img: './tackle/hook.png',
             name: hook.name,
             stat: `Шанс схода: ${hook.escapePct}% • Подсечка +${Math.round((hook.hookBonus - 1) * 100)}%`,
             shopCat: 'hooks',
@@ -864,7 +864,7 @@ export function createUIController(game, showErrorBanner) {
       fourthSlot,
       {
         kind: activeTackle.id === 'spinning' ? 'Спиннинговая приманка' : 'Наживка',
-        icon: curBait.icon || '🪱',
+        img: `./baits/${curBait.id}.png`,
         name: curBait.name,
         stat: `В наличии: ${baitStock}`,
         shopCat: baitShopCat,

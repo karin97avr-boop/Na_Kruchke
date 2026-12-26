@@ -80,19 +80,19 @@ export const CATALOG_HOOKS = [
 ];
 
 export const CATALOG_LEADERS = [
-  { id: 'leader_1', cat: 'leaders', name: 'Поводок «Нейлон»', minLevel: 1, escapePct: 12, resistBonus: 1.0, cost: 0, goldCost: 0, desc: 'Базовый поводок для спиннинга' },
-  { id: 'leader_2', cat: 'leaders', name: 'Флюр-поводок «Щука»', minLevel: 3, escapePct: 8, resistBonus: 0.94, cost: 120, goldCost: toGold(120), desc: 'Снижает натяжение на рывках хищника (-6%)' },
-  { id: 'leader_3', cat: 'leaders', name: 'Сталь «Стингер»', minLevel: 6, escapePct: 5, resistBonus: 0.88, cost: 420, goldCost: toGold(420), desc: 'Защита от острых зубов щуки и пираньи (-12%)' },
-  { id: 'leader_4', cat: 'leaders', name: 'Карбон-Стелс Pro', minLevel: 10, escapePct: 2, resistBonus: 0.82, cost: 1350, goldCost: toGold(1350), desc: 'Незаметный и сверхпрочный (-18% натяжения)' },
-  { id: 'leader_5', cat: 'leaders', name: 'Титан «Хищник X»', minLevel: 15, escapePct: 0.5, resistBonus: 0.75, cost: 3600, goldCost: toGold(3600), desc: 'Лучший поводок на тайменя и арапайму (-25%)' },
+  { id: 'leader_1', cat: 'leaders', name: 'Поводок «Нейлон»', minLevel: 1, escapePct: 12, resistBonus: 1.0, cost: 0, goldCost: 0, icon: './tackle/leader.png', desc: 'Базовый поводок для спиннинга' },
+  { id: 'leader_2', cat: 'leaders', name: 'Флюр-поводок «Щука»', minLevel: 3, escapePct: 8, resistBonus: 0.94, cost: 120, goldCost: toGold(120), icon: './tackle/leader.png', desc: 'Снижает натяжение на рывках хищника (-6%)' },
+  { id: 'leader_3', cat: 'leaders', name: 'Сталь «Стингер»', minLevel: 6, escapePct: 5, resistBonus: 0.88, cost: 420, goldCost: toGold(420), icon: './tackle/leader.png', desc: 'Защита от острых зубов щуки и пираньи (-12%)' },
+  { id: 'leader_4', cat: 'leaders', name: 'Карбон-Стелс Pro', minLevel: 10, escapePct: 2, resistBonus: 0.82, cost: 1350, goldCost: toGold(1350), icon: './tackle/leader.png', desc: 'Незаметный и сверхпрочный (-18% натяжения)' },
+  { id: 'leader_5', cat: 'leaders', name: 'Титан «Хищник X»', minLevel: 15, escapePct: 0.5, resistBonus: 0.75, cost: 3600, goldCost: toGold(3600), icon: './tackle/leader.png', desc: 'Лучший поводок на тайменя и арапайму (-25%)' },
 ];
 
 export const CATALOG_FEEDERS = [
-  { id: 'feeder_1', cat: 'feeders', name: 'Пружина «Старт»', minLevel: 1, biteBonus: 1.0, weightBonus: 1.0, cost: 0, goldCost: 0, desc: 'Простая донная кормушка' },
-  { id: 'feeder_2', cat: 'feeders', name: 'Клетка «Песок»', minLevel: 5, biteBonus: 1.12, weightBonus: 1.04, cost: 160, goldCost: toGold(160), desc: '+12% к скорости клёва на донке' },
-  { id: 'feeder_3', cat: 'feeders', name: 'Метод «Гравий»', minLevel: 8, biteBonus: 1.24, weightBonus: 1.08, cost: 540, goldCost: toGold(540), desc: '+24% к клёву и +8% к весу на донке' },
-  { id: 'feeder_4', cat: 'feeders', name: 'Флэт «Скала-Pro»', minLevel: 12, biteBonus: 1.36, weightBonus: 1.14, cost: 1650, goldCost: toGold(1650), desc: '+36% к клёву и +14% к весу трофеев' },
-  { id: 'feeder_5', cat: 'feeders', name: 'Карповая «Мастер X»', minLevel: 16, biteBonus: 1.5, weightBonus: 1.2, cost: 4200, goldCost: toGold(4200), desc: 'Максимальный прикорм (+50% клёв, +20% вес)' },
+  { id: 'feeder_1', cat: 'feeders', name: 'Пружина «Старт»', minLevel: 1, biteBonus: 1.0, weightBonus: 1.0, cost: 0, goldCost: 0, icon: './tackle/feeder.png', desc: 'Простая донная кормушка' },
+  { id: 'feeder_2', cat: 'feeders', name: 'Клетка «Песок»', minLevel: 5, biteBonus: 1.12, weightBonus: 1.04, cost: 160, goldCost: toGold(160), icon: './tackle/feeder.png', desc: '+12% к скорости клёва на донке' },
+  { id: 'feeder_3', cat: 'feeders', name: 'Метод «Гравий»', minLevel: 8, biteBonus: 1.24, weightBonus: 1.08, cost: 540, goldCost: toGold(540), icon: './tackle/feeder.png', desc: '+24% к клёву и +8% к весу на донке' },
+  { id: 'feeder_4', cat: 'feeders', name: 'Флэт «Скала-Pro»', minLevel: 12, biteBonus: 1.36, weightBonus: 1.14, cost: 1650, goldCost: toGold(1650), icon: './tackle/feeder.png', desc: '+36% к клёву и +14% к весу трофеев' },
+  { id: 'feeder_5', cat: 'feeders', name: 'Карповая «Мастер X»', minLevel: 16, biteBonus: 1.5, weightBonus: 1.2, cost: 4200, goldCost: toGold(4200), icon: './tackle/feeder.png', desc: 'Максимальный прикорм (+50% клёв, +20% вес)' },
 ];
 
 export const CATALOG_ACCESSORIES = [
