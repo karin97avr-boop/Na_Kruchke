@@ -1062,51 +1062,6 @@ export function updateGame(game, dt, openTrophyModal) {
     }
   }
 
-  // Региональные птицы в небе (орёл, чайка, попугай ара, ночная сова)
-  if (game.skyBird) {
-    if (game.skyBird.locId !== loc.id) {
-      game.skyBird = null;
-    } else {
-      game.skyBird.x += game.skyBird.vx * dt;
-      game.skyBird.y += game.skyBird.vy * dt;
-      game.skyBird.life -= dt;
-      if (game.skyBird.life <= 0 || game.skyBird.x < -0.22 || game.skyBird.x > 1.22) game.skyBird = null;
-    }
-  } else {
-    game.nextBirdIn -= dt;
-    if (game.nextBirdIn <= 0) {
-      game.nextBirdIn = 18 + Math.random() * 16;
-      let bPool = [];
-      if (isNight || loc.id === 'nightpond') {
-        bPool = ['owl'];
-      } else if (loc.id === 'mountain') {
-        bPool = ['eagle'];
-      } else if (loc.id === 'baikal') {
-        bPool = ['eagle', 'seagull'];
-      } else if (loc.id === 'amazon') {
-        bPool = ['macaw'];
-      } else if (loc.id === 'lake' || loc.id === 'karelia') {
-        bPool = ['seagull'];
-      } else if (Math.random() < 0.45) {
-        bPool = ['seagull'];
-      }
-      if (bPool.length) {
-        const bt = bPool[Math.floor(Math.random() * bPool.length)];
-        const fromLeft = Math.random() < 0.5;
-        const speed = bt === 'macaw' ? 0.072 : (bt === 'eagle' ? 0.042 : (bt === 'owl' ? 0.046 : 0.054));
-        game.skyBird = {
-          type: bt,
-          locId: loc.id,
-          x: fromLeft ? -0.14 : 1.14,
-          y: bt === 'macaw' ? (0.20 + Math.random() * 0.10) : (0.14 + Math.random() * 0.13),
-          vx: fromLeft ? speed : -speed,
-          vy: (Math.random() - 0.5) * 0.008,
-          life: 32,
-        };
-      }
-    }
-  }
-
   // Выпрыгивающая форель / лосось на Горной реке, Карелии и Байкале
   if (game.jumpFish) {
     game.jumpFish.t += dt;

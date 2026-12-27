@@ -379,31 +379,6 @@ function drawGuest(ctx, game) {
   ctx.restore();
 }
 
-function drawSkyBird(ctx, game, isNight) {
-  const { skyBird, W, H, elapsed } = game;
-  if (!skyBird) return;
-  const img = getCachedImage(`./wildlife/${skyBird.type}.png`);
-  if (!img) return;
-
-  const baseW = skyBird.type === 'eagle' ? 68 : (skyBird.type === 'owl' ? 60 : (skyBird.type === 'macaw' ? 54 : 52));
-  const dw = baseW;
-  const dh = dw * (img.naturalHeight / Math.max(1, img.naturalWidth));
-  const bx = skyBird.x * W;
-  const by = skyBird.y * H + Math.sin(elapsed * 2.2) * 5;
-  const dir = skyBird.vx >= 0 ? 1 : -1;
-  const glideTilt = Math.sin(elapsed * 2.2) * 0.06;
-
-  ctx.save();
-  ctx.translate(bx, by);
-  ctx.scale(dir, 1);
-  ctx.rotate(glideTilt);
-  if (isNight && skyBird.type === 'owl') {
-    ctx.globalAlpha = 0.86;
-  }
-  ctx.drawImage(img, -dw * 0.5, -dh * 0.5, dw, dh);
-  ctx.restore();
-}
-
 function drawJumpFish(ctx, game) {
   const jf = game.jumpFish;
   if (!jf) return;
@@ -1108,7 +1083,6 @@ export function renderFrame(ctx, game) {
       }
     }
 
-    drawSkyBird(ctx, game, isNight);
     drawGuest(ctx, game);
     drawJumpFish(ctx, game);
   } else {
@@ -1341,7 +1315,6 @@ export function renderFrame(ctx, game) {
       ctx.stroke();
     }
 
-    drawSkyBird(ctx, game, isNight);
     drawGuest(ctx, game);
     drawJumpFish(ctx, game);
     drawNpc(ctx, game, hY);

@@ -261,8 +261,6 @@ export function createGameState(save, ui, sound) {
     chaseSwirl: null,
     guest: null,
     nextGuestIn: 6,
-    skyBird: null,
-    nextBirdIn: 4,
     jumpFish: null,
     nextJumpIn: 12,
     zhorTimer: 0,
