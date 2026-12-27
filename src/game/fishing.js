@@ -410,6 +410,9 @@ function rollBiteFish(game) {
     if (nearChumModel && Array.isArray(nearChumModel.targetSpecies) && nearChumModel.targetSpecies.includes(sp.id)) {
       w *= nearChumModel.targetWeightMult || 2.0;
     }
+    if (game.rainIntensity >= 0.72 && ['catfish', 'burbot', 'eel', 'pike', 'zander', 'redtail_catfish'].includes(sp.id)) {
+      w *= 1.45;
+    }
 
     for (let c = 0; c < Math.max(1, Math.round(w)); c++) pool.push(sp);
   }
@@ -425,6 +428,7 @@ function rollBiteFish(game) {
   if (save.hasBoat) sizeExp *= 0.88;
   if (chasePredBonus) sizeExp *= 0.85;
   if (nearChumModel) sizeExp *= nearChumModel.sizeExpMult || 1.0;
+  if ((game.rainbowTimer || 0) > 0) sizeExp *= 0.85;
   if ((game.catchStreak || 0) >= 5) sizeExp *= 0.86;
   else if ((game.catchStreak || 0) >= 3) sizeExp *= 0.93;
   const wRatio = Math.pow(Math.random(), sizeExp);
@@ -444,7 +448,7 @@ function rollBiteFish(game) {
   const isTrophy = weight >= chosen.minW + wSpan * Math.max(0.55, 0.78 - trophySkill * 0.01);
   const isLarge = wFrac >= 0.55 || isTrophy;
 
-  const morphChance = (baitId === 'boilie' ? 0.22 : (inHotspot ? 0.16 : 0.1)) + (nearChumModel?.morphBonus || 0);
+  const morphChance = (baitId === 'boilie' ? 0.22 : (inHotspot ? 0.16 : 0.1)) + (nearChumModel?.morphBonus || 0) + ((game.rainbowTimer || 0) > 0 ? 0.12 : 0);
   let morph = 'normal';
   if (Math.random() < morphChance) {
     const mr = Math.random();
@@ -1239,6 +1243,61 @@ export function updateGame(game, dt, openTrophyModal) {
   game.rainIntensity += (game.targetRain - game.rainIntensity) * Math.min(1, dt * 0.45);
   game.fogIntensity = (game.fogIntensity || 0) + ((game.targetFog || 0) - (game.fogIntensity || 0)) * Math.min(1, dt * 0.35);
 
+  // Далёкая гроза при сильном дожде + радуга после окончания дождя
+  if (!isWinter) {
+    if (game.rainIntensity >= 0.4) game.hadHeavyRain = true;
+
+    if (game.rainIntensity >= 0.72) {
+      game.nextLightningIn = (game.nextLightningIn || 8) - dt;
+      if (game.nextLightningIn <= 0) {
+        game.nextLightningIn = 9 + Math.random() * 8;
+        game.lightningFlash = 1.0;
+        const bx = 0.18 + Math.random() * 0.64;
+        const segs = [{ x: bx, y: 0 }];
+        let cx = bx;
+        for (let s = 1; s <= 5; s++) {
+          cx += (Math.random() - 0.5) * 0.055;
+          segs.push({ x: cx, y: s * 0.068 });
+        }
+        game.lightningBolt = { segs, alpha: 1.0 };
+        game.thunderDelay = 0.85 + Math.random() * 0.95;
+      }
+    }
+
+    if ((game.lightningFlash || 0) > 0) {
+      game.lightningFlash = Math.max(0, game.lightningFlash - dt * 2.6);
+    }
+    if (game.lightningBolt) {
+      game.lightningBolt.alpha -= dt * 3.8;
+      if (game.lightningBolt.alpha <= 0) game.lightningBolt = null;
+    }
+    if ((game.thunderDelay || 0) > 0) {
+      game.thunderDelay -= dt;
+      if (game.thunderDelay <= 0) {
+        game.thunderDelay = 0;
+        game.sound.playThunder();
+        tapticImpact('light', save.hapticsOn);
+      }
+    }
+
+    // Радуга появляется, когда дождь закончился днём/на закате/рассвете
+    if (!isNight && game.hadHeavyRain && game.rainIntensity < 0.2 && (game.rainbowTimer || 0) <= 0) {
+      game.hadHeavyRain = false;
+      game.rainbowMax = 44;
+      game.rainbowTimer = 44;
+      showToast(game, '🌈 Радуга после дождя! +20% к трофеям и редким окрасам!');
+      updateHud(game);
+    }
+
+    if ((game.rainbowTimer || 0) > 0) {
+      const prevSec = Math.ceil(game.rainbowTimer);
+      game.rainbowTimer = Math.max(0, game.rainbowTimer - dt);
+      if (Math.ceil(game.rainbowTimer) !== prevSec) {
+        updateHud(game);
+      }
+    }
+  }
+
   // Живые круги на воде от капель дождя
   if (!isWinter && game.rainIntensity > 0.14 && Math.random() < dt * 11 * game.rainIntensity) {
     const hY = getHorizonY(game) + 16;
@@ -1664,7 +1723,9 @@ export function updateGame(game, dt, openTrophyModal) {
       const feederGearMult = tackle.id === 'feeder' ? (getFeederModel(save.selectedFeeder).biteBonus || 1.0) : 1.0;
       const slot = getTimeSlot(game);
       const timeMult = slot === 'dawn' || slot === 'sunset' ? 1.3 : (slot === 'night' ? 0.85 : 1.0);
-      const weatherMult = (game.rainIntensity > 0.2 || (game.fogIntensity || 0) > 0.25) ? 1.18 : 1.0;
+      const weatherMult = game.rainIntensity >= 0.72
+        ? 1.28
+        : ((game.rainbowTimer || 0) > 0 ? 1.15 : ((game.rainIntensity > 0.2 || (game.fogIntensity || 0) > 0.25) ? 1.18 : 1.0));
       const lyingMult = game.bobberLying ? 0.48 : 1.0;
       const fatigueMult = getSpotFatigueMult(game, game.castTargetX, game.castTargetY, inChum);
 

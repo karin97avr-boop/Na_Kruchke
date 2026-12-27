@@ -38,6 +38,7 @@ export function collectUI() {
     tensionArcSvg: el('tension-arc-svg'),
     tensionArcFill: el('tension-arc-fill'),
     zhorPill: el('zhor-pill'),
+    rainbowPill: el('rainbow-pill'),
     tourneyPill: el('tourney-pill'),
     rodpodPill: el('rodpod-pill'),
     toast: el('toast'),
@@ -257,6 +258,13 @@ export function createGameState(save, ui, sound) {
     fogIntensity: 0,
     weatherTimer: 25 + Math.random() * 30,
     windStrength: 0.3,
+    hadHeavyRain: false,
+    lightningFlash: 0,
+    lightningBolt: null,
+    nextLightningIn: 8,
+    thunderDelay: 0,
+    rainbowTimer: 0,
+    rainbowMax: 44,
     fireflies,
     netScoop: null,
     rodPod: null,
@@ -569,6 +577,17 @@ export function updateHud(game) {
       const mins = Math.floor(s / 60);
       const secs = s % 60;
       ui.zhorPill.textContent = `🔥 ЖОР ×2 · ${mins}:${secs < 10 ? '0' : ''}${secs}`;
+    }
+  }
+  if (ui.rainbowPill) {
+    const rbActive = (game.rainbowTimer || 0) > 0;
+    ui.rainbowPill.classList.toggle('hidden', !rbActive);
+    if (rbActive) {
+      ui.rainbowPill.classList.toggle('shifted', game.zhorTimer > 0);
+      const s = Math.ceil(game.rainbowTimer);
+      const mins = Math.floor(s / 60);
+      const secs = s % 60;
+      ui.rainbowPill.textContent = `🌈 После дождя · +20% трофей · ${mins}:${secs < 10 ? '0' : ''}${secs}`;
     }
   }
   if (ui.rodpodPill) {

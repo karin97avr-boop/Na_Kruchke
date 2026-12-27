@@ -4742,6 +4742,30 @@ body.in-vk #app {
   white-space: nowrap;
 }
 
+/* ===== ПИЛЮЛЯ «ПОСЛЕ ДОЖДЯ» (РАДУГА) ===== */
+.rainbow-pill {
+  position: absolute;
+  top: 100px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 21;
+  padding: 5px 12px;
+  border-radius: 99px;
+  background: linear-gradient(135deg, rgba(15, 23, 42, 0.84), rgba(30, 41, 59, 0.82));
+  border: 1.5px solid rgba(167, 243, 208, 0.62);
+  color: #ecfdf5;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.32), 0 0 10px rgba(56, 189, 248, 0.2);
+  backdrop-filter: blur(6px);
+}
+
+.rainbow-pill.shifted {
+  top: 132px;
+}
+
 .wheel-sub-note {
   margin-top: 7px;
   text-align: center;

@@ -464,6 +464,49 @@ export function createSoundSystem(isSoundOn, getVolumes) {
     playSnap() {
       this.beep(110, 0.28, 'sawtooth', 0.11);
     },
+
+    playThunder() {
+      const amb = vols().ambient;
+      if (!isSoundOn() || amb <= 0.01) return;
+      const c = this.ensure();
+      if (!c || c.state !== 'running') return;
+      try {
+        const dur = 2.6;
+        const bufSize = Math.floor(c.sampleRate * dur);
+        const buf = c.createBuffer(1, bufSize, c.sampleRate);
+        const data = buf.getChannelData(0);
+        let last = 0;
+        for (let i = 0; i < bufSize; i++) {
+          const white = Math.random() * 2 - 1;
+          last = (last + 0.06 * white) / 1.06;
+          data[i] = last * 3.2;
+        }
+        const src = c.createBufferSource();
+        src.buffer = buf;
+
+        const filter = c.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(175, c.currentTime);
+        filter.frequency.exponentialRampToValueAtTime(62, c.currentTime + dur);
+
+        const g = c.createGain();
+        const t = c.currentTime;
+        const peak = Math.min(0.24, 0.19 * amb);
+        g.gain.setValueAtTime(0.001, t);
+        g.gain.linearRampToValueAtTime(peak, t + 0.18);
+        g.gain.linearRampToValueAtTime(peak * 0.55, t + 0.65);
+        g.gain.linearRampToValueAtTime(peak * 0.82, t + 1.05);
+        g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+
+        src.connect(filter);
+        filter.connect(g);
+        g.connect(c.destination);
+        src.start(t);
+        src.stop(t + dur + 0.05);
+      } catch {
+        // Ignore audio errors
+      }
+    },
   };
 }
 

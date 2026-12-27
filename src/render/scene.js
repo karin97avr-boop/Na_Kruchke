@@ -1910,6 +1910,76 @@ export function renderFrame(ctx, game) {
     }
   }
 
+  // Нежная полупрозрачная радуга после дождя (только над горизонтом)
+  if (!isWinter && !isNight && (game.rainbowTimer || 0) > 0) {
+    const rbMax = game.rainbowMax || 44;
+    const rbElapsed = rbMax - game.rainbowTimer;
+    const rbAlpha = Math.max(0, Math.min(1, rbElapsed / 4) * Math.min(1, game.rainbowTimer / 5));
+    if (rbAlpha > 0.01) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 0, W, hY + 8);
+      ctx.clip();
+      ctx.globalCompositeOperation = 'screen';
+      const rcx = W * 0.5;
+      const rcy = hY + W * 0.22;
+      const rOuter = W * 0.56;
+      const rInner = W * 0.44;
+      const rbGrad = ctx.createRadialGradient(rcx, rcy, rInner, rcx, rcy, rOuter);
+      const a = (v) => (v * rbAlpha).toFixed(3);
+      rbGrad.addColorStop(0.0, 'rgba(139, 92, 246, 0)');
+      rbGrad.addColorStop(0.14, `rgba(139, 92, 246, ${a(0.11)})`);
+      rbGrad.addColorStop(0.28, `rgba(59, 130, 246, ${a(0.13)})`);
+      rbGrad.addColorStop(0.44, `rgba(34, 197, 94, ${a(0.14)})`);
+      rbGrad.addColorStop(0.60, `rgba(250, 204, 21, ${a(0.15)})`);
+      rbGrad.addColorStop(0.76, `rgba(249, 115, 22, ${a(0.13)})`);
+      rbGrad.addColorStop(0.90, `rgba(239, 68, 68, ${a(0.11)})`);
+      rbGrad.addColorStop(1.0, 'rgba(239, 68, 68, 0)');
+      ctx.fillStyle = rbGrad;
+      ctx.beginPath();
+      ctx.arc(rcx, rcy, rOuter, Math.PI, Math.PI * 2);
+      ctx.arc(rcx, rcy, rInner, Math.PI * 2, Math.PI, true);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  // Далёкая гроза: мягкая подсветка неба и тонкий зигзаг молнии высоко над горизонтом
+  if (!isWinter && ((game.lightningFlash || 0) > 0.01 || game.lightningBolt)) {
+    ctx.save();
+    const fl = game.lightningFlash || 0;
+    if (fl > 0.01) {
+      // Двойной мягкий импульс вспышки
+      const pulse = fl * (0.65 + 0.35 * Math.abs(Math.sin(fl * Math.PI * 2.5)));
+      const skyFlash = ctx.createLinearGradient(0, 0, 0, hY + 30);
+      skyFlash.addColorStop(0, `rgba(219, 234, 254, ${(pulse * 0.22).toFixed(3)})`);
+      skyFlash.addColorStop(0.75, `rgba(191, 219, 254, ${(pulse * 0.11).toFixed(3)})`);
+      skyFlash.addColorStop(1, 'rgba(191, 219, 254, 0)');
+      ctx.fillStyle = skyFlash;
+      ctx.fillRect(0, 0, W, hY + 30);
+    }
+    if (game.lightningBolt && game.lightningBolt.alpha > 0.02) {
+      const ba = game.lightningBolt.alpha;
+      const segs = game.lightningBolt.segs;
+      ctx.strokeStyle = `rgba(147, 197, 253, ${(ba * 0.55).toFixed(2)})`;
+      ctx.lineWidth = 4.2;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      segs.forEach((pt, idx) => {
+        if (idx === 0) ctx.moveTo(pt.x * W, pt.y * H);
+        else ctx.lineTo(pt.x * W, pt.y * H);
+      });
+      ctx.stroke();
+
+      ctx.strokeStyle = `rgba(248, 250, 252, ${(ba * 0.92).toFixed(2)})`;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   if (rainIntensity > 0.02) {
     const count = Math.round(game.rainDrops.length * rainIntensity);
     ctx.save();
