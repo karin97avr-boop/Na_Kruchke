@@ -1,4 +1,5 @@
 import {
+  ACHIEVEMENTS,
   BAITS,
   BASE_BAITS,
   DRAG_LEVELS,
@@ -627,9 +628,9 @@ export function updateHud(game) {
   }
   const qDot = el('home-quests-dot');
   if (qDot) {
-    const today = new Date().toISOString().slice(0, 10);
-    const hasDaily = save.lastDailyDate !== today;
-    qDot.classList.toggle('hidden', !hasDaily);
+    const claimed = save.claimedAchievements || [];
+    const hasReadyAch = ACHIEVEMENTS.some((a) => a.getVal(save) >= a.target && !claimed.includes(a.id));
+    qDot.classList.toggle('hidden', !hasReadyAch);
   }
 
   // Трофейная табличка на стене избы (главный рекорд игрока)

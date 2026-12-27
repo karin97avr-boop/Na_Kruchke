@@ -1877,9 +1877,6 @@ export function createUIController(game, showErrorBanner) {
       const ch = CHALLENGE_POOL[save.challengeIndex % CHALLENGE_POOL.length];
       const fod = FISH_SPECIES.find((item) => item.id === save.fishOfDay) || FISH_SPECIES[0];
       const ord = save.npcOrder;
-      const today = new Date().toISOString().slice(0, 10);
-      const canClaimDaily = save.dailyLastClaimDate !== today;
-      const nextDayNum = ((save.dailyDay || 0) % DAILY_REWARDS.length) + 1;
       const fc = getBiteForecast(game);
 
       const forecastRows = fc.top
@@ -1887,18 +1884,14 @@ export function createUIController(game, showErrorBanner) {
         .join('');
 
       ui.questsContent.innerHTML =
-        `<div class="list-item"><div class="shop-item-info"><div class="shop-item-title j-accent-gold">Ежедневный подарок (День ${nextDayNum}/14)</div><div class="shop-item-desc">Серебро, наживки, тайны и VIP</div></div><button type="button" id="btn-claim-daily" class="btn shop-buy-btn">${canClaimDaily ? 'Открыть' : 'Календарь'}</button></div>` +
         `<div class="list-item" style="flex-direction:column;align-items:stretch;gap:4px;"><div class="j-row"><span class="shop-item-title j-accent-teal">Прогноз клёва • ${fc.locName}</span><span class="j-badge">${fc.timeLabel}, ${fc.weatherLabel}</span></div>${forecastRows}</div>` +
-        `<div class="list-item"><div class="shop-item-info"><div class="shop-item-title">${q.title}</div><div class="shop-item-desc">Прогресс: ${save.questProgress}/${q.target}</div></div><span class="j-badge j-accent-gold">+${q.reward} сер.</span></div>` +
-        `<div class="list-item"><div class="shop-item-info"><div class="shop-item-title j-accent-teal">Челлендж соседа: ${ch.title}</div><div class="shop-item-desc">Прогресс: ${save.challengeProgress}/${ch.target} • Реп: ${save.npcRep}</div></div><span class="j-badge j-accent-gold">+${ch.reward} сер.</span></div>` +
+        `<div class="list-item"><div class="shop-item-info"><div class="shop-item-title">${q.title}</div><div class="shop-item-desc">Прогресс: ${save.questProgress}/${q.target}</div></div><span class="j-badge j-accent-gold">+${q.reward} ${SILVER_ICO}</span></div>` +
+        `<div class="list-item"><div class="shop-item-info"><div class="shop-item-title j-accent-teal">Челлендж соседа: ${ch.title}</div><div class="shop-item-desc">Прогресс: ${save.challengeProgress}/${ch.target} • Реп: ${save.npcRep}</div></div><span class="j-badge j-accent-gold">+${ch.reward} ${SILVER_ICO}</span></div>` +
         `<div class="list-item"><div class="shop-item-info"><div class="shop-item-title">Рыба дня: ${fod.name} • Заказ: ${ord.name} (${ord.minW.toFixed(1)}+ кг)</div><div class="shop-item-desc">Двойная награда при продаже</div></div><span class="j-badge j-accent-rust">×2</span></div>`;
 
-      const claimBtn = el('btn-claim-daily');
-      if (claimBtn) {
-        claimBtn.addEventListener('click', () => {
-          closeModal(ui.questsModal);
-          openDailyModal();
-        });
+      if (ui.btnOpenAlbumFromQuests) {
+        const openedCount = FISH_SPECIES.filter((sp) => !!save.encyclopedia[sp.id]).length;
+        ui.btnOpenAlbumFromQuests.textContent = `Открыть мини-альбом (${openedCount}/${FISH_SPECIES.length})`;
       }
     }
 

@@ -1,4 +1,4 @@
-const APP_CACHE = 'tikhiy-zaton-app-v116';
+const APP_CACHE = 'tikhiy-zaton-app-v117';
 const ASSET_CACHE = 'tikhiy-zaton-assets-v1';
 const ASSET_RE = /\/(locations|fish|ui|baits|rods|wildlife)\//i;
 
