@@ -78,6 +78,7 @@ import {
   executeCastToPoint,
   getBiteForecast,
   getTournamentStandings,
+  hasAnyBait,
   hookFish,
   onCatchSuccess,
   pickBestBaitForTackle,
@@ -341,6 +342,11 @@ export function createUIController(game, showErrorBanner) {
     const tackle = TACKLES[game.save.tackleIndex] || TACKLES[0];
 
     if (game.state === 'idle') {
+      if (!hasAnyBait(game.save)) {
+        openBaitDropdown();
+        showToast(game, 'Закончились все наживки! Купите в Лавке или накопайте червей за рекламу.');
+        return;
+      }
       if (isWinter) {
         executeCastToPoint(game, game.W * (0.42 + Math.random() * 0.16), game.H * (0.56 + Math.random() * 0.12));
         return;
@@ -534,6 +540,7 @@ export function createUIController(game, showErrorBanner) {
       return SHOP_BAITS.filter((id) => BAITS[id] && allowed.includes(BAITS[id].cat)).map((id) => {
         const b = BAITS[id];
         const count = Math.max(0, save.baitCounts[id] || 0);
+        const isLure = cat === 'lures';
         return {
           id,
           itemType: 'bait',
@@ -546,8 +553,10 @@ export function createUIController(game, showErrorBanner) {
           owned: false,
           equipped: false,
           locked: false,
-          statLine: `+${b.pack || 1} шт. • Есть: ${count}`,
-          fullStat: `Пачка: +${b.pack || 1} шт. • В наличии: ${count} шт.`,
+          statLine: isLure ? `1 шт. • Есть: ${count}` : `+${b.pack || 1} шт. • Есть: ${count}`,
+          fullStat: isLure
+            ? `Многоразовая (теряется только при обрыве) • В наличии: ${count} шт.`
+            : `Пачка: +${b.pack || 1} шт. • В наличии: ${count} шт.`,
           placeholder: b.icon || '🪱',
         };
       });
@@ -1493,7 +1502,32 @@ export function createUIController(game, showErrorBanner) {
     ui.baitDropdown.innerHTML =
       `<div class="bait-dropdown-head"><span>Выбор наживки</span><span style="color:#94a3b8;font-weight:700;">${available.length}/${ordered.length}</span></div>` +
       catPillsHtml +
+      `<button type="button" id="btn-dig-worms-drop" class="btn shop-equip-btn" style="width:100%;margin-bottom:6px;padding:7px 10px;font-size:11.5px;">🪱 Накопать червей (+10 шт.${save.noAds ? '' : ' · реклама'})</button>` +
       `<div class="bait-dropdown-list">${itemsHtml}</div>`;
+
+    const digBtn = el('btn-dig-worms-drop');
+    if (digBtn) {
+      digBtn.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        digBtn.disabled = true;
+        digBtn.textContent = 'Загрузка...';
+        if (!save.noAds) {
+          const res = await showRewardedAd();
+          if (!res.ok) {
+            showToast(game, res.reason);
+            renderBaitDropdown();
+            return;
+          }
+        }
+        save.baitCounts.worm = (save.baitCounts.worm || 0) + 10;
+        if (!save.unlockedBaits.includes('worm')) save.unlockedBaits.push('worm');
+        save.selectedBait = 'worm';
+        persistSave(save);
+        updateHud(game);
+        renderBaitDropdown();
+        showToast(game, '🪱 Накопали +10 червей!');
+      });
+    }
 
     ui.baitDropdown.querySelectorAll('[data-drop-cat]').forEach((btn) => {
       btn.addEventListener('click', (e) => {

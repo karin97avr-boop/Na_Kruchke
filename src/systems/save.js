@@ -1,4 +1,4 @@
-import { BAITS, BASE_BAITS, FISH_SPECIES, LINE_MODELS, LOCATIONS, REEL_MODELS, ROD_MODELS } from '../data/config.js';
+import { BAITS, BAIT_ORDER, BASE_BAITS, FISH_SPECIES, LINE_MODELS, LOCATIONS, REEL_MODELS, ROD_MODELS } from '../data/config.js';
 import { scheduleVkCloudSave } from './vkBridge.js';
 
 export const SAVE_KEY = 'quiet_bay_fishing_v7';
@@ -42,8 +42,9 @@ export function createDefaultSave() {
     record: null,
     locRecords: {},
     selectedBait: 'worm',
-    unlockedBaits: BASE_BAITS.slice(),
-    baitCounts: {},
+    unlockedBaits: ['worm', 'bread'],
+    baitCounts: { worm: 20, bread: 15 },
+    starterBaitsMigrated: true,
     tackleIndex: 0,
     dragIndex: 1,
     spinTempo: 'steady',
@@ -144,14 +145,18 @@ export function normalizeSave(rawObj) {
 
   if (!BAITS[save.selectedBait]) save.selectedBait = 'worm';
   if (!save.baitCounts || typeof save.baitCounts !== 'object') save.baitCounts = {};
-  if (!Array.isArray(save.unlockedBaits)) save.unlockedBaits = BASE_BAITS.slice();
-  for (const id of BASE_BAITS) {
-    if (!save.unlockedBaits.includes(id)) save.unlockedBaits.push(id);
+  if (!Array.isArray(save.unlockedBaits)) save.unlockedBaits = ['worm', 'bread'];
+  if (!save.starterBaitsMigrated) {
+    save.baitCounts.worm = Math.max(20, save.baitCounts.worm || 0);
+    save.baitCounts.bread = Math.max(15, save.baitCounts.bread || 0);
+    if (!save.unlockedBaits.includes('worm')) save.unlockedBaits.push('worm');
+    if (!save.unlockedBaits.includes('bread')) save.unlockedBaits.push('bread');
+    save.starterBaitsMigrated = true;
   }
-  if (!BASE_BAITS.includes(save.selectedBait) && !(save.baitCounts[save.selectedBait] > 0)) {
-    save.selectedBait = 'worm';
+  if (!((save.baitCounts[save.selectedBait] || 0) > 0)) {
+    const fallback = BAIT_ORDER.find((id) => (save.baitCounts[id] || 0) > 0);
+    if (fallback) save.selectedBait = fallback;
   }
-  if (!save.unlockedBaits.includes(save.selectedBait)) save.selectedBait = 'worm';
   if (!Array.isArray(save.bagHistory)) save.bagHistory = [];
   if (!Array.isArray(save.keepnet)) save.keepnet = [];
   if (!Array.isArray(save.marketDemand)) save.marketDemand = [];

@@ -1,5 +1,6 @@
 import {
   BAITS,
+  BAIT_ORDER,
   BASE_BAITS,
   BOT_NAMES,
   CHALLENGE_POOL,
@@ -20,6 +21,7 @@ import {
   getReelModel,
   getRodModel,
   isFishAllowedForBait,
+  isReusableLure,
 } from '../data/config.js';
 import { getFishBehavior } from '../data/fishBehavior.js';
 import { safeVibrate } from '../systems/audio.js';
@@ -441,24 +443,50 @@ export function updateTournamentPill(game) {
   pill.classList.remove('hidden');
 }
 
+export function findAnyAvailableBait(save) {
+  return BAIT_ORDER.find((id) => (save?.baitCounts?.[id] || 0) > 0) || null;
+}
+
+export function hasAnyBait(save) {
+  return !!findAnyAvailableBait(save);
+}
+
 function consumeSelectedBait(game) {
   const { save } = game;
   const usedBaitId = save.selectedBait;
-  if (!BASE_BAITS.includes(usedBaitId)) {
-    const left = Math.max(0, (save.baitCounts[usedBaitId] || 0) - 1);
-    save.baitCounts[usedBaitId] = left;
-    if (left <= 0) {
-      const depletedName = BAITS[usedBaitId]?.name || usedBaitId;
-      save.selectedBait = 'worm';
-      showToast(game, `Закончилась ${depletedName} — переключено на Червь`);
+  // Многоразовые приманки (блёсны, воблеры) НЕ тратятся при забросе/поимке — только при обрыве!
+  if (isReusableLure(usedBaitId)) return;
+
+  const left = Math.max(0, (save.baitCounts[usedBaitId] || 0) - 1);
+  save.baitCounts[usedBaitId] = left;
+  if (left <= 0) {
+    const depletedName = BAITS[usedBaitId]?.name || usedBaitId;
+    const nextBait = findAnyAvailableBait(save);
+    if (nextBait) {
+      save.selectedBait = nextBait;
+      showToast(game, `Закончилась наживка «${depletedName}» — переключено на ${BAITS[nextBait]?.name}`);
+    } else {
+      showToast(game, 'Закончились все наживки! Купите в Лавке или накопайте червей за рекламу.');
     }
-    persistSave(save);
-    updateHud(game);
   }
+  persistSave(save);
+  updateHud(game);
 }
 
 export function executeCastToPoint(game, tx, ty) {
   const { save, W, H } = game;
+  if (!((save.baitCounts[save.selectedBait] || 0) > 0)) {
+    const nextBait = findAnyAvailableBait(save);
+    if (nextBait) {
+      save.selectedBait = nextBait;
+      persistSave(save);
+      updateHud(game);
+      showToast(game, `Автовыбор наживки: ${BAITS[nextBait]?.name}`);
+    } else {
+      showToast(game, 'Закончились все наживки! Купите в Лавке или накопайте червей за рекламу.');
+      return false;
+    }
+  }
   if (!save.tutorialDone) {
     save.tutorialDone = true;
     persistSave(save);
@@ -1566,8 +1594,21 @@ export function updateGame(game, dt, openTrophyModal) {
       triggerShake(game, 8, 0.3);
       addFloatingText(game, 'ОБРЫВ!', game.bobberX, game.bobberY - 20, '#ef4444');
       save.durability = Math.max(0, save.durability - 8);
+      let snapMsg = 'Обрыв! Гасите рывки (←/→) или усильте леску.';
+      if (isReusableLure(save.selectedBait)) {
+        const lostId = save.selectedBait;
+        const lostName = BAITS[lostId]?.name || 'Приманка';
+        const left = Math.max(0, (save.baitCounts[lostId] || 0) - 1);
+        save.baitCounts[lostId] = left;
+        snapMsg = `Обрыв! Приманка «${lostName}» утеряна!`;
+        if (left <= 0) {
+          const nextBait = findAnyAvailableBait(save);
+          if (nextBait) save.selectedBait = nextBait;
+        }
+      }
       persistSave(save);
-      resetToIdle(game, 'Обрыв! Гасите рывки (←/→) или усильте леску.');
+      updateHud(game);
+      resetToIdle(game, snapMsg);
       return;
     }
 
