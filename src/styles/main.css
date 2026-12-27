@@ -2518,6 +2518,12 @@ body.in-vk #app {
   gap: 5px;
 }
 
+.home-settings-inline {
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+}
+
 .home-curr-pill {
   display: inline-flex;
   align-items: center;
