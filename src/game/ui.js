@@ -602,7 +602,7 @@ export function createUIController(game, showErrorBanner) {
           equipped: save.selectedChum === c.id && count > 0,
           locked: false,
           statLine: `+${c.qty} шт. • Есть: ${count}`,
-          fullStat: `${c.desc} • В наличии: ${count} шт.`,
+          fullStat: `Пачка: +${c.qty} шт. • В наличии: ${count} шт.`,
           placeholder: '🥣',
         };
       });
