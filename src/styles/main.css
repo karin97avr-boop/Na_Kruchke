@@ -332,19 +332,24 @@ body.in-vk #app {
 
 .zhor-pill {
   position: absolute;
-  top: calc(max(8px, env(safe-area-inset-top)) + 52px);
+  top: calc(max(8px, env(safe-area-inset-top)) + 84px);
   left: 50%;
   transform: translateX(-50%);
   z-index: 18;
   padding: 4px 12px;
   border-radius: 99px;
-  background: rgba(239, 68, 68, 0.9);
-  border: 1px solid rgba(254, 202, 202, 0.6);
+  background: linear-gradient(180deg, rgba(44, 28, 12, 0.86), rgba(24, 15, 7, 0.92));
+  border: 1.5px solid rgba(251, 191, 36, 0.68);
+  color: #fde68a;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.42), 0 0 12px rgba(245, 158, 11, 0.28);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   font-size: 11px;
   font-weight: 800;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
   pointer-events: none;
-  animation: pulseBadge 1.1s ease-in-out infinite;
+  animation: pulseBadge 1.5s ease-in-out infinite;
 }
 
 @keyframes pulseBadge {

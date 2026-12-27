@@ -1153,10 +1153,16 @@ export function updateGame(game, dt, openTrophyModal) {
   }
 
   if (game.zhorTimer > 0) {
+    const prevSec = Math.ceil(game.zhorTimer);
     game.zhorTimer -= dt;
     if (game.zhorTimer <= 0) {
       game.zhorTimer = 0;
       updateHud(game);
+    } else if (Math.ceil(game.zhorTimer) !== prevSec && ui.zhorPill) {
+      const s = Math.ceil(game.zhorTimer);
+      const mins = Math.floor(s / 60);
+      const secs = s % 60;
+      ui.zhorPill.textContent = `🔥 ЖОР ×2 · ${mins}:${secs < 10 ? '0' : ''}${secs}`;
     }
   } else {
     game.nextZhorIn -= dt;

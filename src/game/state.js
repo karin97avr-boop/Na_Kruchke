@@ -534,7 +534,14 @@ export function updateHud(game) {
   const season = SEASONS[save.seasonIndex] || SEASONS[1];
 
   if (ui.zhorPill) {
-    ui.zhorPill.classList.toggle('hidden', game.zhorTimer <= 0);
+    const active = game.zhorTimer > 0;
+    ui.zhorPill.classList.toggle('hidden', !active);
+    if (active) {
+      const s = Math.ceil(game.zhorTimer);
+      const mins = Math.floor(s / 60);
+      const secs = s % 60;
+      ui.zhorPill.textContent = `🔥 ЖОР ×2 · ${mins}:${secs < 10 ? '0' : ''}${secs}`;
+    }
   }
   if (ui.rodpodPill) {
     const showPod = !!save.hasRodPod && !isWinterSeason(game);
