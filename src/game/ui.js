@@ -3272,18 +3272,38 @@ export function createUIController(game, showErrorBanner) {
         renderTreasuryModal();
       });
     });
-    // ===== КОЛЕСО УДАЧИ В ИЗБЕ =====
-    const WHEEL_MAX_AD_SPINS = 3;
-    const WHEEL_SECTORS = [
-      { id: 'silver_150', label: '+150 сер.', short: '+150', icon: './ui/icons/silver.png', dark: false, weight: 22, type: 'coins', qty: 150 },
-      { id: 'livebait_5', label: 'Живец ×5', short: '×5', icon: './baits/livebait.png', dark: true, weight: 16, type: 'bait', baitId: 'livebait', qty: 5 },
-      { id: 'zhor_180', label: 'ЖОР ×2 (3м)', short: 'ЖОР ×2', icon: './ui/icons/chum.png', dark: false, weight: 14, type: 'zhor', qty: 180 },
-      { id: 'chum_trophy_2', label: 'Золотой жор ×2', short: '×2', icon: './tackle/chum_trophy.png', dark: true, weight: 10, type: 'chum', chumId: 'chum_trophy', qty: 2 },
-      { id: 'silver_300', label: '+300 сер.', short: '+300', icon: './ui/icons/silver.png', dark: false, weight: 12, type: 'coins', qty: 300 },
-      { id: 'nightcrawler_10', label: 'Выползок ×10', short: '×10', icon: './baits/nightcrawler.png', dark: true, weight: 14, type: 'bait', baitId: 'nightcrawler', qty: 10 },
-      { id: 'gold_1', label: '+1 🪙 Золото', short: '+1', icon: './ui/icons/gold.png', dark: false, weight: 7, type: 'gold', qty: 1 },
-      { id: 'wobbler_1', label: 'Воблер +1', short: '×1', icon: './baits/wobbler.png', dark: true, weight: 5, type: 'bait', baitId: 'wobbler', qty: 1 },
+    // ===== КОЛЕСО УДАЧИ В ИЗБЕ (1 бесплатный + 1 за рекламу, ежедневная ротация) =====
+    const WHEEL_MAX_AD_SPINS = 1;
+    const DAILY_BAIT_ROTATION = [
+      { id: 'rot_corn', label: 'Кукуруза ×8', short: '×8', icon: './baits/corn.png', baitId: 'corn', qty: 8 },
+      { id: 'rot_maggot', label: 'Опарыш ×10', short: '×10', icon: './baits/maggot.png', baitId: 'maggot', qty: 10 },
+      { id: 'rot_nightcrawler', label: 'Выползок ×6', short: '×6', icon: './baits/nightcrawler.png', baitId: 'nightcrawler', qty: 6 },
+      { id: 'rot_dough', label: 'Мастырка ×8', short: '×8', icon: './baits/dough.png', baitId: 'dough', qty: 8 },
     ];
+    const DAILY_CHUM_ROTATION = [
+      { id: 'rot_chum_carp', label: 'Карповый жмых ×1', short: '×1', icon: './tackle/chum_carp.png', chumId: 'chum_carp', qty: 1 },
+      { id: 'rot_chum_feeder', label: 'Фидерная «Речная» ×1', short: '×1', icon: './tackle/chum_feeder.png', chumId: 'chum_feeder', qty: 1 },
+      { id: 'rot_chum_pred', label: 'Аттрактант «Хищник» ×1', short: '×1', icon: './tackle/chum_predator.png', chumId: 'chum_predator', qty: 1 },
+      { id: 'rot_chum_classic', label: 'Универсальная ×2', short: '×2', icon: './tackle/chum_classic.png', chumId: 'chum_classic', qty: 2 },
+    ];
+
+    function getWheelSectors() {
+      const today = getTodayStr();
+      let seed = 0;
+      for (let i = 0; i < today.length; i++) seed = (seed * 31 + today.charCodeAt(i)) >>> 0;
+      const dayBait = DAILY_BAIT_ROTATION[seed % DAILY_BAIT_ROTATION.length];
+      const dayChum = DAILY_CHUM_ROTATION[Math.floor(seed / 7) % DAILY_CHUM_ROTATION.length];
+      return [
+        { id: 'silver_40', label: '+40 сер.', short: '+40', icon: './ui/icons/silver.png', dark: false, weight: 24, type: 'coins', qty: 40 },
+        { ...dayBait, dark: true, weight: 18, type: 'bait' },
+        { id: 'zhor_120', label: 'ЖОР ×2 (2 мин)', short: 'ЖОР', icon: './ui/icons/chum.png', dark: false, weight: 12, type: 'zhor', qty: 120 },
+        { ...dayChum, dark: true, weight: 14, type: 'chum' },
+        { id: 'silver_75', label: '+75 сер.', short: '+75', icon: './ui/icons/silver.png', dark: false, weight: 15, type: 'coins', qty: 75 },
+        { id: 'worm_12', label: 'Червь ×12', short: '×12', icon: './baits/worm.png', dark: true, weight: 15, type: 'bait', baitId: 'worm', qty: 12 },
+        { id: 'silver_150', label: '+150 сер.', short: '+150', icon: './ui/icons/silver.png', dark: false, weight: 6, type: 'coins', qty: 150 },
+        { id: 'gold_1', label: '+1 🪙 Золото', short: '+1', icon: './ui/icons/gold.png', dark: true, weight: 3, type: 'gold', qty: 1 },
+      ];
+    }
 
     const wheelImgCache = new Map();
     function getWheelImg(src) {
@@ -3323,7 +3343,7 @@ export function createUIController(game, showErrorBanner) {
       if (sub) {
         sub.textContent = freeAvail
           ? 'Бесплатный спин!'
-          : (adLeft > 0 ? `Ещё ${adLeft} за рекламу` : 'Завтра новый спин');
+          : (adLeft > 0 ? 'Спин за рекламу' : 'Завтра новый спин');
       }
     }
 
@@ -3335,7 +3355,8 @@ export function createUIController(game, showErrorBanner) {
       const H = cv.height;
       const cx = W * 0.5;
       const cy = H * 0.5;
-      const n = WHEEL_SECTORS.length;
+      const sectors = getWheelSectors();
+      const n = sectors.length;
       const step = (Math.PI * 2) / n;
 
       ctx.clearRect(0, 0, W, H);
@@ -3349,7 +3370,6 @@ export function createUIController(game, showErrorBanner) {
         const wheelSize = W * 0.98;
         ctx.drawImage(baseImg, -wheelSize * 0.5, -wheelSize * 0.5, wheelSize, wheelSize);
       } else {
-        // Фоллбэк на случай загрузки PNG
         const innerR = W * 0.43;
         for (let i = 0; i < n; i++) {
           const a0 = i * step - Math.PI * 0.5;
@@ -3362,31 +3382,36 @@ export function createUIController(game, showErrorBanner) {
         }
       }
 
-      // Рисуем реальные иконки призов и подписи на каждом из 8 секторов
+      // Рисуем реальные иконки призов с точным сохранением пропорций (contain)
       for (let i = 0; i < n; i++) {
-        const sec = WHEEL_SECTORS[i];
+        const sec = sectors[i];
         const midAng = (i + 0.5) * step - Math.PI * 0.5;
         ctx.save();
-        ctx.rotate(midAng + Math.PI * 0.5); // ориентируем иконку вертикально к внешнему ободу
+        ctx.rotate(midAng + Math.PI * 0.5);
 
         const ico = getWheelImg(sec.icon);
-        const icoY = -W * 0.295;
-        const icoSize = W * 0.112;
+        const icoY = -W * 0.305;
+        const maxBox = W * 0.115;
         if (ico) {
+          const nw = Math.max(1, ico.naturalWidth);
+          const nh = Math.max(1, ico.naturalHeight);
+          const sc = Math.min(maxBox / nw, maxBox / nh);
+          const dw = nw * sc;
+          const dh = nh * sc;
           ctx.save();
           ctx.shadowColor = 'rgba(28, 14, 4, 0.45)';
           ctx.shadowBlur = 6;
           ctx.shadowOffsetY = 2;
-          ctx.drawImage(ico, -icoSize * 0.5, icoY - icoSize * 0.5, icoSize, icoSize);
+          ctx.drawImage(ico, -dw * 0.5, icoY - dh * 0.5, dw, dh);
           ctx.restore();
         }
 
-        // Крупная читаемая подпись под иконкой
+        // Аккуратная подпись строго внутри границ сектора
         const lblY = -W * 0.195;
-        ctx.font = `900 ${Math.round(W * 0.044)}px system-ui, -apple-system, sans-serif`;
+        ctx.font = `900 ${Math.round(W * 0.038)}px system-ui, -apple-system, sans-serif`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.lineWidth = 4;
+        ctx.lineWidth = 3.5;
         ctx.strokeStyle = sec.dark ? 'rgba(35, 16, 4, 0.85)' : 'rgba(255, 250, 235, 0.92)';
         ctx.strokeText(sec.short, 0, lblY);
         ctx.fillStyle = sec.dark ? '#fef3c7' : '#3b1d07';
@@ -3400,26 +3425,30 @@ export function createUIController(game, showErrorBanner) {
       const { freeAvail, adLeft } = getWheelState();
       const pill = el('wheel-status-pill');
       const btn = el('btn-wheel-spin');
+      const btnTxt = el('wheel-btn-text');
+      const btnIco = el('wheel-btn-ico');
       if (pill) {
         pill.textContent = freeAvail
-          ? '1 бесплатный спин'
-          : (adLeft > 0 ? `Спинов за рекламу: ${adLeft}/${WHEEL_MAX_AD_SPINS}` : 'До завтра');
+          ? 'Бесплатный спин'
+          : (adLeft > 0 ? 'Осталась 1 попытка' : 'На сегодня всё');
       }
       if (btn) {
         if (wheelSpinning) {
           btn.disabled = true;
-          btn.textContent = 'Крутится...';
+          if (btnTxt) btnTxt.textContent = 'Крутится...';
+          if (btnIco) btnIco.classList.add('hidden');
         } else if (freeAvail) {
           btn.disabled = false;
-          btn.textContent = '🎡 Крутить бесплатно!';
+          if (btnTxt) btnTxt.textContent = 'Крутить бесплатно';
+          if (btnIco) btnIco.classList.add('hidden');
         } else if (adLeft > 0) {
           btn.disabled = false;
-          btn.textContent = game.save.noAds
-            ? `🎡 Крутить ещё (${adLeft}/${WHEEL_MAX_AD_SPINS})`
-            : `🎬 Крутить за рекламу (${adLeft}/${WHEEL_MAX_AD_SPINS})`;
+          if (btnTxt) btnTxt.textContent = game.save.noAds ? 'Крутить ещё раз' : 'Смотреть рекламу и крутить';
+          if (btnIco) btnIco.classList.toggle('hidden', !!game.save.noAds);
         } else {
           btn.disabled = true;
-          btn.textContent = 'Все спины на сегодня использованы';
+          if (btnTxt) btnTxt.textContent = 'Приходите завтра';
+          if (btnIco) btnIco.classList.add('hidden');
         }
       }
       drawWheelCanvas(wheelAngle);
@@ -3453,7 +3482,9 @@ export function createUIController(game, showErrorBanner) {
 
       if (!freeAvail && !save.noAds) {
         const btn = el('btn-wheel-spin');
-        if (btn) { btn.disabled = true; btn.textContent = 'Загрузка рекламы...'; }
+        const btnTxt = el('wheel-btn-text');
+        if (btn) btn.disabled = true;
+        if (btnTxt) btnTxt.textContent = 'Загрузка рекламы...';
         const res = await showRewardedAd();
         if (!res.ok) {
           showToast(game, res.reason || 'Реклама недоступна');
@@ -3470,17 +3501,18 @@ export function createUIController(game, showErrorBanner) {
       }
       persistSave(save);
 
-      // Взвешенный выбор призового сектора
-      const totalW = WHEEL_SECTORS.reduce((s, x) => s + x.weight, 0);
+      // Взвешенный выбор призового сектора из дневной ротации
+      const sectors = getWheelSectors();
+      const totalW = sectors.reduce((s, x) => s + x.weight, 0);
       let roll = Math.random() * totalW;
       let winIdx = 0;
-      for (let i = 0; i < WHEEL_SECTORS.length; i++) {
-        roll -= WHEEL_SECTORS[i].weight;
+      for (let i = 0; i < sectors.length; i++) {
+        roll -= sectors[i].weight;
         if (roll <= 0) { winIdx = i; break; }
       }
-      const winSec = WHEEL_SECTORS[winIdx];
+      const winSec = sectors[winIdx];
 
-      const n = WHEEL_SECTORS.length;
+      const n = sectors.length;
       const step = (Math.PI * 2) / n;
       // Сектор i находится под верхней стрелкой (угол -PI/2), когда wheelAngle % 2PI == -(i + 0.5) * step
       const jitter = (Math.random() - 0.5) * step * 0.55;
