@@ -381,43 +381,63 @@ function rollBiteFish(game) {
       w *= 0.65;
     }
 
-    // 8. Горизонт глубины (поплавок) + лежачий поплавок
+    // 8. Строгий реалистичный фильтр горизонта глубины (поплавок) + лежачий поплавок
     if (!isWinterSeason(game) && tackle.id === 'float' && game.spotDepthCm > 0) {
       const [dMin, dMax] = bh.depth;
       if (game.bobberLying) {
-        w *= dMin >= 0.65 ? 1.0 : 0.15;
-      } else if (depthRatio >= dMin && depthRatio <= dMax) {
-        w *= 1.65;
+        w *= dMin >= 0.65 ? 1.0 : (dMax < 0.55 ? 0 : 0.08);
       } else {
-        w *= 0.55;
+        const gap = depthRatio < dMin ? dMin - depthRatio : (depthRatio > dMax ? depthRatio - dMax : 0);
+        if (gap === 0) w *= 1.85;
+        else if (gap <= 0.18) w *= 0.6;
+        else if (gap <= 0.35) w *= 0.12;
+        else w = 0; // Донные виды (линь, сом, лещ, карп и др.) не клюют у самой поверхности!
       }
     }
 
     // 9. Снасть и спец-бонусы
-    if (isJerkSpinning && PREDATOR_IDS.includes(sp.id)) w *= 1.55;
-    if (!isWinterSeason(game) && tackle.id === 'spinning') {
-      if (PREDATOR_IDS.includes(sp.id) || sp.id === 'chub') w *= 2.8;
-      else w *= 0.2;
-    }
-    if (!isWinterSeason(game) && tackle.id === 'feeder' && BOTTOM_SPECIES.includes(sp.id)) {
-      w *= 2.0;
-    }
-    if (inHotspot && sp.rarity !== 'common') w *= 1.85;
-    if (save.hasBoat && sp.rarity !== 'common') w *= 1.25;
-    if (chasePredBonus && PREDATOR_IDS.includes(sp.id)) {
-      w *= game.chaseSwirl?.predatorId === sp.id ? 2.8 : 1.75;
-    }
-    if (nearChumModel && Array.isArray(nearChumModel.targetSpecies) && nearChumModel.targetSpecies.includes(sp.id)) {
-      w *= nearChumModel.targetWeightMult || 2.0;
-    }
-    if (game.rainIntensity >= 0.72 && ['catfish', 'burbot', 'eel', 'pike', 'zander', 'redtail_catfish'].includes(sp.id)) {
-      w *= 1.45;
-    }
+    if (w > 0) {
+      if (isJerkSpinning && PREDATOR_IDS.includes(sp.id)) w *= 1.55;
+      if (!isWinterSeason(game) && tackle.id === 'spinning') {
+        if (PREDATOR_IDS.includes(sp.id) || sp.id === 'chub') w *= 2.8;
+        else w *= 0.2;
+      }
+      if (!isWinterSeason(game) && tackle.id === 'feeder' && BOTTOM_SPECIES.includes(sp.id)) {
+        w *= 2.0;
+      }
+      if (inHotspot && sp.rarity !== 'common') w *= 1.85;
+      if (save.hasBoat && sp.rarity !== 'common') w *= 1.25;
+      if (chasePredBonus && PREDATOR_IDS.includes(sp.id)) {
+        w *= game.chaseSwirl?.predatorId === sp.id ? 2.8 : 1.75;
+      }
+      if (nearChumModel && Array.isArray(nearChumModel.targetSpecies) && nearChumModel.targetSpecies.includes(sp.id)) {
+        w *= nearChumModel.targetWeightMult || 2.0;
+      }
+      if (game.rainIntensity >= 0.72 && ['catfish', 'burbot', 'eel', 'pike', 'zander', 'redtail_catfish'].includes(sp.id)) {
+        w *= 1.45;
+      }
 
-    for (let c = 0; c < Math.max(1, Math.round(w)); c++) pool.push(sp);
+      for (let c = 0; c < Math.max(1, Math.round(w)); c++) pool.push(sp);
+    }
   }
 
-  const chosen = pool[Math.floor(Math.random() * pool.length)] || FISH_SPECIES[0];
+  game.depthMismatchHint = false;
+  let chosen = pool[Math.floor(Math.random() * pool.length)];
+  if (!chosen) {
+    // Если на этой глубине вообще никого нет — мягкий фоллбэк на ближайший по горизонту вид + подсказка
+    game.depthMismatchHint = true;
+    let bestSp = candidates[0] || FISH_SPECIES[0];
+    let bestGap = Infinity;
+    for (const sp of candidates) {
+      const [dMin, dMax] = getFishBehavior(sp.id).depth;
+      const g = depthRatio < dMin ? dMin - depthRatio : (depthRatio > dMax ? depthRatio - dMax : 0);
+      if (g < bestGap) {
+        bestGap = g;
+        bestSp = sp;
+      }
+    }
+    chosen = bestSp;
+  }
   let sizeExp = baitId === 'livebait' || baitId === 'crank'
     ? 0.92
     : (baitId === 'wobbler' || baitId === 'nightcrawler' || baitId === 'popper'
@@ -1738,7 +1758,9 @@ export function updateGame(game, dt, openTrophyModal) {
       let depthMatchMult = 1.0;
       if (!isWinter && tackle.id === 'float' && game.spotDepthCm > 0 && apprBh && !game.bobberLying) {
         const dFrac = (save.floatDepthCm || 150) / Math.max(60, game.spotDepthCm);
-        depthMatchMult = dFrac >= apprBh.depth[0] && dFrac <= apprBh.depth[1] ? 1.25 : 0.82;
+        depthMatchMult = game.depthMismatchHint
+          ? 0.55
+          : (dFrac >= apprBh.depth[0] && dFrac <= apprBh.depth[1] ? 1.25 : 0.78);
       }
 
       const chaseMult = inChase ? (tackle.id === 'spinning' || save.selectedBait === 'livebait' ? 2.15 : 1.55) : 1.0;
@@ -1772,6 +1794,11 @@ export function updateGame(game, dt, openTrophyModal) {
       setActionUI(game);
       if (game.bobberLying && ui.hintPill) {
         ui.hintPill.textContent = 'Поплавок лежит — уменьшите глубину, иначе клёв редкий';
+      } else if (game.depthMismatchHint && ui.hintPill) {
+        const dFrac = (save.floatDepthCm || 150) / Math.max(60, game.spotDepthCm || 200);
+        ui.hintPill.textContent = dFrac < 0.5
+          ? 'На этой глубине тихо — опустите оснастку глубже'
+          : 'На этой глубине тихо — поднимите оснастку выше';
       } else if (fatigueMult <= 0.6 && !inChum && ui.hintPill) {
         ui.hintPill.textContent = 'Точка выбита — киньте чуть в сторону или подбросьте прикормки';
       }
