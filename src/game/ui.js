@@ -1758,6 +1758,23 @@ export function createUIController(game, showErrorBanner) {
     });
 
     if (ui.btnSettings) {
+      let devTapCount = 0;
+      let devTapTimer = null;
+      const settingsTitle = ui.settingsModal?.querySelector('.journal-title');
+      if (settingsTitle) {
+        settingsTitle.addEventListener('click', () => {
+          devTapCount += 1;
+          clearTimeout(devTapTimer);
+          devTapTimer = setTimeout(() => { devTapCount = 0; }, 2500);
+          if (devTapCount >= 5) {
+            devTapCount = 0;
+            const resetRow = el('settings-reset-row');
+            if (resetRow) resetRow.classList.remove('hidden');
+            showToast(game, 'Режим теста: кнопка сброса открыта');
+          }
+        });
+      }
+
       ui.btnSettings.addEventListener('click', () => {
         resetConfirmArmed = false;
         if (ui.btnResetSave) ui.btnResetSave.textContent = 'Сбросить';
