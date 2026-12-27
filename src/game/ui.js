@@ -42,6 +42,7 @@ import {
   CATALOG_RODS,
   SHOP_CATS,
 } from '../data/shopCatalog.js';
+import { formatFishBehaviorSummary } from '../data/fishBehavior.js';
 import { drawRealisticFish, drawTrophyStage } from '../render/fish.js';
 import { closeModal, isAnyModalOpen, openModal } from '../systems/modals.js';
 import { createSpecialOrder, ensureDailyMarket, ensureSpecialOrders, persistSave, resetSaveStorage } from '../systems/save.js';
@@ -76,8 +77,11 @@ import {
   addRipple,
   addSplash,
   executeCastToPoint,
+  findSmallestKeepnetIndex,
   getBiteForecast,
+  getLocationMastery,
   getTournamentStandings,
+  releaseFromKeepnet,
   hasAnyBait,
   hookFish,
   onCatchSuccess,
@@ -134,7 +138,7 @@ export function createUIController(game, showErrorBanner) {
     return 'Мирная рыба — забрасывайте прикормку и ловите на поплавок или донку.';
   }
 
-  function openSpeciesGuide(sp) {
+  function openSpeciesGuide(sp, enc = null) {
     const { save } = game;
     const primaryLoc = LOCATIONS.find((l) => l.id === sp.locs[0]) || LOCATIONS[0];
     const locChips = sp.locs
@@ -151,24 +155,43 @@ export function createUIController(game, showErrorBanner) {
       .map((bid) => {
         const b = BAITS[bid];
         if (!b) return '';
-        const has = BASE_BAITS.includes(bid) || (save.baitCounts[bid] || 0) > 0;
+        const has = (save.baitCounts[bid] || 0) > 0;
         return `<span class="guide-chip${has ? ' warm' : ''}">${b.name}</span>`;
       })
       .join('');
 
+    const beh = formatFishBehaviorSummary(sp.id);
+    const behaviorRows =
+      `<div class="guide-sec"><div class="guide-lbl">Повадки вида</div>` +
+      `<div class="guide-chips">` +
+      `<span class="guide-chip">${beh.depthLabel}</span>` +
+      `<span class="guide-chip">${beh.timesLabel}</span>` +
+      `<span class="guide-chip">${beh.tempLabel}</span>` +
+      `<span class="guide-chip">${beh.weatherLabel}</span>` +
+      `<span class="guide-chip">${beh.distLabel}</span>` +
+      `</div>` +
+      `<div class="guide-tip" style="margin-top:5px;"><strong>Поклёвка:</strong> ${beh.biteLabel} • ${beh.cautiousLabel}</div>` +
+      `</div>`;
+
+    const isCaught = !!enc;
     openTrophyModal(
       {
         id: sp.id,
         name: sp.name,
         rarity: sp.rarity,
-        morph: 'normal',
-        weight: (sp.minW + sp.maxW) * 0.5,
+        morph: enc ? (enc.morph || 'normal') : 'normal',
+        weight: enc ? enc.maxW : (sp.minW + sp.maxW) * 0.5,
         isGuide: true,
-        guideWeightText: `Вес: ${sp.minW} – ${sp.maxW} кг`,
-        guideMetaText: 'Ещё не поймана • Справка из альбома',
+        isGuideCaught: isCaught,
+        isTrophy: !!(enc && enc.trophy),
+        guideWeightText: enc ? `Рекорд: ${enc.maxW.toFixed(2)} кг` : `Вес: ${sp.minW} – ${sp.maxW} кг`,
+        guideMetaText: enc
+          ? `Поймано: ${enc.count} шт. • Диапазон ${sp.minW}–${sp.maxW} кг`
+          : 'Ещё не поймана • Справочник ихтиолога',
         guideHtml:
           `<div class="guide-sec"><div class="guide-lbl">Где водится</div><div class="guide-chips">${locChips}</div></div>` +
           `<div class="guide-sec"><div class="guide-lbl">Любимые приманки</div><div class="guide-chips">${baitChips}</div></div>` +
+          behaviorRows +
           `<div class="guide-tip">${getSpeciesTip(sp)}</div>`,
         locName: primaryLoc.name,
         tackleName: '',
@@ -257,10 +280,10 @@ export function createUIController(game, showErrorBanner) {
       const keepCap = getKeepnetCap(game.save);
       const hasRoom = keepCount < keepCap;
       ui.btnCatchKeep.classList.toggle('hidden', !needsChoice);
-      ui.btnCatchKeep.disabled = !hasRoom;
+      ui.btnCatchKeep.disabled = false;
       ui.btnCatchKeep.textContent = hasRoom
         ? `В садок (${keepCount}/${keepCap})`
-        : `Садок полон (${keepCap}/${keepCap})`;
+        : `Заменить мелкую в садке (${keepCap}/${keepCap})`;
     }
     if (ui.btnCatchClose) {
       ui.btnCatchClose.classList.toggle('hidden', needsChoice);
@@ -299,7 +322,7 @@ export function createUIController(game, showErrorBanner) {
       entry.id,
       fishScale,
       entry.morph || 'normal',
-      isGuide,
+      isGuide && !entry.isGuideCaught,
       matchedLoc.bgImage
     );
 
@@ -397,7 +420,11 @@ export function createUIController(game, showErrorBanner) {
         : (unlocked
           ? `<button type="button" class="btn shop-equip-btn" data-select-loc="${i}">Выбрать</button>`
           : `<button type="button" class="btn shop-buy-btn" data-unlock-loc="${i}">${loc.cost} сер.</button>`);
-      html += `<div class="list-item"><div class="shop-item-main"><span class="loc-thumb"><img src="${loc.bgImage}" alt="${loc.name}" loading="lazy" /></span><div class="shop-item-info"><div class="shop-item-title"><span>${loc.name}</span><span class="cat-tag">×${loc.mult.toFixed(2)}</span></div><div class="shop-item-desc">${loc.bonus}</div></div></div>${actionHtml}</div>`;
+      const mastery = getLocationMastery(save, loc.id);
+      const masteryBadge = mastery.completed
+        ? '<span class="cat-tag" style="background:rgba(217,146,28,0.22);color:#8c5308;">🏅 Мастер +10% вес</span>'
+        : `<span class="cat-tag">Виды ${mastery.caught}/${mastery.total}</span>`;
+      html += `<div class="list-item"><div class="shop-item-main"><span class="loc-thumb"><img src="${loc.bgImage}" alt="${loc.name}" loading="lazy" /></span><div class="shop-item-info"><div class="shop-item-title"><span>${loc.name}</span><span class="cat-tag">×${loc.mult.toFixed(2)}</span></div><div class="shop-item-desc">${loc.bonus}</div><div style="margin-top:3px;">${masteryBadge}</div></div></div>${actionHtml}</div>`;
     }
     ui.locList.innerHTML = html;
 
@@ -1284,10 +1311,17 @@ export function createUIController(game, showErrorBanner) {
     const keepCap = getKeepnetCap(save);
     const inCabin = ui.homeScreen && !ui.homeScreen.classList.contains('hidden');
 
+    const smallestIdx = findSmallestKeepnetIndex(keepnet);
+    const smallestItem = smallestIdx >= 0 ? keepnet[smallestIdx] : null;
+    const smallestRelXp = smallestItem ? Math.max(1, Math.round((smallestItem.xp || 2) * 1.5)) : 0;
+
     let bagHtml =
       `<div class="list-item" style="flex-direction:column;align-items:stretch;gap:6px;">` +
       `<div class="j-row"><span class="shop-item-title j-accent-gold">Садок рыболова</span><span class="j-badge">${keepnet.length}/${keepCap} рыб</span></div>` +
-      `<div class="shop-item-desc">Продажа улова и спецзаказы доступны на <strong>Рынке в Избе</strong>. Здесь можно просмотреть или отпустить рыбу.</div>` +
+      `<div class="shop-item-desc">Продажа улова и спецзаказы доступны на <strong>Рынке в Избе</strong>. Здесь можно выпустить мелкую рыбу за бонусный XP и освободить место под трофей.</div>` +
+      (smallestItem
+        ? `<button type="button" id="btn-bag-release-smallest" class="btn catch-btn-release" style="width:100%;padding:8px 12px;font-size:12px;">Отпустить мелкую: ${smallestItem.name} (${smallestItem.weight.toFixed(2)} кг) → +${smallestRelXp} XP</button>`
+        : '') +
       (inCabin
         ? `<button type="button" id="btn-bag-open-market" class="btn shop-buy-btn" style="width:100%;padding:8px 12px;font-size:12px;">Перейти на Рынок (Продажа рыбы) →</button>`
         : '') +
@@ -1297,10 +1331,11 @@ export function createUIController(game, showErrorBanner) {
       bagHtml += keepnet
         .map((item, idx) => {
           const isRareGold = item.rarity === 'rare' || item.rarity === 'epic' || item.isTrophy;
+          const relXp = Math.max(1, Math.round((item.xp || 2) * 1.5));
           const tag = isRareGold
             ? '<span class="cat-tag" style="background:rgba(217,146,28,0.22);color:#8c5308;">🪙 Редкая</span>'
             : (item.isUndersize ? '<span class="cat-tag">Мелочь</span>' : '<span class="cat-tag">Крупная</span>');
-          return `<div class="list-item"><div class="shop-item-info"><div class="shop-item-title"><span>${item.name} — ${item.weight.toFixed(2)} кг</span>${tag}</div><div class="shop-item-desc">${item.locName} • В садке</div></div><button type="button" class="btn catch-btn-release" style="font-size:11px;padding:6px 9px;" data-release-keep="${idx}">Отпустить</button></div>`;
+          return `<div class="list-item"><div class="shop-item-info"><div class="shop-item-title"><span>${item.name} — ${item.weight.toFixed(2)} кг</span>${tag}</div><div class="shop-item-desc">${item.locName} • В садке</div></div><button type="button" class="btn catch-btn-release" style="font-size:11px;padding:6px 9px;" data-release-keep="${idx}">+${relXp} XP</button></div>`;
         })
         .join('');
     }
@@ -1328,18 +1363,24 @@ export function createUIController(game, showErrorBanner) {
       });
     }
 
+    const relSmallestBtn = el('btn-bag-release-smallest');
+    if (relSmallestBtn) {
+      relSmallestBtn.addEventListener('click', () => {
+        const idx = findSmallestKeepnetIndex(save.keepnet);
+        const res = releaseFromKeepnet(game, idx);
+        if (!res) return;
+        renderBagModal();
+        showToast(game, `Отпущена «${res.item.name}» (+${res.relXp} XP, +1 реп.)`);
+      });
+    }
+
     ui.bagList.querySelectorAll('[data-release-keep]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const idx = Number(btn.getAttribute('data-release-keep'));
-        const item = save.keepnet[idx];
-        if (!item) return;
-        save.keepnet.splice(idx, 1);
-        save.releasedCount = (save.releasedCount || 0) + 1;
-        save.npcRep += 1;
-        persistSave(save);
-        updateHud(game);
+        const res = releaseFromKeepnet(game, idx);
+        if (!res) return;
         renderBagModal();
-        showToast(game, `Рыба «${item.name}» отпущена (+1 репутация).`);
+        showToast(game, `Отпущена «${res.item.name}» (+${res.relXp} XP, +1 реп.)`);
       });
     });
 
@@ -1378,32 +1419,11 @@ export function createUIController(game, showErrorBanner) {
       cell.appendChild(lbl);
 
       if (enc) {
-        cell.addEventListener('click', () => {
-          const primaryLoc = LOCATIONS.find((l) => l.id === sp.locs[0]) || LOCATIONS[0];
-          openTrophyModal(
-            {
-              id: sp.id,
-              name: sp.name,
-              rarity: sp.rarity,
-              morph: enc.morph || 'normal',
-              weight: enc.maxW,
-              price: sp.basePrice,
-              xp: RARITY[sp.rarity].xp,
-              tackleId: 'float',
-              tackleName: 'Рекорд вида',
-              baitId: 'worm',
-              baitName: 'Альбом',
-              locName: primaryLoc.name,
-              seasonName: 'Макс вес',
-              compareText: `Поймано всего: ${enc.count} шт.`,
-              isTrophy: enc.trophy,
-            },
-            true
-          );
-        });
+        cell.title = 'Рекорд и повадки вида';
+        cell.addEventListener('click', () => openSpeciesGuide(sp, enc));
       } else {
         cell.title = 'Открыть справку о рыбе';
-        cell.addEventListener('click', () => openSpeciesGuide(sp));
+        cell.addEventListener('click', () => openSpeciesGuide(sp, null));
       }
 
       ui.bagAlbum.appendChild(cell);
@@ -1422,8 +1442,11 @@ export function createUIController(game, showErrorBanner) {
       const anglerScore = Math.round((save.caughtCount || 0) * 10 + (save.trophyCount || 0) * 50 + (save.totalWeight || 0) * 5);
       const locRows = LOCATIONS.map((l) => {
         const rec = save.locRecords[l.id];
-        return `<div class="j-row j-divider"><span>${l.name}</span><span class="${rec ? 'j-accent-green' : 'j-muted'}" style="font-weight:800;">${rec ? `${rec.toFixed(2)} кг` : '—'}</span></div>`;
+        const m = getLocationMastery(save, l.id);
+        const mTag = m.completed ? ' 🏅' : ` (${m.caught}/${m.total})`;
+        return `<div class="j-row j-divider"><span>${l.name}<span class="j-muted" style="font-size:11px;">${mTag}</span></span><span class="${rec ? 'j-accent-green' : 'j-muted'}" style="font-weight:800;">${rec ? `${rec.toFixed(2)} кг` : '—'}</span></div>`;
       }).join('');
+      const masteredNames = LOCATIONS.filter((l) => getLocationMastery(save, l.id).completed).map((l) => l.name);
 
       ui.bagProfileStats.innerHTML =
         `<div class="tr-card highlight" style="margin-bottom:2px;">` +
@@ -1437,6 +1460,7 @@ export function createUIController(game, showErrorBanner) {
         `<div class="j-row"><span class="j-muted">Поймано / Отпущено</span><strong>${save.caughtCount} / ${save.releasedCount || 0}</strong></div>` +
         `<div class="j-row"><span class="j-muted">Любимая наживка</span><strong class="j-accent-gold">${favBaitName}</strong></div>` +
         `<div class="j-row"><span class="j-muted">Побед в турнирах</span><strong class="j-accent-teal">${save.tournamentsWon || 0}</strong></div>` +
+        `<div class="j-row"><span class="j-muted">Мастер локаций</span><strong class="j-accent-gold">${masteredNames.length}/${LOCATIONS.length}${masteredNames.length ? ' 🏅' : ''}</strong></div>` +
         `<div class="j-row"><span class="j-muted">Активные бонусы</span><strong class="j-accent-green">${[save.hasPier ? 'Мостки +15%' : '', save.hasBoat ? 'Лодка (ямы)' : '', save.hasSonar ? 'Эхолот' : ''].filter(Boolean).join(', ') || 'Нет'}</strong></div>` +
         `</div>` +
         `<div class="list-item" style="flex-direction:column;align-items:stretch;gap:3px;">` +
@@ -1705,7 +1729,9 @@ export function createUIController(game, showErrorBanner) {
 
     if (ui.btnCatchKeep) {
       ui.btnCatchKeep.addEventListener('click', () => {
-        resolvePendingCatch(game, 'keep');
+        const keepCount = (game.save.keepnet || []).length;
+        const keepCap = getKeepnetCap(game.save);
+        resolvePendingCatch(game, keepCount < keepCap ? 'keep' : 'replace_smallest');
         closeModal(ui.catchModal);
       });
     }

@@ -141,3 +141,36 @@ export function getFishBehavior(id) {
     }
   );
 }
+
+const TIME_LABELS = { dawn: 'Рассвет', day: 'День', sunset: 'Закат', night: 'Ночь' };
+const BITE_LABELS = {
+  lift: 'Подъём и укладка поплавка',
+  plunge: 'Резкий утоп под воду',
+  pull: 'Плавный увод в сторону',
+  nibble: 'Частые тычки и подрагивания',
+};
+const WEATHER_LABELS = { calm: 'Тихая / ясная', rain: 'Дождь / пасмурно', any: 'Любая погода' };
+const PRESSURE_LABELS = { low: 'Пониженное (<749)', stable: 'Ровное (749–762)', high: 'Высокое (>762)', any: 'Любое' };
+const DIST_LABELS = { near: 'Ближняя', mid: 'Средняя', far: 'Дальняя / яма', any: 'Любая' };
+
+export function formatFishBehaviorSummary(id) {
+  const b = getFishBehavior(id);
+  const [dMin, dMax] = b.depth || [0.3, 0.8];
+  let depthLabel = 'Средний слой (вполводы)';
+  if (dMin >= 0.72) depthLabel = 'У самого дна';
+  else if (dMax <= 0.5) depthLabel = 'Верхний слой (у поверхности)';
+  else if (dMax >= 0.85) depthLabel = 'От полводы до дна';
+  else if (dMin <= 0.25) depthLabel = 'От поверхности до полводы';
+
+  return {
+    depthLabel,
+    depthPct: `${Math.round(dMin * 100)}–${Math.round(dMax * 100)}% глубины`,
+    tempLabel: `${b.temp[0]}–${b.temp[1]} °C`,
+    timesLabel: (b.times || ['day']).map((t) => TIME_LABELS[t] || t).join(', '),
+    biteLabel: BITE_LABELS[b.bite] || BITE_LABELS.nibble,
+    weatherLabel: WEATHER_LABELS[b.weather] || WEATHER_LABELS.any,
+    pressureLabel: PRESSURE_LABELS[b.pressure] || PRESSURE_LABELS.any,
+    distLabel: DIST_LABELS[b.dist] || DIST_LABELS.any,
+    cautiousLabel: b.cautious ? 'Осторожная (любит тонкую/флюр леску)' : 'Смелая (не боится толстой лески)',
+  };
+}

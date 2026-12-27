@@ -786,11 +786,59 @@ function drawPlayerRod(ctx, game, rod, isNight) {
     }
 
     if (!isWinter && tackle.id === 'feeder') {
-      const ring = state === 'bite' ? Math.sin(elapsed * 32) * 5 : 0;
-      ctx.fillStyle = '#fde047';
+      const isBiting = state === 'bite';
+      const swing = isBiting ? Math.sin(elapsed * 38) * 0.55 : Math.sin(elapsed * 3.2) * 0.05;
+      ctx.save();
+      ctx.translate(rod.tipX, rod.tipY + 2);
+      ctx.rotate(swing);
+      // Прищепка-крепление
+      ctx.fillStyle = '#15803d';
+      ctx.fillRect(-3.5, -2, 7, 5);
+      // Пружинка
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 1.4;
       ctx.beginPath();
-      ctx.arc(rod.tipX + ring, rod.tipY + 7, 4.5, 0, Math.PI * 2);
+      ctx.moveTo(0, 3);
+      ctx.lineTo(-2, 6);
+      ctx.lineTo(2, 9);
+      ctx.lineTo(0, 12);
+      ctx.stroke();
+      // Латунный бубенец
+      const bellGrad = ctx.createRadialGradient(-2, 14, 1, 0, 16, 6.5);
+      bellGrad.addColorStop(0, '#fef08a');
+      bellGrad.addColorStop(0.55, '#eab308');
+      bellGrad.addColorStop(1, '#854d0e');
+      ctx.fillStyle = bellGrad;
+      ctx.beginPath();
+      ctx.arc(0, 16, 5.8, 0, Math.PI * 2);
       ctx.fill();
+      ctx.strokeStyle = '#713f12';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      // Прорезь бубенца
+      ctx.strokeStyle = '#422006';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(-4, 17);
+      ctx.lineTo(4, 17);
+      ctx.stroke();
+      ctx.restore();
+
+      // Звуковые дуги при звоне колокольчика
+      if (isBiting) {
+        const pulse = (elapsed * 4.5) % 1;
+        ctx.save();
+        ctx.strokeStyle = `rgba(253, 224, 71, ${(0.85 * (1 - pulse)).toFixed(2)})`;
+        ctx.lineWidth = 1.8;
+        const r = 10 + pulse * 14;
+        ctx.beginPath();
+        ctx.arc(rod.tipX, rod.tipY + 18, r, -0.5, 0.5);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(rod.tipX, rod.tipY + 18, r, Math.PI - 0.5, Math.PI + 0.5);
+        ctx.stroke();
+        ctx.restore();
+      }
     }
     return;
   }
@@ -979,19 +1027,22 @@ export function renderFrame(ctx, game) {
       }
 
       if (game.chaseSwirl) {
-        ctx.strokeStyle = 'rgba(251, 191, 36, 0.72)';
-        ctx.lineWidth = 2;
+        const cx = game.chaseSwirl.x * W;
+        const cy = game.chaseSwirl.y * H;
+        const p1 = (elapsed * 1.35) % 1;
+        const p2 = (elapsed * 1.35 + 0.5) % 1;
+        ctx.save();
+        ctx.strokeStyle = `rgba(251, 191, 36, ${(0.82 * (1 - p1)).toFixed(2)})`;
+        ctx.lineWidth = 2.1;
         ctx.beginPath();
-        ctx.ellipse(
-          game.chaseSwirl.x * W,
-          game.chaseSwirl.y * H,
-          18 + Math.sin(elapsed * 8) * 5,
-          8 + Math.sin(elapsed * 8) * 2,
-          0,
-          0,
-          Math.PI * 2
-        );
+        ctx.ellipse(cx, cy, 10 + p1 * 32, 4.5 + p1 * 13, 0, 0, Math.PI * 2);
         ctx.stroke();
+        ctx.strokeStyle = `rgba(224, 242, 254, ${(0.72 * (1 - p2)).toFixed(2)})`;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, 8 + p2 * 26, 3.5 + p2 * 10, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
       }
 
       const scx = game.school.x * W;

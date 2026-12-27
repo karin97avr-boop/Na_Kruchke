@@ -417,6 +417,37 @@ export function createSoundSystem(isSoundOn, getVolumes) {
       setTimeout(() => this.beep(980, 0.1, 'square', 0.07), 110);
     },
 
+    playFeederBell() {
+      const sfx = vols().sfx;
+      if (sfx <= 0.01) return;
+      const c = this.ensure();
+      if (!c) return;
+      const ringOnce = (delaySec) => {
+        try {
+          const t = c.currentTime + delaySec;
+          const freqs = [2180, 3290, 4620];
+          freqs.forEach((f, idx) => {
+            const o = c.createOscillator();
+            const g = c.createGain();
+            o.type = idx === 0 ? 'triangle' : 'sine';
+            o.frequency.setValueAtTime(f + (Math.random() - 0.5) * 35, t);
+            const amp = (idx === 0 ? 0.085 : (idx === 1 ? 0.05 : 0.025)) * sfx;
+            g.gain.setValueAtTime(Math.max(0.0005, amp), t);
+            g.gain.exponentialRampToValueAtTime(0.0004, t + 0.28);
+            o.connect(g);
+            g.connect(c.destination);
+            o.start(t);
+            o.stop(t + 0.3);
+          });
+        } catch {
+          // Ignore audio errors
+        }
+      };
+      ringOnce(0);
+      ringOnce(0.11);
+      ringOnce(0.24);
+    },
+
     playDragClick() {
       const now = Date.now();
       if (now - this.lastDragAt < 85) return;
