@@ -1342,8 +1342,10 @@ export function updateGame(game, dt, openTrophyModal) {
         game.fishDist = Math.max(0, game.fishDist - retrieveSpeed * dt);
         const prog = 1 - game.fishDist / Math.max(0.1, game.maxDist);
         const sway = isJerk ? Math.sin(game.elapsed * 16) * 5 : Math.sin(game.elapsed * 6) * 2;
-        game.bobberX = game.castTargetX + (rod.tipX - game.castTargetX) * prog + sway;
-        game.bobberY = game.castTargetY + (rod.tipY + 28 - game.castTargetY) * prog;
+        const nearShoreY = Math.max(game.castTargetY + 24, getNearWaterY(game) - 28);
+        const nearShoreX = game.W * 0.5 + (game.smoothTilt || 0) * 30;
+        game.bobberX = game.castTargetX + (nearShoreX - game.castTargetX) * prog + sway;
+        game.bobberY = game.castTargetY + (nearShoreY - game.castTargetY) * prog;
         game.rodBend = Math.min(0.35, game.rodBend + dt * 2.5);
 
         if (Math.random() < dt * 4.5) addRipple(game, game.bobberX, game.bobberY, 2.5);
@@ -1562,8 +1564,10 @@ export function updateGame(game, dt, openTrophyModal) {
       game.bobberX = game.iceHole.x * game.W + Math.sin(game.elapsed * 12) * 5 * (1 - progress);
       game.bobberY = game.iceHole.y * game.H - progress * 14;
     } else {
-      game.bobberX = game.castTargetX + (rod.tipX - game.castTargetX) * progress + Math.sin(game.elapsed * 9) * 8 * (1 - progress) + dartOffset;
-      game.bobberY = game.castTargetY + (rod.tipY + 24 - game.castTargetY) * progress;
+      const nearShoreY = Math.max(game.castTargetY + 30, getNearWaterY(game) - 26);
+      const nearShoreX = game.W * 0.5 + (game.smoothTilt || 0) * 38;
+      game.bobberX = game.castTargetX + (nearShoreX - game.castTargetX) * progress + Math.sin(game.elapsed * 9) * 8 * (1 - progress) + dartOffset;
+      game.bobberY = game.castTargetY + (nearShoreY - game.castTargetY) * progress;
     }
 
     const ARC_LEN = 217.82;
