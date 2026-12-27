@@ -1200,6 +1200,15 @@ export function createUIController(game, showErrorBanner) {
     return Math.max(1, Math.min(item.price || 4, maxCap));
   }
 
+  function setBagTab(tab) {
+    ui.tabBagList.classList.toggle('active', tab === 'list');
+    ui.tabBagAlbum.classList.toggle('active', tab === 'album');
+    if (ui.tabBagStats) ui.tabBagStats.classList.toggle('active', tab === 'stats');
+    ui.bagList.classList.toggle('hidden', tab !== 'list');
+    ui.bagAlbum.classList.toggle('hidden', tab !== 'album');
+    if (ui.bagProfileStats) ui.bagProfileStats.classList.toggle('hidden', tab !== 'stats');
+  }
+
   function renderMarketModal() {
     const { save } = game;
     ensureSpecialOrders(save);
@@ -2178,15 +2187,6 @@ export function createUIController(game, showErrorBanner) {
       renderQuestsMain();
       openModal(ui.questsModal);
     });
-
-    function setBagTab(tab) {
-      ui.tabBagList.classList.toggle('active', tab === 'list');
-      ui.tabBagAlbum.classList.toggle('active', tab === 'album');
-      if (ui.tabBagStats) ui.tabBagStats.classList.toggle('active', tab === 'stats');
-      ui.bagList.classList.toggle('hidden', tab !== 'list');
-      ui.bagAlbum.classList.toggle('hidden', tab !== 'album');
-      if (ui.bagProfileStats) ui.bagProfileStats.classList.toggle('hidden', tab !== 'stats');
-    }
 
     ui.btnOpenAlbumFromQuests.addEventListener('click', () => {
       closeModal(ui.questsModal);
