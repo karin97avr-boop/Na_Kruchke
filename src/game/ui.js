@@ -2212,6 +2212,7 @@ export function createUIController(game, showErrorBanner) {
     function updateDailyNotifDot() {
       const dot = el('home-daily-dot');
       if (dot) dot.classList.toggle('hidden', !isDailyAvailable());
+      if (typeof updateWheelHomeBadge === 'function') updateWheelHomeBadge();
     }
 
     let dailyWeek = 1;
@@ -3271,6 +3272,274 @@ export function createUIController(game, showErrorBanner) {
         renderTreasuryModal();
       });
     });
+    // ===== КОЛЕСО УДАЧИ В ИЗБЕ =====
+    const WHEEL_MAX_AD_SPINS = 3;
+    const WHEEL_SECTORS = [
+      { id: 'silver_150', label: '+150 сер.', bg: '#fef3c7', txt: '#78350f', weight: 22, type: 'coins', qty: 150 },
+      { id: 'livebait_5', label: 'Живец ×5', bg: '#dbeafe', txt: '#1e3a8a', weight: 16, type: 'bait', baitId: 'livebait', qty: 5 },
+      { id: 'zhor_180', label: 'ЖОР ×2 (3м)', bg: '#fee2e2', txt: '#7f1d1d', weight: 14, type: 'zhor', qty: 180 },
+      { id: 'chum_trophy_2', label: 'Зол. жор ×2', bg: '#fef08a', txt: '#713f12', weight: 10, type: 'chum', chumId: 'chum_trophy', qty: 2 },
+      { id: 'silver_300', label: '+300 сер.', bg: '#dcfce7', txt: '#14532d', weight: 12, type: 'coins', qty: 300 },
+      { id: 'nightcrawler_10', label: 'Выползок ×10', bg: '#f3e8ff', txt: '#581c87', weight: 14, type: 'bait', baitId: 'nightcrawler', qty: 10 },
+      { id: 'gold_1', label: '+1 🪙 Золото', bg: '#fde68a', txt: '#92400e', weight: 7, type: 'gold', qty: 1 },
+      { id: 'wobbler_1', label: 'Воблер +1', bg: '#ffedd5', txt: '#7c2d12', weight: 5, type: 'bait', baitId: 'wobbler', qty: 1 },
+    ];
+
+    let wheelAngle = 0;
+    let wheelSpinning = false;
+
+    function getWheelState() {
+      const { save } = game;
+      const today = getTodayStr();
+      const freeAvail = save.wheelLastFreeDate !== today;
+      const adUsed = save.wheelAdDate === today ? (save.wheelAdCount || 0) : 0;
+      const adLeft = Math.max(0, WHEEL_MAX_AD_SPINS - adUsed);
+      return { today, freeAvail, adUsed, adLeft };
+    }
+
+    function updateWheelHomeBadge() {
+      const { freeAvail, adLeft } = getWheelState();
+      const dot = el('home-wheel-dot');
+      const sub = el('home-wheel-sub');
+      if (dot) dot.classList.toggle('hidden', !freeAvail);
+      if (sub) {
+        sub.textContent = freeAvail
+          ? 'Бесплатный спин!'
+          : (adLeft > 0 ? `Ещё ${adLeft} за рекламу` : 'Завтра новый спин');
+      }
+    }
+
+    function drawWheelCanvas(angleRad) {
+      const cv = el('wheel-canvas');
+      if (!cv) return;
+      const ctx = cv.getContext('2d');
+      const W = cv.width;
+      const H = cv.height;
+      const cx = W * 0.5;
+      const cy = H * 0.5;
+      const outerR = 132;
+      const innerR = 120;
+      const n = WHEEL_SECTORS.length;
+      const step = (Math.PI * 2) / n;
+
+      ctx.clearRect(0, 0, W, H);
+
+      // Деревянный обод колеса
+      const rimGrad = ctx.createRadialGradient(cx, cy, innerR - 2, cx, cy, outerR);
+      rimGrad.addColorStop(0, '#78350f');
+      rimGrad.addColorStop(0.6, '#451a03');
+      rimGrad.addColorStop(1, '#291003');
+      ctx.fillStyle = rimGrad;
+      ctx.beginPath();
+      ctx.arc(cx, cy, outerR, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#d97706';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      // Сектора
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(angleRad);
+      for (let i = 0; i < n; i++) {
+        const sec = WHEEL_SECTORS[i];
+        const a0 = i * step - Math.PI * 0.5;
+        const a1 = a0 + step;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.arc(0, 0, innerR, a0, a1);
+        ctx.closePath();
+        ctx.fillStyle = sec.bg;
+        ctx.fill();
+        ctx.strokeStyle = '#92400e';
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+
+        // Подпись сектора
+        ctx.save();
+        ctx.rotate(a0 + step * 0.5);
+        ctx.fillStyle = sec.txt;
+        ctx.font = '800 11px system-ui, -apple-system, sans-serif';
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(sec.label, innerR - 10, 0);
+        ctx.restore();
+      }
+
+      // Латунные заклёпки по ободу
+      for (let r = 0; r < 16; r++) {
+        const ra = (r / 16) * Math.PI * 2;
+        ctx.fillStyle = r % 2 === 0 ? '#fde047' : '#d97706';
+        ctx.beginPath();
+        ctx.arc(Math.cos(ra) * (outerR - 6), Math.sin(ra) * (outerR - 6), 2.6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // Центральный латунный медальон
+      const hubGrad = ctx.createRadialGradient(cx - 4, cy - 4, 2, cx, cy, 24);
+      hubGrad.addColorStop(0, '#fef08a');
+      hubGrad.addColorStop(0.55, '#d97706');
+      hubGrad.addColorStop(1, '#78350f');
+      ctx.fillStyle = hubGrad;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 23, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#451a03';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = '#451a03';
+      ctx.font = '900 14px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('🎣', cx, cy + 1);
+    }
+
+    function updateWheelModalUI() {
+      const { freeAvail, adLeft } = getWheelState();
+      const pill = el('wheel-status-pill');
+      const btn = el('btn-wheel-spin');
+      if (pill) {
+        pill.textContent = freeAvail
+          ? '1 бесплатный спин'
+          : (adLeft > 0 ? `Спинов за рекламу: ${adLeft}/${WHEEL_MAX_AD_SPINS}` : 'До завтра');
+      }
+      if (btn) {
+        if (wheelSpinning) {
+          btn.disabled = true;
+          btn.textContent = 'Крутится...';
+        } else if (freeAvail) {
+          btn.disabled = false;
+          btn.textContent = '🎡 Крутить бесплатно!';
+        } else if (adLeft > 0) {
+          btn.disabled = false;
+          btn.textContent = game.save.noAds
+            ? `🎡 Крутить ещё (${adLeft}/${WHEEL_MAX_AD_SPINS})`
+            : `🎬 Крутить за рекламу (${adLeft}/${WHEEL_MAX_AD_SPINS})`;
+        } else {
+          btn.disabled = true;
+          btn.textContent = 'Все спины на сегодня использованы';
+        }
+      }
+      drawWheelCanvas(wheelAngle);
+      updateWheelHomeBadge();
+    }
+
+    function grantWheelPrize(sec) {
+      const { save } = game;
+      if (sec.type === 'coins') {
+        save.coins += sec.qty;
+      } else if (sec.type === 'gold') {
+        save.gold = (save.gold || 0) + sec.qty;
+      } else if (sec.type === 'zhor') {
+        game.zhorTimer = Math.max(game.zhorTimer || 0, sec.qty);
+      } else if (sec.type === 'bait') {
+        if (!save.unlockedBaits.includes(sec.baitId)) save.unlockedBaits.push(sec.baitId);
+        save.baitCounts[sec.baitId] = (save.baitCounts[sec.baitId] || 0) + sec.qty;
+      } else if (sec.type === 'chum') {
+        if (!save.chumCounts || typeof save.chumCounts !== 'object') save.chumCounts = {};
+        save.chumCounts[sec.chumId] = (save.chumCounts[sec.chumId] || 0) + sec.qty;
+      }
+      persistSave(save);
+      updateHud(game);
+    }
+
+    async function handleWheelSpinClick() {
+      if (wheelSpinning) return;
+      const { save } = game;
+      const { today, freeAvail, adUsed, adLeft } = getWheelState();
+      if (!freeAvail && adLeft <= 0) return;
+
+      if (!freeAvail && !save.noAds) {
+        const btn = el('btn-wheel-spin');
+        if (btn) { btn.disabled = true; btn.textContent = 'Загрузка рекламы...'; }
+        const res = await showRewardedAd();
+        if (!res.ok) {
+          showToast(game, res.reason || 'Реклама недоступна');
+          updateWheelModalUI();
+          return;
+        }
+      }
+
+      if (freeAvail) {
+        save.wheelLastFreeDate = today;
+      } else {
+        save.wheelAdDate = today;
+        save.wheelAdCount = adUsed + 1;
+      }
+      persistSave(save);
+
+      // Взвешенный выбор призового сектора
+      const totalW = WHEEL_SECTORS.reduce((s, x) => s + x.weight, 0);
+      let roll = Math.random() * totalW;
+      let winIdx = 0;
+      for (let i = 0; i < WHEEL_SECTORS.length; i++) {
+        roll -= WHEEL_SECTORS[i].weight;
+        if (roll <= 0) { winIdx = i; break; }
+      }
+      const winSec = WHEEL_SECTORS[winIdx];
+
+      const n = WHEEL_SECTORS.length;
+      const step = (Math.PI * 2) / n;
+      // Сектор i находится под верхней стрелкой (угол -PI/2), когда wheelAngle % 2PI == -(i + 0.5) * step
+      const jitter = (Math.random() - 0.5) * step * 0.55;
+      const targetMod = (((-(winIdx + 0.5) * step + jitter) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+      const curMod = ((wheelAngle % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+      let delta = targetMod - curMod;
+      if (delta <= 0) delta += Math.PI * 2;
+      const fullSpins = (5 + Math.floor(Math.random() * 2)) * Math.PI * 2;
+      const startAngle = wheelAngle;
+      const endAngle = startAngle + fullSpins + delta;
+
+      wheelSpinning = true;
+      const resBox = el('wheel-result-box');
+      if (resBox) resBox.classList.add('hidden');
+      updateWheelModalUI();
+
+      const durMs = 4200;
+      const startTs = performance.now();
+      let lastSpoke = Math.floor(startAngle / step);
+
+      function animStep(now) {
+        const p = Math.min(1, (now - startTs) / durMs);
+        const eased = 1 - Math.pow(1 - p, 3.2);
+        wheelAngle = startAngle + (endAngle - startAngle) * eased;
+        drawWheelCanvas(wheelAngle);
+
+        const curSpoke = Math.floor(wheelAngle / step);
+        if (curSpoke !== lastSpoke) {
+          lastSpoke = curSpoke;
+          game.sound.playDragClick();
+          if (p > 0.55) tapticImpact('light', save.hapticsOn);
+        }
+
+        if (p < 1) {
+          requestAnimationFrame(animStep);
+        } else {
+          wheelSpinning = false;
+          grantWheelPrize(winSec);
+          game.sound.playCatch();
+          tapticImpact('heavy', save.hapticsOn);
+          if (resBox) {
+            resBox.textContent = `🎉 Выпало: ${winSec.label}!`;
+            resBox.classList.remove('hidden');
+          }
+          showToast(game, `🎡 Колесо удачи: ${winSec.label}!`);
+          updateWheelModalUI();
+        }
+      }
+      requestAnimationFrame(animStep);
+    }
+
+    function openWheelModal() {
+      const resBox = el('wheel-result-box');
+      if (resBox) resBox.classList.add('hidden');
+      updateWheelModalUI();
+      openModal(el('wheel-modal'));
+    }
+
+    bindClick('btn-home-wheel', openWheelModal);
+    bindClick('btn-wheel-spin', handleWheelSpinClick);
     bindClick('btn-home-daily', openDailyModal);
     bindClick('tab-daily-w1', () => { dailyWeek = 1; renderDailyModal(); });
     bindClick('tab-daily-w2', () => { dailyWeek = 2; renderDailyModal(); });

@@ -4444,3 +4444,104 @@ body.in-vk #app {
   justify-content: center;
   gap: 4px;
 }
+
+/* ===== КОЛЕСО УДАЧИ В ИЗБЕ ===== */
+.home-wheel-btn {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 10px;
+  border-radius: 12px;
+  border: 1.5px solid rgba(251, 191, 36, 0.55);
+  background: linear-gradient(135deg, rgba(66, 32, 6, 0.88), rgba(120, 53, 15, 0.82));
+  color: #fef3c7;
+  cursor: pointer;
+  text-align: left;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+}
+
+.home-wheel-ico {
+  font-size: 20px;
+  line-height: 1;
+}
+
+.home-wheel-txt {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+
+.home-wheel-title {
+  font-size: 11px;
+  font-weight: 900;
+  color: #fde68a;
+}
+
+.home-wheel-sub {
+  font-size: 9.5px;
+  font-weight: 700;
+  color: #fcd34d;
+  opacity: 0.92;
+}
+
+.wheel-modal {
+  max-width: 356px;
+  padding-bottom: 14px;
+}
+
+.wheel-stage {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 6px auto 10px;
+  width: 280px;
+  height: 280px;
+}
+
+.wheel-stage canvas {
+  width: 280px;
+  height: 280px;
+  display: block;
+  filter: drop-shadow(0 6px 14px rgba(45, 26, 8, 0.32));
+}
+
+.wheel-pointer {
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 26px;
+  line-height: 1;
+  color: #d97706;
+  text-shadow: 0 2px 4px rgba(45, 26, 8, 0.55), 0 0 0 2px #fffbeb;
+  z-index: 4;
+  pointer-events: none;
+}
+
+.wheel-result-box {
+  margin: 0 0 10px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #fff9e6, #fde68a);
+  border: 1.5px solid #d97706;
+  color: #451a03;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 900;
+}
+
+.wheel-spin-btn {
+  width: 100%;
+  padding: 11px 14px;
+  font-size: 14px;
+}
+
+.wheel-sub-note {
+  margin-top: 7px;
+  text-align: center;
+  font-size: 11px;
+  color: #6e5a42;
+  font-weight: 700;
+}
