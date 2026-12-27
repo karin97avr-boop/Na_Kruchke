@@ -2120,9 +2120,24 @@ body.in-vk #app {
   max-height: min(205px, 30dvh);
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(138, 114, 82, 0.45) transparent;
   border-radius: 10px;
   background: rgba(251, 248, 240, 0.72);
   border: 1px solid rgba(138, 114, 82, 0.28);
+}
+
+.catch-guide-box::-webkit-scrollbar {
+  width: 4px;
+}
+
+.catch-guide-box::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.catch-guide-box::-webkit-scrollbar-thumb {
+  background: rgba(138, 114, 82, 0.45);
+  border-radius: 99px;
 }
 
 .guide-sec {
