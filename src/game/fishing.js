@@ -132,6 +132,16 @@ export function computeWaterTempC(game) {
   return Math.max(1, base + nightDrop);
 }
 
+function getSpotFatigueMult(game, x, y, inChum) {
+  const now = Date.now();
+  if (!Array.isArray(game.spotHistory)) game.spotHistory = [];
+  game.spotHistory = game.spotHistory.filter((p) => now - p.at < 180000);
+  const hits = game.spotHistory.filter((p) => Math.hypot(p.x - x, p.y - y) < 65).length;
+  let mult = hits >= 5 ? 0.42 : (hits === 4 ? 0.58 : (hits === 3 ? 0.78 : 1.0));
+  if (inChum && mult < 1.0) mult = Math.min(1.0, mult + 0.35);
+  return mult;
+}
+
 export function computePressureMm(game) {
   if (game.rainIntensity > 0.25) return Math.round(738 + (1 - Math.min(1, game.rainIntensity)) * 9);
   if ((game.fogIntensity || 0) > 0.25) return 751;
@@ -821,6 +831,9 @@ export function onCatchSuccess(game, usedNet, openTrophyModal) {
   }
 
   persistSave(save);
+  if (!Array.isArray(game.spotHistory)) game.spotHistory = [];
+  game.spotHistory.push({ x: game.bobberX || 0, y: game.bobberY || 0, at: Date.now() });
+  if (game.spotHistory.length > 14) game.spotHistory.shift();
   game.sound.playCatch();
   if (entry.isTrophy || entry.isNewRecord || entry.isNewSpecies) {
     tapticNotification('success', save.hapticsOn);
@@ -1283,13 +1296,27 @@ export function updateGame(game, dt, openTrophyModal) {
       const biteSkillMult = 1 + Math.min(20, save.skills?.bite || 0) * 0.02;
       const feederGearMult = tackle.id === 'feeder' ? (getFeederModel(save.selectedFeeder).biteBonus || 1.0) : 1.0;
       const slot = getTimeSlot(game);
-      const timeMult = slot === 'dawn' || slot === 'sunset' ? 1.35 : (slot === 'night' ? 0.82 : 1.0);
-      const weatherMult = (game.rainIntensity > 0.2 || (game.fogIntensity || 0) > 0.25) ? 1.2 : 1.0;
-      const lyingMult = game.bobberLying ? 0.45 : 1.0;
-      game.waitTimer =
-        ((3.4 + Math.random() * 4.0) * feederCalm) /
-        (tackle.biteBonus * feederGearMult * cornSpeed * baitMatchMult * biteSkillMult * timeMult * weatherMult * lyingMult * (inSchool ? 1.45 : 1) * (game.zhorTimer > 0 ? 1.7 : 1) * chumMult * (inChase ? 1.65 : 1));
+      const timeMult = slot === 'dawn' || slot === 'sunset' ? 1.3 : (slot === 'night' ? 0.85 : 1.0);
+      const weatherMult = (game.rainIntensity > 0.2 || (game.fogIntensity || 0) > 0.25) ? 1.18 : 1.0;
+      const lyingMult = game.bobberLying ? 0.48 : 1.0;
+      const fatigueMult = getSpotFatigueMult(game, game.castTargetX, game.castTargetY, inChum);
+
       game.approachingFish = rollBiteFish(game);
+      const apprSp = game.approachingFish && !game.approachingFish.isSpecial
+        ? FISH_SPECIES.find((s) => s.id === game.approachingFish.id)
+        : null;
+      const apprBh = apprSp ? getFishBehavior(apprSp.id) : null;
+      const favBaitMult = !apprSp || apprSp.baits.includes(save.selectedBait) ? 1.2 : 0.78;
+      let depthMatchMult = 1.0;
+      if (!isWinter && tackle.id === 'float' && game.spotDepthCm > 0 && apprBh && !game.bobberLying) {
+        const dFrac = (save.floatDepthCm || 150) / Math.max(60, game.spotDepthCm);
+        depthMatchMult = dFrac >= apprBh.depth[0] && dFrac <= apprBh.depth[1] ? 1.25 : 0.82;
+      }
+
+      const rawWait =
+        ((9.5 + Math.random() * 6.0) * feederCalm) /
+        (tackle.biteBonus * feederGearMult * cornSpeed * baitMatchMult * favBaitMult * depthMatchMult * biteSkillMult * timeMult * weatherMult * lyingMult * fatigueMult * (inSchool ? 1.4 : 1) * (game.zhorTimer > 0 ? 1.65 : 1) * chumMult * (inChase ? 1.55 : 1));
+      game.waitTimer = Math.max(3.8, Math.min(32, rawWait));
       game.nibbleTimer = 0;
       game.nibblePausesLeft = 0;
       game.didNibble = false;
@@ -1298,6 +1325,11 @@ export function updateGame(game, dt, openTrophyModal) {
       addRipple(game, game.bobberX, game.bobberY, 6);
       addSplash(game, game.bobberX, game.bobberY, 6);
       setActionUI(game);
+      if (game.bobberLying && ui.hintPill) {
+        ui.hintPill.textContent = 'Поплавок лежит — уменьшите глубину, иначе клёв редкий';
+      } else if (fatigueMult <= 0.6 && !inChum && ui.hintPill) {
+        ui.hintPill.textContent = 'Точка выбита — киньте чуть в сторону или подбросьте прикормки';
+      }
     }
   } else if (game.state === 'waiting') {
     // Активная проводка на спиннинге (летом/весной/осенью)
@@ -1323,13 +1355,13 @@ export function updateGame(game, dt, openTrophyModal) {
         const baitMatchMult = isBaitMatchingTackle(save.selectedBait, 'spinning', false) ? 1.0 : 0.48;
         if (isJerk) game.spinPauseWindow = 1.45;
         const strikeRate =
-          0.32 *
+          0.24 *
           baitMatchMult *
-          (isJerk ? 1.32 : 1.0) *
-          (inSchool ? 1.5 : 1) *
-          (game.zhorTimer > 0 ? 1.7 : 1) *
+          (isJerk ? 1.38 : 1.0) *
+          (inSchool ? 1.45 : 1) *
+          (game.zhorTimer > 0 ? 1.65 : 1) *
           (inChum ? 1.25 : 1) *
-          (inChase ? 1.75 : 1);
+          (inChase ? 1.7 : 1);
 
         if (Math.random() < strikeRate * dt) {
           triggerBite(game);
@@ -1375,14 +1407,14 @@ export function updateGame(game, dt, openTrophyModal) {
         // Осторожная рыба может сделать короткую паузу перед решающей поклёвкой
         if (game.nibblePausesLeft > 0) {
           game.nibblePausesLeft -= 1;
-          game.waitTimer = 0.9 + Math.random() * 1.1;
+          game.waitTimer = 1.0 + Math.random() * 1.2;
           ui.hintPill.textContent = 'Затихла... ждите продолжения поклёвки!';
-        } else if (!isFavBait && bh && Math.random() < Math.min(0.22, bh.shy * 0.35)) {
-          // 15% шанс, что рыба понюхала нелюбимую наживку и отошла
+        } else if ((!isFavBait || game.bobberLying) && bh && Math.random() < (game.bobberLying ? 0.34 : Math.min(0.28, bh.shy * 0.42))) {
+          // Шанс холостой пробы при нелюбимой наживке или лежачем поплавке
           game.didNibble = false;
-          game.waitTimer = 2.6 + Math.random() * 2.6;
+          game.waitTimer = 5.0 + Math.random() * 4.5;
           game.approachingFish = rollBiteFish(game);
-          ui.hintPill.textContent = 'Рыба понюхала наживку и отошла...';
+          ui.hintPill.textContent = 'Рыба попробовала и отошла — смените глубину или наживку';
         } else {
           triggerBite(game);
         }
@@ -1395,8 +1427,8 @@ export function updateGame(game, dt, openTrophyModal) {
           game.didNibble = true;
           const appr = game.approachingFish;
           const bh = appr && !appr.isSpecial ? getFishBehavior(appr.id) : null;
-          game.nibblePausesLeft = bh && bh.shy >= 0.45 && Math.random() < 0.55 ? 1 : 0;
-          game.nibbleTimer = 1.0 + Math.random() * 1.1;
+          game.nibblePausesLeft = bh && bh.shy >= 0.4 && Math.random() < 0.6 ? 1 : 0;
+          game.nibbleTimer = 1.6 + Math.random() * 1.4;
           addRipple(game, game.bobberX, game.bobberY, 4);
         } else {
           triggerBite(game);
