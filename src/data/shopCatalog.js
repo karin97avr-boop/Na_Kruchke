@@ -51,24 +51,24 @@ export const CATALOG_RODS = [
 ];
 
 export const CATALOG_REELS = [
-  { id: 'basic_reel', cat: 'reels', name: 'Инерционная «Старт»', minLevel: 1, powerPct: 100, speed: 1.0, cost: 0, goldCost: 0, desc: 'Простая базовая катушка' },
-  { id: 'silver_2000', cat: 'reels', name: 'Безынерционная 2000S', minLevel: 3, powerPct: 118, speed: 1.18, cost: 110, goldCost: toGold(110), desc: 'Плавный ход и быстрая подмотка (+18%)' },
-  { id: 'gold_4000', cat: 'reels', name: 'Силовая Gold 4000', minLevel: 6, powerPct: 138, speed: 1.38, cost: 380, goldCost: toGold(380), desc: 'Усиленный редуктор для крупной рыбы (+38%)' },
-  { id: 'baitrunner_pro', cat: 'reels', name: 'Байтраннер Pro 6000', minLevel: 10, powerPct: 162, speed: 1.62, cost: 1200, goldCost: toGold(1200), desc: 'Профессиональная тяговая катушка (+62%)' },
-  { id: 'reel_storm', cat: 'reels', name: 'Шторм 8000 Heavy', minLevel: 14, powerPct: 182, speed: 1.82, cost: 3800, goldCost: toGold(3800), desc: 'Мощный фрикцион для сома и тайменя (+82%)' },
-  { id: 'reel_titan', cat: 'reels', name: 'Титан 10000 Trophy', minLevel: 18, powerPct: 205, speed: 2.05, cost: 9200, goldCost: toGold(9200), desc: 'Топовая катушка на речных монстров (+105%)' },
+  { id: 'basic_reel', cat: 'reels', name: 'Инерционная «Старт»', minLevel: 1, powerPct: 100, speed: 1.0, cost: 0, goldCost: 0, icon: './tackle/reel_basic.png', desc: 'Простая базовая катушка' },
+  { id: 'silver_2000', cat: 'reels', name: 'Безынерционная 2000S', minLevel: 3, powerPct: 118, speed: 1.18, cost: 110, goldCost: toGold(110), icon: './tackle/reel_silver.png', desc: 'Плавный ход и быстрая подмотка (+18%)' },
+  { id: 'gold_4000', cat: 'reels', name: 'Силовая Gold 4000', minLevel: 6, powerPct: 138, speed: 1.38, cost: 380, goldCost: toGold(380), icon: './tackle/reel_gold.png', desc: 'Усиленный редуктор для крупной рыбы (+38%)' },
+  { id: 'baitrunner_pro', cat: 'reels', name: 'Байтраннер Pro 6000', minLevel: 10, powerPct: 162, speed: 1.62, cost: 1200, goldCost: toGold(1200), icon: './tackle/reel_baitrunner.png', desc: 'Профессиональная тяговая катушка (+62%)' },
+  { id: 'reel_storm', cat: 'reels', name: 'Шторм 8000 Heavy', minLevel: 14, powerPct: 182, speed: 1.82, cost: 3800, goldCost: toGold(3800), icon: './tackle/reel_titan.png', desc: 'Мощный фрикцион для сома и тайменя (+82%)' },
+  { id: 'reel_titan', cat: 'reels', name: 'Титан 10000 Trophy', minLevel: 18, powerPct: 205, speed: 2.05, cost: 9200, goldCost: toGold(9200), icon: './tackle/reel_titan.png', desc: 'Топовая катушка на речных монстров (+105%)' },
   // Эксклюзивные катушки
-  { id: 'ex_reel_1', cat: 'exclusive', subType: 'reel', name: 'Гигант Pro-1', minLevel: 1, powerPct: 230, speed: 2.3, cost: 26000, goldCost: 110, desc: 'Эксклюзивная катушка с невероятной тягой (+130%)' },
-  { id: 'ex_reel_2', cat: 'exclusive', subType: 'reel', name: 'Гигант Легенда-2', minLevel: 1, powerPct: 260, speed: 2.6, cost: 48000, goldCost: 195, desc: 'Абсолютный максимум скорости и мощности (+160%)' },
+  { id: 'ex_reel_1', cat: 'exclusive', subType: 'reel', name: 'Гигант Pro-1', minLevel: 1, powerPct: 230, speed: 2.3, cost: 26000, goldCost: 110, icon: './tackle/reel_exclusive.png', desc: 'Эксклюзивная катушка с невероятной тягой (+130%)' },
+  { id: 'ex_reel_2', cat: 'exclusive', subType: 'reel', name: 'Гигант Легенда-2', minLevel: 1, powerPct: 260, speed: 2.6, cost: 48000, goldCost: 195, icon: './tackle/reel_exclusive.png', desc: 'Абсолютный максимум скорости и мощности (+160%)' },
 ];
 
 export const CATALOG_LINES = [
-  { id: 'mono_020', cat: 'lines', name: 'Монофил 0.20 мм', minLevel: 1, maxKg: 4, resist: 1.0, cost: 0, goldCost: 0, desc: 'Базовая леска для некрупной рыбы' },
-  { id: 'mono_030', cat: 'lines', name: 'Монофил 0.30 мм', minLevel: 2, maxKg: 8, resist: 0.84, cost: 85, goldCost: toGold(85), desc: 'Снижает рост натяжения на 16%' },
-  { id: 'fluoro_035', cat: 'lines', name: 'Флюорокарбон 0.35', minLevel: 5, maxKg: 14, resist: 0.72, cost: 240, goldCost: toGold(240), desc: 'Незаметна в воде, -28% к натяжению' },
-  { id: 'braid_pro', cat: 'lines', name: 'Плетёнка PE X8', minLevel: 9, maxKg: 25, resist: 0.58, cost: 680, goldCost: toGold(680), desc: 'Высокая прочность, -42% к натяжению' },
-  { id: 'line_kevlar', cat: 'lines', name: 'Кевлар 0.45 мм', minLevel: 13, maxKg: 42, resist: 0.48, cost: 2100, goldCost: toGold(2100), desc: 'Надёжно держит сома и тайменя (-52%)' },
-  { id: 'line_titan', cat: 'lines', name: 'Титан-Шнур 65 кг', minLevel: 17, maxKg: 65, resist: 0.38, cost: 5800, goldCost: toGold(5800), desc: 'Максимальная защита от обрыва (-62%)' },
+  { id: 'mono_020', cat: 'lines', name: 'Монофил 0.20 мм', minLevel: 1, maxKg: 4, resist: 1.0, cost: 0, goldCost: 0, icon: './tackle/line_mono.png', desc: 'Базовая леска для некрупной рыбы' },
+  { id: 'mono_030', cat: 'lines', name: 'Монофил 0.30 мм', minLevel: 2, maxKg: 8, resist: 0.84, cost: 85, goldCost: toGold(85), icon: './tackle/line_mono.png', desc: 'Снижает рост натяжения на 16%' },
+  { id: 'fluoro_035', cat: 'lines', name: 'Флюорокарбон 0.35', minLevel: 5, maxKg: 14, resist: 0.72, cost: 240, goldCost: toGold(240), icon: './tackle/line_fluoro.png', desc: 'Незаметна в воде, -28% к натяжению' },
+  { id: 'braid_pro', cat: 'lines', name: 'Плетёнка PE X8', minLevel: 9, maxKg: 25, resist: 0.58, cost: 680, goldCost: toGold(680), icon: './tackle/line_braid.png', desc: 'Высокая прочность, -42% к натяжению' },
+  { id: 'line_kevlar', cat: 'lines', name: 'Кевлар 0.45 мм', minLevel: 13, maxKg: 42, resist: 0.48, cost: 2100, goldCost: toGold(2100), icon: './tackle/line_kevlar.png', desc: 'Надёжно держит сома и тайменя (-52%)' },
+  { id: 'line_titan', cat: 'lines', name: 'Титан-Шнур 65 кг', minLevel: 17, maxKg: 65, resist: 0.38, cost: 5800, goldCost: toGold(5800), icon: './tackle/line_titan.png', desc: 'Максимальная защита от обрыва (-62%)' },
 ];
 
 export const CATALOG_HOOKS = [
@@ -96,12 +96,12 @@ export const CATALOG_FEEDERS = [
 ];
 
 export const CATALOG_ACCESSORIES = [
-  { id: 'acc_repair', cat: 'accessories', kind: 'repair', name: 'Ремонт снасти', cost: 20, goldCost: 0, icon: './ui/icons/settings.png', desc: 'Восстанавливает прочность снасти до 100% (бесплатно с VIP)' },
+  { id: 'acc_repair', cat: 'accessories', kind: 'repair', name: 'Ремонт снасти', cost: 20, goldCost: 0, icon: './tackle/repair.png', desc: 'Восстанавливает прочность снасти до 100% (бесплатно с VIP)' },
   { id: 'acc_keep_s', cat: 'accessories', kind: 'keepnet', extraCap: 15, name: 'Средний садок (+15)', cost: 450, goldCost: 3, icon: './ui/icons/bag.png', desc: 'Увеличивает вместимость садка на +15 рыб навсегда' },
   { id: 'acc_keep_m', cat: 'accessories', kind: 'keepnet', extraCap: 35, name: 'Большой садок (+35)', cost: 1400, goldCost: 8, icon: './ui/icons/bag.png', desc: 'Увеличивает вместимость садка на +35 рыб навсегда' },
   { id: 'acc_keep_l', cat: 'accessories', kind: 'keepnet', extraCap: 70, name: 'Трофейный садок (+70)', cost: 3800, goldCost: 20, icon: './ui/icons/bag.png', desc: 'Огромный садок для оптовой сдачи в Избе (+70 рыб)' },
-  { id: 'acc_sonar', cat: 'accessories', kind: 'flag', flag: 'hasSonar', name: 'Эхолот (радар)', cost: 220, goldCost: 2, icon: './ui/icons/drag-mid.png', desc: 'Показывает глубину и трофейную точку на воде (+45% к весу)' },
-  { id: 'acc_pier', cat: 'accessories', kind: 'flag', flag: 'hasPier', name: 'Деревянные мостки', cost: 260, goldCost: 2, icon: './ui/icons/home.png', desc: 'Дальность заброса +15% на всех водоёмах' },
-  { id: 'acc_boat', cat: 'accessories', kind: 'flag', flag: 'hasBoat', name: 'Лодка рыболова', cost: 480, goldCost: 3, icon: './ui/icons/map.png', desc: 'Доступ к глубинным ямам и повышенный шанс редких рыб' },
-  { id: 'acc_rodpod', cat: 'accessories', kind: 'flag', flag: 'hasRodPod', name: '2-я донка (Род-под)', cost: 390, goldCost: 3, icon: './ui/icons/bell.png', desc: 'Параллельная ловля на 2-ю донку с колокольчиком на берегу' },
+  { id: 'acc_sonar', cat: 'accessories', kind: 'flag', flag: 'hasSonar', name: 'Эхолот (радар)', cost: 220, goldCost: 2, icon: './tackle/sonar.png', desc: 'Показывает глубину и трофейную точку на воде (+45% к весу)' },
+  { id: 'acc_pier', cat: 'accessories', kind: 'flag', flag: 'hasPier', name: 'Деревянные мостки', cost: 260, goldCost: 2, icon: './tackle/pier.png', desc: 'Дальность заброса +15% на всех водоёмах' },
+  { id: 'acc_boat', cat: 'accessories', kind: 'flag', flag: 'hasBoat', name: 'Лодка рыболова', cost: 480, goldCost: 3, icon: './tackle/boat.png', desc: 'Доступ к глубинным ямам и повышенный шанс редких рыб' },
+  { id: 'acc_rodpod', cat: 'accessories', kind: 'flag', flag: 'hasRodPod', name: '2-я донка (Род-под)', cost: 390, goldCost: 3, icon: './tackle/rodpod.png', desc: 'Параллельная ловля на 2-ю донку с колокольчиком на берегу' },
 ];

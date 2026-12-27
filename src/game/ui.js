@@ -852,7 +852,7 @@ export function createUIController(game, showErrorBanner) {
       },
       {
         kind: 'Катушка',
-        icon: '⚙️',
+        img: reel.icon || './tackle/reel_basic.png',
         name: reel.name,
         stat: `Мощность: ${reelPct}% • Подмотка ×${reel.speed.toFixed(2)}`,
         shopCat: 'reels',
@@ -860,7 +860,7 @@ export function createUIController(game, showErrorBanner) {
       },
       {
         kind: 'Леска',
-        icon: '🧵',
+        img: line.icon || './tackle/line_mono.png',
         name: line.name,
         stat: `Макс. вес: ${line.maxKg || 4} кг • Натяжение -${Math.round((1 - line.resist) * 100)}%`,
         shopCat: 'lines',
