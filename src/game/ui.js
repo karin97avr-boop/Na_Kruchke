@@ -309,8 +309,11 @@ export function createUIController(game, showErrorBanner) {
         const d = new Date();
         const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
         const hasBonus = game.save.lastShareRewardDate !== today;
-        if (shareBtn) shareBtn.textContent = hasBonus ? '📢 На стену (+50)' : '📢 На стену';
-        if (storyBtn) storyBtn.textContent = hasBonus ? '📸 В Историю (+50)' : '📸 В Историю';
+        const wallSvg = '<svg class="share-btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>';
+        const storySvg = '<svg class="share-btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>';
+        const bonusHtml = hasBonus ? `<span class="share-bonus-pill">+50 ${SILVER_ICO}</span>` : '';
+        if (shareBtn) shareBtn.innerHTML = `${wallSvg}<span>На стену</span>${bonusHtml}`;
+        if (storyBtn) storyBtn.innerHTML = `${storySvg}<span>История</span>${bonusHtml}`;
       }
     }
 

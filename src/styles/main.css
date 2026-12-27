@@ -1661,39 +1661,62 @@ body.in-vk #app {
 
 .catch-share-row {
   display: flex;
-  gap: 6px;
+  gap: 7px;
   width: 100%;
-  margin-top: 4px;
+  margin-top: 5px;
 }
 
 .catch-share-row .btn {
   flex: 1;
   margin-top: 0;
-  padding: 8px 5px;
+  padding: 7px 6px;
   font-size: 11px;
   white-space: nowrap;
-}
-
-.catch-btn-share {
-  width: 100%;
-  background: rgba(0, 119, 255, 0.12);
-  border: 1px solid rgba(0, 119, 255, 0.45);
-  color: #0057b8;
-  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #fbf5e6, #ebd8b4);
+  border: 1.5px solid rgba(138, 102, 54, 0.55);
+  color: #42240a;
   font-weight: 800;
-  padding: 8px 10px;
-  border-radius: 9px;
+  box-shadow: inset 0 1px 0 rgba(255, 252, 240, 0.85), 0 2px 4px rgba(66, 36, 10, 0.14);
 }
 
+.catch-share-row .btn:active {
+  transform: translateY(1px);
+}
+
+.catch-btn-share,
 .catch-btn-story {
   width: 100%;
-  background: rgba(168, 85, 247, 0.13);
-  border: 1px solid rgba(147, 51, 234, 0.45);
-  color: #6b21a8;
-  font-size: 12px;
-  font-weight: 800;
-  padding: 8px 10px;
-  border-radius: 9px;
+}
+
+.share-btn-svg {
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
+  opacity: 0.85;
+}
+
+.share-bonus-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1px 5px;
+  border-radius: 99px;
+  background: rgba(180, 114, 24, 0.18);
+  border: 1px solid rgba(180, 114, 24, 0.36);
+  color: #7c3f05;
+  font-size: 10px;
+  font-weight: 900;
+}
+
+.share-bonus-pill .coin-ico {
+  width: 11px;
+  height: 11px;
+  vertical-align: 0;
 }
 
 .toast {
