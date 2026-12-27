@@ -2086,7 +2086,7 @@ body.in-vk #app {
   border-color: rgba(138, 114, 82, 0.6);
 }
 
-/* Блок справки по непойманному виду в карточке альбома */
+/* Блок справки по виду в карточке альбома */
 .catch-guide-box {
   display: flex;
   flex-direction: column;
@@ -2094,6 +2094,9 @@ body.in-vk #app {
   text-align: left;
   padding: 6px 9px;
   margin: 0 2px 2px;
+  max-height: min(205px, 30dvh);
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
   border-radius: 10px;
   background: rgba(251, 248, 240, 0.72);
   border: 1px solid rgba(138, 114, 82, 0.28);
