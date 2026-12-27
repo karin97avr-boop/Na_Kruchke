@@ -318,6 +318,7 @@ function rollBiteFish(game) {
   const wFrac = (weight - chosen.minW) / wSpan;
   const isUndersize = wFrac < 0.25;
   const isTrophy = weight >= chosen.minW + wSpan * Math.max(0.55, 0.78 - trophySkill * 0.01);
+  const isLarge = wFrac >= 0.55 || isTrophy;
 
   const morphChance = baitId === 'boilie' ? 0.22 : (inHotspot ? 0.16 : 0.1);
   let morph = 'normal';
@@ -328,10 +329,10 @@ function rollBiteFish(game) {
 
   const mObj = MORPHS[morph] || MORPHS.normal;
   const price = isUndersize
-    ? Math.max(1, Math.min(5, Math.round(chosen.basePrice * 0.14 * loc.mult)))
+    ? Math.max(1, Math.min(4, Math.round(chosen.basePrice * 0.08 * loc.mult)))
     : Math.max(
-        8,
-        Math.round(chosen.basePrice * (0.65 + Math.pow(Math.max(0.1, weight), 0.72) * 0.85) * loc.mult * mObj.mult * (isTrophy ? 1.8 : 1.0))
+        4,
+        Math.round(chosen.basePrice * 0.30 * (0.6 + Math.pow(Math.max(0.1, weight), 0.65) * 0.7) * loc.mult * mObj.mult * (isTrophy ? 1.55 : 1.0))
       );
   return {
     id: chosen.id,
@@ -343,6 +344,7 @@ function rollBiteFish(game) {
     str: chosen.str * (0.85 + wRatio * 0.55),
     isSpecial: false,
     isUndersize,
+    isLarge,
     isTrophy,
   };
 }
@@ -806,6 +808,7 @@ export function onCatchSuccess(game, usedNet, openTrophyModal) {
     compareText,
     isSpecial: !!fish.isSpecial,
     isUndersize: !!fish.isUndersize,
+    isLarge: !!fish.isLarge,
     isTrophy: !!fish.isTrophy,
     isFod,
     isNpcOrder,

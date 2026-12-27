@@ -1094,10 +1094,29 @@ export function createUIController(game, showErrorBanner) {
 
   function getFishGoldValue(item) {
     if (!item) return 0;
-    if (item.rarity === 'epic') return item.isTrophy ? 4 : 2;
-    if (item.rarity === 'rare') return item.isTrophy ? 2 : 1;
-    if (item.isTrophy) return 1;
+    const isRareMorph = item.morph && item.morph !== 'normal';
+    if (item.isTrophy && item.rarity === 'epic') return 2;
+    if (item.isTrophy && item.rarity === 'rare') return 1;
+    if (isRareMorph) return 1;
     return 0;
+  }
+
+  function isLargeFish(item) {
+    if (!item) return false;
+    if (typeof item.isLarge === 'boolean') return item.isLarge;
+    if (item.isTrophy) return true;
+    const sp = FISH_SPECIES.find((f) => f.id === item.id);
+    if (!sp) return !item.isUndersize;
+    const span = Math.max(0.01, sp.maxW - sp.minW);
+    return (item.weight - sp.minW) / span >= 0.55;
+  }
+
+  function getBalancedSilverBase(item) {
+    const sp = FISH_SPECIES.find((f) => f.id === item.id);
+    const maxCap = sp
+      ? Math.max(5, Math.round(sp.basePrice * 0.34 * (0.6 + Math.pow(Math.max(0.1, item.weight || 0.5), 0.65) * 0.7) * (item.isTrophy ? 1.55 : 1.0) * 1.4))
+      : 45;
+    return Math.max(1, Math.min(item.price || 4, maxCap));
   }
 
   function renderMarketModal() {
@@ -1111,18 +1130,19 @@ export function createUIController(game, showErrorBanner) {
     const keepCap = getKeepnetCap(save);
     if (pill) pill.innerHTML = `Садок ${keepnet.length}/${keepCap} • ${save.coins} ${SILVER_ICO} • ${save.gold || 0} ${GOLD_ICO}`;
 
-    // 1. Редкая / трофейная рыба -> за золото
+    // 1. Трофей редкой/эпической рыбы или редкая морфа -> за золото (1–2 🪙)
     const rareItems = keepnet.filter((it) => getFishGoldValue(it) > 0);
     const rareGoldSum = rareItems.reduce((acc, it) => acc + getFishGoldValue(it), 0);
 
-    // 2. Крупная (зачётная) рыба -> дорого за серебро
-    const largeItems = keepnet.filter((it) => !it.isUndersize);
-    const largeSilverSum = largeItems.reduce((acc, it) => acc + Math.max(8, Math.round((it.price || 10) * 1.15)), 0);
+    // 2. Действительно крупная рыба (вес >= 55% диапазона или трофей) -> дорого за серебро
+    const largeItems = keepnet.filter((it) => isLargeFish(it));
+    const largeSilverSum = largeItems.reduce((acc, it) => acc + Math.max(8, Math.round(getBalancedSilverBase(it) * 1.25)), 0);
 
-    // 3. Вся рыба оптом -> дёшево (мелочь по 1-3 сер., крупная с оптовым дисконтом 0.55)
+    // 3. Вся рыба оптом -> дёшево (мелочь по 1–3 сер., остальная с оптовым дисконтом 0.45)
     const bulkSilverSum = keepnet.reduce((acc, it) => {
-      if (it.isUndersize) return acc + Math.max(1, Math.min(4, Math.round((it.price || 2) * 0.7)));
-      return acc + Math.max(2, Math.round((it.price || 8) * 0.55));
+      const base = getBalancedSilverBase(it);
+      if (it.isUndersize) return acc + Math.max(1, Math.min(3, Math.round(base * 0.6)));
+      return acc + Math.max(2, Math.round(base * 0.45));
     }, 0);
 
     const ordersHtml = (save.specialOrders || [])
@@ -1181,7 +1201,7 @@ export function createUIController(game, showErrorBanner) {
       bLarge.addEventListener('click', () => {
         if (!largeItems.length) return;
         save.coins += largeSilverSum;
-        save.keepnet = keepnet.filter((it) => !!it.isUndersize);
+        save.keepnet = keepnet.filter((it) => !isLargeFish(it));
         persistSave(save);
         updateHud(game);
         renderMarketModal();
