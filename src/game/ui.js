@@ -801,12 +801,12 @@ export function createUIController(game, showErrorBanner) {
       });
     });
 
-    const rod = getRodModel(save);
-    const reel = getReelModel(save);
-    const line = getLineModel(save);
-    const hook = getHookModel(save);
-    const leader = getLeaderModel(save);
-    const feeder = getFeederModel(save);
+    const rod = getRodModel(save.selectedRod);
+    const reel = getReelModel(save.selectedReel);
+    const line = getLineModel(save.selectedLine);
+    const hook = getHookModel(save.selectedHook);
+    const leader = getLeaderModel(save.selectedLeader);
+    const feeder = getFeederModel(save.selectedFeeder);
 
     const maxLoadKg = Math.min(rod.maxKg || 4, line.maxKg || 4);
     const reelPct = reel.powerPct || Math.round((reel.speed || 1) * 100);

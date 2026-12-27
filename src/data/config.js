@@ -97,27 +97,33 @@ export function isTackleUnlocked(save, tackle) {
 }
 
 export function getRodModel(id) {
-  return CATALOG_RODS.find((r) => r.id === id) || ROD_MODELS.find((r) => r.id === id) || CATALOG_RODS[0];
+  const key = id && typeof id === 'object' ? id.selectedRod : id;
+  return CATALOG_RODS.find((r) => r.id === key) || ROD_MODELS.find((r) => r.id === key) || CATALOG_RODS[0];
 }
 
 export function getReelModel(id) {
-  return CATALOG_REELS.find((r) => r.id === id) || REEL_MODELS.find((r) => r.id === id) || CATALOG_REELS[0];
+  const key = id && typeof id === 'object' ? id.selectedReel : id;
+  return CATALOG_REELS.find((r) => r.id === key) || REEL_MODELS.find((r) => r.id === key) || CATALOG_REELS[0];
 }
 
 export function getLineModel(id) {
-  return CATALOG_LINES.find((l) => l.id === id) || LINE_MODELS.find((l) => l.id === id) || CATALOG_LINES[0];
+  const key = id && typeof id === 'object' ? id.selectedLine : id;
+  return CATALOG_LINES.find((l) => l.id === key) || LINE_MODELS.find((l) => l.id === key) || CATALOG_LINES[0];
 }
 
 export function getHookModel(id) {
-  return CATALOG_HOOKS.find((h) => h.id === id) || CATALOG_HOOKS[0];
+  const key = id && typeof id === 'object' ? id.selectedHook : id;
+  return CATALOG_HOOKS.find((h) => h.id === key) || CATALOG_HOOKS[0];
 }
 
 export function getLeaderModel(id) {
-  return CATALOG_LEADERS.find((l) => l.id === id) || CATALOG_LEADERS[0];
+  const key = id && typeof id === 'object' ? id.selectedLeader : id;
+  return CATALOG_LEADERS.find((l) => l.id === key) || CATALOG_LEADERS[0];
 }
 
 export function getFeederModel(id) {
-  return CATALOG_FEEDERS.find((f) => f.id === id) || CATALOG_FEEDERS[0];
+  const key = id && typeof id === 'object' ? id.selectedFeeder : id;
+  return CATALOG_FEEDERS.find((f) => f.id === key) || CATALOG_FEEDERS[0];
 }
 
 export function getTackleById(id) {
