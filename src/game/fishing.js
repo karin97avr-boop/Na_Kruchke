@@ -108,6 +108,9 @@ export function throwChumToPoint(game, tx, ty, chumId) {
     name: model.name,
   });
   game.sound.playCast();
+  if (!save.tutorialDone && (save.tutorialStep || 0) === 3) {
+    save.tutorialStep = 4;
+  }
   persistSave(save);
   updateHud(game);
   return true;
@@ -667,8 +670,8 @@ export function executeCastToPoint(game, tx, ty) {
       return false;
     }
   }
-  if (!save.tutorialDone) {
-    save.tutorialDone = true;
+  if (!save.tutorialDone && (save.tutorialStep || 0) === 0) {
+    save.tutorialStep = 1;
     persistSave(save);
     updateHud(game);
   }
@@ -1001,6 +1004,9 @@ export function onCatchSuccess(game, usedNet, openTrophyModal) {
     }
     save.encyclopedia[fish.id] = enc;
     save.caughtCount += 1;
+    if (!save.tutorialDone && (save.tutorialStep || 0) <= 1) {
+      save.tutorialStep = 2;
+    }
     save.totalWeight = Number(((save.totalWeight || 0) + fish.weight).toFixed(2));
     save.baitUsage[baitObj.id] = (save.baitUsage[baitObj.id] || 0) + 1;
 

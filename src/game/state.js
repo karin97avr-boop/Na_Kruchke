@@ -607,9 +607,45 @@ export function updateHud(game) {
       }
     }
   }
+  const TUTORIAL_STEPS = [
+    {
+      title: '1/5 · Первый заброс',
+      desc: 'Тапните прямо по воде (лучше в круги стайки!) или зажмите кнопку «ЗАБРОС».',
+    },
+    {
+      title: '2/5 · Подсечка и вываживание',
+      desc: 'Дождитесь уверенной поклёвки, жмите «ПОДСЕЧКА», затем держите «ТЯНУТЬ» и уводите палец против рывков.',
+    },
+    {
+      title: '3/5 · Глубина поплавка',
+      desc: 'Нажмите «150 см» слева: донная рыба (лещ, карась, линь) берёт у дна, а краснопёрка — у поверхности.',
+    },
+    {
+      title: '4/5 · Прикормите точку',
+      desc: 'У вас есть 3 прикормки! Нажмите на пачку слева и бросьте шар в воду — клёв ускорится и подтянет стайку.',
+    },
+    {
+      title: '5/5 · Продажа на Рынке (+50 сер.)',
+      desc: 'Вернитесь в Избу (🏠 вверху справа) и откройте «Садок / Рынок», чтобы продать улов или сдать Спецзаказ!',
+    },
+  ];
+  const tutStep = Math.max(0, Math.min(5, save.tutorialStep || 0));
+  const showTut = !save.tutorialDone && tutStep < TUTORIAL_STEPS.length;
   if (ui.tutorialBanner) {
-    ui.tutorialBanner.classList.toggle('hidden', !!save.tutorialDone);
+    ui.tutorialBanner.classList.toggle('hidden', !showTut);
+    if (showTut) {
+      const tTitle = el('tutorial-title');
+      const tDesc = el('tutorial-desc');
+      if (tTitle) tTitle.textContent = TUTORIAL_STEPS[tutStep].title;
+      if (tDesc) tDesc.textContent = TUTORIAL_STEPS[tutStep].desc;
+    }
   }
+  const bDepthTut = el('btn-depth');
+  if (bDepthTut) bDepthTut.classList.toggle('tut-pulse', showTut && tutStep === 2);
+  if (ui.btnChum) ui.btnChum.classList.toggle('tut-pulse', showTut && tutStep === 3);
+  if (ui.btnHome) ui.btnHome.classList.toggle('tut-pulse', showTut && tutStep === 4);
+  const bHomeMktTut = el('btn-home-market');
+  if (bHomeMktTut) bHomeMktTut.classList.toggle('tut-pulse', showTut && tutStep === 4);
 
   // Синхронизация главного экрана «Изба рыболова»
   const homeLvl = el('home-level');

@@ -108,6 +108,7 @@ export function createDefaultSave() {
     sfxVolume: 0.85,
     ambientVolume: 0.75,
     tutorialDone: false,
+    tutorialStep: 0,
   };
 }
 
@@ -250,7 +251,13 @@ export function normalizeSave(rawObj) {
   if (typeof save.totalWeight !== 'number') save.totalWeight = 0;
   if (typeof save.sfxVolume !== 'number') save.sfxVolume = 0.85;
   if (typeof save.ambientVolume !== 'number') save.ambientVolume = 0.75;
-  if (save.caughtCount > 0) save.tutorialDone = true;
+  if (typeof save.tutorialStep !== 'number') {
+    save.tutorialStep = (save.tutorialDone || save.caughtCount >= 3) ? 5 : 0;
+  }
+  if (save.caughtCount >= 3 && save.tutorialStep === 0) {
+    save.tutorialDone = true;
+    save.tutorialStep = 5;
+  }
 
   ensureNpcOrder(save);
   ensureDailyMarket(save);

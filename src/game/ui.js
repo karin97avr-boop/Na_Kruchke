@@ -1214,6 +1214,14 @@ export function createUIController(game, showErrorBanner) {
 
   function renderMarketModal() {
     const { save } = game;
+    if (!save.tutorialDone && (save.tutorialStep || 0) === 4) {
+      save.tutorialStep = 5;
+      save.tutorialDone = true;
+      save.coins += 50;
+      persistSave(save);
+      updateHud(game);
+      showToast(game, '🎉 Обучение пройдено! Награда +50 серебра!');
+    }
     ensureSpecialOrders(save);
     const box = el('market-content');
     const pill = el('market-bal-pill');
@@ -1812,6 +1820,7 @@ export function createUIController(game, showErrorBanner) {
     if (ui.btnTutorialClose) {
       ui.btnTutorialClose.addEventListener('click', () => {
         game.save.tutorialDone = true;
+        game.save.tutorialStep = 5;
         persistSave(game.save);
         updateHud(game);
       });
@@ -3801,6 +3810,11 @@ export function createUIController(game, showErrorBanner) {
     }
 
     bindClick('btn-depth', () => {
+      if (!game.save.tutorialDone && (game.save.tutorialStep || 0) === 2) {
+        game.save.tutorialStep = 3;
+        persistSave(game.save);
+        updateHud(game);
+      }
       draftDepthCm = game.save.floatDepthCm || 150;
       renderDepthModal();
       openModal(el('depth-modal'));
