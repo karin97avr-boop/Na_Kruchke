@@ -1021,18 +1021,41 @@ export function renderFrame(ctx, game) {
 
       const scx = game.school.x * W;
       const scy = game.school.y * H;
-      // Естественные круги от стайки рыбы на поверхности воды
-      ctx.strokeStyle = 'rgba(226, 240, 250, 0.26)';
-      ctx.lineWidth = 1.1;
+      // Живая стайка рыб: подводные силуэты + заметные круги и серебристые блики на воде
+      ctx.save();
+      for (let sf = 0; sf < 4; sf++) {
+        const ang = elapsed * (0.95 + sf * 0.14) + sf * 1.57;
+        const fx = scx + Math.cos(ang) * (16 + (sf % 2) * 8);
+        const fy = scy + Math.sin(ang) * (6 + (sf % 2) * 3);
+        const heading = Math.atan2(Math.cos(ang) * 0.4, -Math.sin(ang));
+        ctx.save();
+        ctx.translate(fx, fy);
+        ctx.rotate(heading);
+        ctx.fillStyle = isNight ? 'rgba(203, 213, 225, 0.24)' : 'rgba(6, 24, 36, 0.34)';
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 8.5, 2.8, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(-7, 0);
+        ctx.lineTo(-12, -2.6);
+        ctx.lineTo(-12, 2.6);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      ctx.strokeStyle = 'rgba(226, 244, 255, 0.58)';
+      ctx.lineWidth = 1.35;
       for (let sf = 0; sf < 3; sf++) {
-        const phase = (elapsed * 0.55 + sf * 0.33) % 1;
+        const phase = (elapsed * 0.65 + sf * 0.33) % 1;
         const ox = Math.cos(sf * 2.2) * 16;
         const oy = Math.sin(sf * 2.2) * 6;
-        ctx.globalAlpha = (1 - phase) * 0.55;
+        ctx.globalAlpha = (1 - phase) * 0.78;
         ctx.beginPath();
-        ctx.ellipse(scx + ox, scy + oy, 6 + phase * 22, 2.5 + phase * 8, 0, 0, Math.PI * 2);
+        ctx.ellipse(scx + ox, scy + oy, 6 + phase * 24, 2.6 + phase * 9, 0, 0, Math.PI * 2);
         ctx.stroke();
       }
+      ctx.restore();
       ctx.globalAlpha = 1;
 
       // Эхолот: подсветка трофейной точки и глубины на воде
