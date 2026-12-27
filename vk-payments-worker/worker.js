@@ -21,6 +21,7 @@ const ITEMS = {
   gold_145: { title: '120 Золота (+25)', price: 135 },
   no_ads: { title: 'Отключение рекламы навсегда', price: 30 },
   season_pass_pro: { title: 'Золотой Пасс сезона', price: 29 },
+  season_pass_plus: { title: 'Пасс+ (+10 уровней сразу)', price: 59 },
   starter_pack: { title: 'Набор новичка (выгода 70%)', price: 9 },
 };
 
