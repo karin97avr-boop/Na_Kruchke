@@ -51,7 +51,14 @@ export const VK_PRODUCTS = {
     title: 'Золотой Пасс сезона',
     votes: 29,
     priceLabel: '29 голосов',
-    desc: 'Открывает верхнюю дорожку элитных наград: крупное серебро, живец и топовые крэнки.',
+    desc: 'Открывает 30 элитных наград: 8 🪙 золота, 4 200+ серебра, прикормки, садок +5 и +10% XP.',
+  },
+  season_pass_plus: {
+    id: 'season_pass_plus',
+    title: 'Пасс+ (+10 уровней сразу)',
+    votes: 59,
+    priceLabel: '59 голосов',
+    desc: 'Всё из Золотого Пасса + сразу +10 уровней, +10 🪙 бонусного золота и титул «Легенда сезона».',
   },
   starter_pack: {
     id: 'starter_pack',
@@ -62,20 +69,99 @@ export const VK_PRODUCTS = {
   },
 };
 
-export const SEASON_PASS_LEVELS = Array.from({ length: 20 }, (_, i) => {
-  const lvl = i + 1;
-  const freeReward =
-    lvl % 2 === 0
-      ? { type: 'coins', amount: 80 + lvl * 15, label: `+${80 + lvl * 15} сер.` }
-      : { type: 'bait', baitId: lvl < 8 ? 'corn' : 'wobbler', amount: lvl < 8 ? 10 : 3, label: lvl < 8 ? 'Кукуруза ×10' : 'Воблер ×3' };
-  const proReward =
-    lvl === 20
-      ? { type: 'coins', amount: 1500, label: '+1500 сер.' }
-      : (lvl % 2 === 0
-        ? { type: 'coins', amount: 220 + lvl * 30, label: `+${220 + lvl * 30} сер.` }
-        : { type: 'bait', baitId: lvl < 10 ? 'livebait' : 'crank', amount: 6, label: lvl < 10 ? 'Живец ×6' : 'Крэнк ×6' });
-  return { level: lvl, xpRequired: lvl * 40, freeReward, proReward };
-});
+const RU_MONTHS = [
+  'Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь',
+  'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь',
+];
+
+export function getCurrentSeasonMeta() {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = now.getMonth();
+  const id = `${y}-${String(m + 1).padStart(2, '0')}`;
+  const lastDay = new Date(y, m + 1, 0).getDate();
+  const daysLeft = Math.max(1, lastDay - now.getDate() + 1);
+  return {
+    id,
+    name: `Сезон: ${RU_MONTHS[m]}`,
+    daysLeft,
+    dateRange: `01.${String(m + 1).padStart(2, '0')} – ${lastDay}.${String(m + 1).padStart(2, '0')}`,
+  };
+}
+
+export function getPassStepXp(level) {
+  if (level <= 10) return 50;
+  if (level <= 20) return 80;
+  return 120;
+}
+
+function buildSeasonPassLevels() {
+  const levels = [];
+  let cumXp = 0;
+  for (let lvl = 1; lvl <= 30; lvl++) {
+    const stepXp = getPassStepXp(lvl);
+    cumXp += stepXp;
+
+    // Бесплатная дорожка (~1 800 сер. + 2 🪙 + наживки + 2 пачки базовой прикормки)
+    let freeReward;
+    if (lvl === 30) {
+      freeReward = { type: 'gold', amount: 2, label: '+2 🪙 Золото', short: '+2 🪙', icon: './ui/icons/gold.png', highlight: true };
+    } else if (lvl === 15) {
+      freeReward = { type: 'zhor', amount: 180, label: 'ЖОР ×2 (3 мин)', short: 'ЖОР 3м', icon: './ui/icons/chum.png', highlight: true };
+    } else if (lvl === 10) {
+      freeReward = { type: 'chum', chumId: 'chum_classic', amount: 3, label: 'Универсальная ×3', short: '×3', icon: './tackle/chum_classic.png' };
+    } else if (lvl === 20) {
+      freeReward = { type: 'chum', chumId: 'chum_carp', amount: 2, label: 'Карповый жмых ×2', short: '×2', icon: './tackle/chum_carp.png' };
+    } else if (lvl % 2 === 0) {
+      const amt = 80 + Math.floor(lvl / 2) * 10;
+      freeReward = { type: 'coins', amount: amt, label: `+${amt} сер.`, short: `+${amt}`, icon: './ui/icons/silver.png' };
+    } else if (lvl <= 7) {
+      freeReward = { type: 'bait', baitId: 'maggot', amount: 12, label: 'Опарыш ×12', short: '×12', icon: './baits/maggot.png' };
+    } else if (lvl <= 17) {
+      freeReward = { type: 'bait', baitId: 'corn', amount: 10, label: 'Кукуруза ×10', short: '×10', icon: './baits/corn.png' };
+    } else if (lvl <= 23) {
+      freeReward = { type: 'bait', baitId: 'bloodworm', amount: 12, label: 'Мотыль ×12', short: '×12', icon: './baits/bloodworm.png' };
+    } else {
+      freeReward = { type: 'bait', baitId: 'nightcrawler', amount: 8, label: 'Выползок ×8', short: '×8', icon: './baits/nightcrawler.png' };
+    }
+
+    // Золотой Пасс (~4 200 сер. + 8 🪙 + топ-прикормки + садок +5 + +10% XP)
+    let proReward;
+    if (lvl === 1) {
+      proReward = { type: 'pass_perk', label: 'Бонус +10% XP сезона', short: '+10% XP', icon: './ui/icons/vip.png', highlight: true };
+    } else if (lvl === 10 || lvl === 20 || lvl === 28) {
+      proReward = { type: 'gold', amount: 2, label: '+2 🪙 Золото', short: '+2 🪙', icon: './ui/icons/gold.png', highlight: true };
+    } else if (lvl === 15) {
+      proReward = { type: 'keepnet_cap', amount: 5, label: 'Садок +5 мест навсегда', short: '+5 мест', icon: './ui/icons/bag.png', highlight: true };
+    } else if (lvl === 30) {
+      proReward = { type: 'pass_finale', gold: 2, chumId: 'chum_trophy', chumQty: 3, label: '+2 🪙 + Золотой жор ×3', short: '2🪙 + ×3', icon: './tackle/chum_trophy.png', highlight: true };
+    } else if (lvl % 2 === 0) {
+      const amt = 200 + Math.floor(lvl / 2) * 20;
+      proReward = { type: 'coins', amount: amt, label: `+${amt} сер.`, short: `+${amt}`, icon: './ui/icons/silver.png' };
+    } else if (lvl === 5 || lvl === 13) {
+      proReward = { type: 'chum', chumId: 'chum_carp', amount: 3, label: 'Карповый жмых ×3', short: '×3', icon: './tackle/chum_carp.png' };
+    } else if (lvl === 9 || lvl === 19) {
+      proReward = { type: 'chum', chumId: 'chum_feeder', amount: 3, label: 'Фидерная «Речная» ×3', short: '×3', icon: './tackle/chum_feeder.png' };
+    } else if (lvl === 17 || lvl === 25) {
+      proReward = { type: 'chum', chumId: 'chum_predator', amount: 3, label: 'Аттрактант «Хищник» ×3', short: '×3', icon: './tackle/chum_predator.png' };
+    } else if (lvl === 23 || lvl === 29) {
+      proReward = { type: 'chum', chumId: 'chum_trophy', amount: 2, label: 'Золотой жор ×2', short: '×2', icon: './tackle/chum_trophy.png' };
+    } else if (lvl === 7 || lvl === 21) {
+      proReward = { type: 'bait', baitId: 'livebait', amount: 6, label: 'Живец ×6', short: '×6', icon: './baits/livebait.png' };
+    } else {
+      proReward = { type: 'bait', baitId: 'boilie', amount: 8, label: 'Бойл ×8', short: '×8', icon: './baits/boilie.png' };
+    }
+
+    levels.push({ level: lvl, stepXp, xpRequired: cumXp, freeReward, proReward });
+  }
+  return levels;
+}
+
+export const SEASON_PASS_LEVELS = buildSeasonPassLevels();
+export const SEASON_PASS_MAX_LEVEL = 30;
+export const SEASON_PASS_MAX_XP = SEASON_PASS_LEVELS[SEASON_PASS_LEVELS.length - 1].xpRequired; // 2500
+export const SEASON_PASS_BONUS_STEP = 150;
+export const SEASON_PASS_BONUS_MAX = 10;
 
 export function isVipActive(save) {
   return !!save && typeof save.vipUntil === 'number' && save.vipUntil > Date.now();
@@ -85,9 +171,43 @@ export function getKeepnetCap(save) {
   return 15 + (isVipActive(save) ? 15 : 0) + (save?.keepnetExtraCap || 0);
 }
 
+export function getSeasonPassProgress(save) {
+  const xp = Math.max(0, Math.floor(save?.seasonPassXp || 0));
+  let level = 0;
+  let prevReq = 0;
+  let nextStep = SEASON_PASS_LEVELS[0].stepXp;
+  for (const row of SEASON_PASS_LEVELS) {
+    if (xp >= row.xpRequired) {
+      level = row.level;
+      prevReq = row.xpRequired;
+    } else {
+      nextStep = row.stepXp;
+      break;
+    }
+  }
+  const curInLvl = level >= SEASON_PASS_MAX_LEVEL ? 0 : (xp - prevReq);
+  const needInLvl = level >= SEASON_PASS_MAX_LEVEL ? SEASON_PASS_BONUS_STEP : nextStep;
+  const pct = level >= SEASON_PASS_MAX_LEVEL ? 100 : Math.min(100, (curInLvl / Math.max(1, needInLvl)) * 100);
+  const overflowXp = Math.max(0, xp - SEASON_PASS_MAX_XP);
+  const bonusTotal = Math.min(SEASON_PASS_BONUS_MAX, Math.floor(overflowXp / SEASON_PASS_BONUS_STEP));
+  const bonusClaimed = Math.max(0, save?.seasonPassBonusClaimed || 0);
+  const bonusAvail = save?.seasonPassPremium ? Math.max(0, bonusTotal - bonusClaimed) : 0;
+  return {
+    level,
+    maxLevel: SEASON_PASS_MAX_LEVEL,
+    xp,
+    curInLvl,
+    needInLvl,
+    pct,
+    overflowXp,
+    bonusTotal,
+    bonusClaimed,
+    bonusAvail,
+  };
+}
+
 export function getSeasonPassLevel(save) {
-  const xp = save?.seasonPassXp || 0;
-  return Math.min(20, Math.floor(xp / 40));
+  return getSeasonPassProgress(save).level;
 }
 
 export function isVkEnvironment() {

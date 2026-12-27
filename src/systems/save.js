@@ -1,4 +1,5 @@
 import { BAITS, BAIT_ORDER, BASE_BAITS, FISH_SPECIES, LINE_MODELS, LOCATIONS, REEL_MODELS, ROD_MODELS } from '../data/config.js';
+import { getCurrentSeasonMeta } from './vkPayments.js';
 import { flushVkCloudSave, scheduleVkCloudSave } from './vkBridge.js';
 
 export const SAVE_KEY = 'quiet_bay_fishing_v7';
@@ -28,9 +29,16 @@ export function createDefaultSave() {
     skills: { trophy: 0, power: 0, bite: 0, trade: 0 },
     starterPackBought: false,
     seasonPassPremium: false,
+    seasonPassPlus: false,
+    seasonPassMonth: '',
     seasonPassXp: 0,
     seasonPassClaimedFree: [],
     seasonPassClaimedPro: [],
+    seasonPassBonusClaimed: 0,
+    passDailyDate: '',
+    passFirstFishDone: false,
+    passTasksDoneToday: 0,
+    passTourneyDoneToday: false,
     keepnetExtraCap: 0,
     caughtCount: 0,
     releasedCount: 0,
@@ -184,9 +192,29 @@ export function normalizeSave(rawObj) {
   if (typeof save.vipUntil !== 'number') save.vipUntil = 0;
   if (typeof save.starterPackBought !== 'boolean') save.starterPackBought = false;
   if (typeof save.seasonPassPremium !== 'boolean') save.seasonPassPremium = false;
+  if (typeof save.seasonPassPlus !== 'boolean') save.seasonPassPlus = false;
+  if (typeof save.seasonPassMonth !== 'string') save.seasonPassMonth = '';
   if (typeof save.seasonPassXp !== 'number') save.seasonPassXp = 0;
   if (!Array.isArray(save.seasonPassClaimedFree)) save.seasonPassClaimedFree = [];
   if (!Array.isArray(save.seasonPassClaimedPro)) save.seasonPassClaimedPro = [];
+  if (typeof save.seasonPassBonusClaimed !== 'number') save.seasonPassBonusClaimed = 0;
+  if (typeof save.passDailyDate !== 'string') save.passDailyDate = '';
+  if (typeof save.passFirstFishDone !== 'boolean') save.passFirstFishDone = false;
+  if (typeof save.passTasksDoneToday !== 'number') save.passTasksDoneToday = 0;
+  if (typeof save.passTourneyDoneToday !== 'boolean') save.passTourneyDoneToday = false;
+  // Автоматический месячный цикл Пасса сезона
+  const curSeasonId = getCurrentSeasonMeta().id;
+  if (!save.seasonPassMonth) {
+    save.seasonPassMonth = curSeasonId;
+  } else if (save.seasonPassMonth !== curSeasonId) {
+    save.seasonPassMonth = curSeasonId;
+    save.seasonPassPremium = false;
+    save.seasonPassPlus = false;
+    save.seasonPassXp = 0;
+    save.seasonPassClaimedFree = [];
+    save.seasonPassClaimedPro = [];
+    save.seasonPassBonusClaimed = 0;
+  }
   if (typeof save.keepnetExtraCap !== 'number') save.keepnetExtraCap = 0;
   if (!save.locRecords || typeof save.locRecords !== 'object') save.locRecords = {};
   if (!save.encyclopedia || typeof save.encyclopedia !== 'object') save.encyclopedia = {};

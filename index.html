@@ -502,16 +502,22 @@
 
     <!-- МОДАЛКА ПАССА СЕЗОНА -->
     <div id="pass-modal" class="modal-backdrop hidden">
-      <div class="modal-card journal-modal">
+      <div class="modal-card journal-modal pass-modal">
         <div class="journal-head">
           <div class="journal-title-wrap">
-            <h2 class="journal-title">Пасс сезона</h2>
-            <span id="pass-lvl-pill" class="journal-coins-pill">Ур. 0 / 20</span>
+            <h2 id="pass-season-title" class="journal-title">Пасс сезона</h2>
+            <span id="pass-lvl-pill" class="journal-coins-pill">Ур. 0 / 30</span>
           </div>
           <button type="button" class="journal-close" data-close="pass-modal" aria-label="Закрыть">✕</button>
         </div>
+        <div id="pass-prog-wrap" class="pass-prog-wrap"></div>
+        <div class="daily-tabs" style="flex-shrink:0;margin-bottom:8px;">
+          <button id="tab-pass-rewards" type="button" class="daily-tab active">Награды</button>
+          <button id="tab-pass-howto" type="button" class="daily-tab">Как получить очки</button>
+        </div>
         <div id="pass-header-box" style="flex-shrink:0;"></div>
         <div id="pass-list" class="journal-scroll" style="display:flex;flex-direction:column;gap:7px;"></div>
+        <div id="pass-next-goal" class="pass-next-goal hidden"></div>
       </div>
     </div>
 

@@ -62,14 +62,19 @@ import {
 } from '../systems/vkBridge.js';
 import {
   FREE_AD_TIERS,
+  getCurrentSeasonMeta,
   getKeepnetCap,
   getSeasonPassLevel,
+  getSeasonPassProgress,
   GOLD_PACKS,
   isVipActive,
   isVkEnvironment,
   maybeShowInterstitialAd,
   purchaseVkProduct,
+  SEASON_PASS_BONUS_MAX,
+  SEASON_PASS_BONUS_STEP,
   SEASON_PASS_LEVELS,
+  SEASON_PASS_MAX_LEVEL,
   showRewardedAd,
   SILVER_PACKS,
   VIP_PLANS,
@@ -78,6 +83,8 @@ import {
 import {
   addRipple,
   addSplash,
+  awardSeasonPassPoints,
+  ensurePassDailyCounters,
   executeCastToPoint,
   findSmallestKeepnetIndex,
   getBiteForecast,
@@ -1306,12 +1313,13 @@ export function createUIController(game, showErrorBanner) {
         if (matchIdx < 0) return;
         save.keepnet.splice(matchIdx, 1);
         save.coins += ord.reward;
+        const tp = awardSeasonPassPoints(save, 'task');
         const used = save.specialOrders.map((o, i) => (i === idx ? null : o.speciesId)).filter(Boolean);
         save.specialOrders[idx] = createSpecialOrder(save, [...used, ord.speciesId]);
         persistSave(save);
         updateHud(game);
         renderMarketModal();
-        showToast(game, `Заказ выполнен: ${ord.name} (+${ord.reward} сер.)!`);
+        showToast(game, `Заказ выполнен: ${ord.name} (+${ord.reward} сер.)${tp.note ? ` • ${tp.note}` : ''}!`);
       });
     });
 
@@ -2438,6 +2446,17 @@ export function createUIController(game, showErrorBanner) {
       } else if (rew.type === 'bait') {
         if (!save.unlockedBaits.includes(rew.baitId)) save.unlockedBaits.push(rew.baitId);
         save.baitCounts[rew.baitId] = (save.baitCounts[rew.baitId] || 0) + rew.amount;
+      } else if (rew.type === 'chum') {
+        if (!save.chumCounts || typeof save.chumCounts !== 'object') save.chumCounts = {};
+        save.chumCounts[rew.chumId] = (save.chumCounts[rew.chumId] || 0) + rew.amount;
+      } else if (rew.type === 'zhor') {
+        game.zhorTimer = Math.max(game.zhorTimer || 0, rew.amount || 180);
+      } else if (rew.type === 'keepnet_cap') {
+        save.keepnetExtraCap = (save.keepnetExtraCap || 0) + (rew.amount || 5);
+      } else if (rew.type === 'pass_finale') {
+        save.gold = (save.gold || 0) + (rew.gold || 2);
+        if (!save.chumCounts || typeof save.chumCounts !== 'object') save.chumCounts = {};
+        save.chumCounts[rew.chumId] = (save.chumCounts[rew.chumId] || 0) + (rew.chumQty || 3);
       }
     }
 
@@ -2475,20 +2494,73 @@ export function createUIController(game, showErrorBanner) {
       }
     }
 
+    let passTab = 'rewards';
+
+    function grantPassPlusBoost(save) {
+      const prog = getSeasonPassProgress(save);
+      const targetLvl = Math.min(SEASON_PASS_MAX_LEVEL, prog.level + 10);
+      const targetRow = SEASON_PASS_LEVELS.find((r) => r.level === targetLvl);
+      if (targetRow && (save.seasonPassXp || 0) < targetRow.xpRequired) {
+        save.seasonPassXp = targetRow.xpRequired;
+      }
+      save.gold = (save.gold || 0) + 10;
+      save.seasonPassPremium = true;
+      save.seasonPassPlus = true;
+    }
+
     function renderPassModal() {
       const { save } = game;
+      ensurePassDailyCounters(save);
+      const meta = getCurrentSeasonMeta();
+      const prog = getSeasonPassProgress(save);
+      const curLvl = prog.level;
+
+      const titleEl = el('pass-season-title');
+      if (titleEl) titleEl.textContent = meta.name;
+      const pill = el('pass-lvl-pill');
+      if (pill) pill.textContent = `Ур. ${curLvl}/30 • ${meta.daysLeft} дн.`;
+
+      const progWrap = el('pass-prog-wrap');
+      if (progWrap) {
+        const rightLbl = curLvl >= SEASON_PASS_MAX_LEVEL
+          ? `Улов сезона: ${prog.bonusClaimed}/${SEASON_PASS_BONUS_MAX}`
+          : `${prog.curInLvl} / ${prog.needInLvl} очков`;
+        progWrap.innerHTML =
+          `<div class="pass-prog-meta"><span>Уровень ${curLvl}${curLvl < 30 ? ` → ${curLvl + 1}` : ' (Макс.)'}</span><span>${rightLbl}</span></div>` +
+          `<div class="pass-prog-bar"><div class="pass-prog-fill" style="width:${prog.pct.toFixed(1)}%"></div></div>`;
+      }
+
+      const tabRew = el('tab-pass-rewards');
+      const tabHow = el('tab-pass-howto');
+      if (tabRew) tabRew.classList.toggle('active', passTab === 'rewards');
+      if (tabHow) tabHow.classList.toggle('active', passTab === 'howto');
+
       const headBox = el('pass-header-box');
       const list = el('pass-list');
-      const pill = el('pass-lvl-pill');
+      const nextGoalBox = el('pass-next-goal');
       if (!list) return;
-      const curLvl = getSeasonPassLevel(save);
-      if (pill) pill.textContent = `Ур. ${curLvl} / 20`;
 
       if (headBox) {
-        const prod = VK_PRODUCTS.season_pass_pro;
-        headBox.innerHTML = save.seasonPassPremium
-          ? `<div class="list-item" style="justify-content:center;"><span class="shop-owned-tag">✦ Золотой Пасс сезона активен</span></div>`
-          : `<div class="list-item"><div class="shop-item-info"><div class="shop-item-title j-accent-gold">Золотой Пасс сезона</div><div class="shop-item-desc">Откройте 20 элитных наград: серебро, крэнки, живец и приманки</div></div><button type="button" id="btn-buy-pass" class="btn shop-buy-btn">${prod.priceLabel}</button></div>`;
+        const prodPro = VK_PRODUCTS.season_pass_pro;
+        const prodPlus = VK_PRODUCTS.season_pass_plus;
+        if (save.seasonPassPlus) {
+          headBox.innerHTML = `<div class="list-item" style="justify-content:center;margin-bottom:6px;"><span class="shop-owned-tag">👑 Пасс+ активен • Легенда сезона</span></div>`;
+        } else if (save.seasonPassPremium) {
+          headBox.innerHTML = `<div class="list-item" style="margin-bottom:6px;"><div class="shop-item-info"><div class="shop-item-title j-accent-gold">✦ Золотой Пасс активен</div><div class="shop-item-desc">Улучшите до Пасс+: +10 уровней сразу и +10 🪙</div></div><button type="button" id="btn-buy-pass-plus" class="btn shop-buy-btn">${prodPlus.priceLabel}</button></div>`;
+        } else {
+          headBox.innerHTML =
+            `<div class="pass-upgrade-grid">` +
+            `<div class="pass-tier-card">` +
+            `<div><div class="pass-tier-title"><span>Золотой Пасс</span></div><div class="pass-tier-desc">30 наград: 8 🪙, 4200 сер., прикормки, садок +5, +10% XP</div></div>` +
+            `<button type="button" id="btn-buy-pass" class="btn shop-equip-btn" style="width:100%;padding:6px 8px;font-size:11px;">${prodPro.priceLabel}</button>` +
+            `</div>` +
+            `<div class="pass-tier-card plus">` +
+            `<div><div class="pass-tier-title"><span>Пасс+</span><span class="pass-tier-badge">+10 ур.</span></div><div class="pass-tier-desc">Всё из Пасса + сразу 10 уровней и +10 🪙 золота!</div></div>` +
+            `<button type="button" id="btn-buy-pass-plus" class="btn shop-buy-btn" style="width:100%;padding:6px 8px;font-size:11px;">${prodPlus.priceLabel}</button>` +
+            `</div>` +
+            `</div>`;
+        }
+
         const buyPass = el('btn-buy-pass');
         if (buyPass) {
           buyPass.addEventListener('click', () => {
@@ -2499,27 +2571,82 @@ export function createUIController(game, showErrorBanner) {
             });
           });
         }
+        const buyPlus = el('btn-buy-pass-plus');
+        if (buyPlus) {
+          buyPlus.addEventListener('click', () => {
+            handleVkPurchase('season_pass_plus', (_, mode) => {
+              grantPassPlusBoost(save);
+              showToast(game, `👑 Пасс+ открыт! +10 уровней и +10 🪙!${mode === 'demo' ? ' (тест)' : ''}`);
+              renderPassModal();
+            });
+          });
+        }
       }
 
-      list.innerHTML = SEASON_PASS_LEVELS.map((row) => {
+      if (passTab === 'howto') {
+        if (nextGoalBox) nextGoalBox.classList.add('hidden');
+        list.innerHTML =
+          `<div class="pass-howto-card"><div><div class="shop-item-title">🐟 Пойманная рыба</div><div class="shop-item-desc">Каждая пойманная рыба приносит очко Пасса без ограничений</div></div><div class="pass-howto-pts">+1 очко</div></div>` +
+          `<div class="pass-howto-card"><div><div class="shop-item-title">⭐ Первая рыба дня</div><div class="shop-item-desc">${save.passFirstFishDone ? 'Сегодня уже получено ✓' : 'Поймайте любую рыбу сегодня'}</div></div><div class="pass-howto-pts">${save.passFirstFishDone ? '✓' : '+20 очков'}</div></div>` +
+          `<div class="pass-howto-card"><div><div class="shop-item-title">📋 Задания и спецзаказы</div><div class="shop-item-desc">До 3 наград в день • Выполнено: ${save.passTasksDoneToday || 0}/3</div></div><div class="pass-howto-pts">+30 очков</div></div>` +
+          `<div class="pass-howto-card"><div><div class="shop-item-title">🏆 Турнир дня</div><div class="shop-item-desc">${save.passTourneyDoneToday ? 'Сегодня уже получено ✓' : '+40 за участие или +75 за 1 место'}</div></div><div class="pass-howto-pts">${save.passTourneyDoneToday ? '✓' : '+40 / +75'}</div></div>` +
+          `<div class="pass-howto-card"><div><div class="shop-item-title">🎁 После 30-го уровня — «Улов сезона»</div><div class="shop-item-desc">Только с Золотым Пассом: каждые ${SEASON_PASS_BONUS_STEP} очков дают Золотой жор ×1 + 100 сер. (до ${SEASON_PASS_BONUS_MAX} раз)</div></div><div class="pass-howto-pts">${prog.bonusClaimed}/${SEASON_PASS_BONUS_MAX}</div></div>`;
+        return;
+      }
+
+      let rowsHtml = SEASON_PASS_LEVELS.map((row) => {
         const reached = curLvl >= row.level;
         const freeClaimed = (save.seasonPassClaimedFree || []).includes(row.level);
         const proClaimed = (save.seasonPassClaimedPro || []).includes(row.level);
 
         const freeBtn = freeClaimed
-          ? '<span class="shop-owned-tag">Забрано</span>'
+          ? '<span class="shop-owned-tag">✓</span>'
           : (reached
-            ? `<button type="button" class="btn shop-equip-btn" style="padding:4px 8px;font-size:10px;" data-claim-free="${row.level}">Забрать</button>`
-            : '<span class="j-muted" style="font-size:9.5px;">Бесплатно</span>');
+            ? `<button type="button" class="btn shop-equip-btn" style="padding:3px 7px;font-size:10px;" data-claim-free="${row.level}">Забрать</button>`
+            : '<span class="j-muted" style="font-size:9px;">Бесплатно</span>');
 
         const proBtn = proClaimed
-          ? '<span class="shop-owned-tag">Забрано</span>'
+          ? '<span class="shop-owned-tag">✓</span>'
           : (reached && save.seasonPassPremium
-            ? `<button type="button" class="btn shop-buy-btn" style="padding:4px 8px;font-size:10px;" data-claim-pro="${row.level}">Забрать</button>`
-            : `<span class="j-accent-gold" style="font-size:9.5px;">${save.seasonPassPremium ? 'Золотой' : '🔒 Золотой'}</span>`);
+            ? `<button type="button" class="btn shop-buy-btn" style="padding:3px 7px;font-size:10px;" data-claim-pro="${row.level}">Забрать</button>`
+            : `<span class="j-accent-gold" style="font-size:9px;">${save.seasonPassPremium ? 'Пасс' : '🔒 Пасс'}</span>`);
 
-        return `<div class="pass-row${reached ? ' reached' : ''}"><div class="pass-lvl-num">${row.level}</div><div class="pass-track-cell"><span>${row.freeReward.label}</span>${freeBtn}</div><div class="pass-track-cell pro"><span>${row.proReward.label}</span>${proBtn}</div></div>`;
+        const freeIcon = row.freeReward.icon ? `<img class="pass-rew-icon" src="${row.freeReward.icon}" alt="" />` : '';
+        const proIcon = row.proReward.icon ? `<img class="pass-rew-icon" src="${row.proReward.icon}" alt="" />` : '';
+
+        return (
+          `<div class="pass-row${reached ? ' reached' : ''}">` +
+          `<div class="pass-lvl-num">${row.level}</div>` +
+          `<div class="pass-track-cell${row.freeReward.highlight ? ' milestone' : ''}">${freeIcon}<span>${row.freeReward.short || row.freeReward.label}</span>${freeBtn}</div>` +
+          `<div class="pass-track-cell pro${row.proReward.highlight ? ' milestone' : ''}">${proIcon}<span>${row.proReward.short || row.proReward.label}</span>${proBtn}</div>` +
+          `</div>`
+        );
       }).join('');
+
+      // Бонусный «Улов сезона» после 30-го уровня
+      rowsHtml +=
+        `<div class="pass-howto-card" style="margin-top:4px;border-color:#d97706;">` +
+        `<img class="pass-rew-icon" src="./tackle/chum_trophy.png" alt="" />` +
+        `<div style="flex:1;"><div class="shop-item-title">Улов сезона (${prog.bonusClaimed}/${SEASON_PASS_BONUS_MAX})</div><div class="shop-item-desc">Каждые ${SEASON_PASS_BONUS_STEP} очков после 30 ур.: Золотой жор ×1 + 100 сер.</div></div>` +
+        (prog.bonusAvail > 0
+          ? `<button type="button" id="btn-pass-claim-bonus" class="btn shop-buy-btn" style="padding:5px 9px;font-size:11px;">Забрать (${prog.bonusAvail})</button>`
+          : `<span class="j-muted" style="font-size:10px;">${save.seasonPassPremium ? 'Копите очки' : '🔒 Пасс'}</span>`) +
+        `</div>`;
+
+      list.innerHTML = rowsHtml;
+
+      // Полоска ближайшей крупной цели внизу
+      if (nextGoalBox) {
+        const nextMilestone = SEASON_PASS_LEVELS.find((r) => r.level > curLvl && (r.proReward.highlight || r.freeReward.highlight));
+        if (nextMilestone) {
+          const leftPts = Math.max(0, nextMilestone.xpRequired - prog.xp);
+          const rew = nextMilestone.proReward.highlight ? nextMilestone.proReward : nextMilestone.freeReward;
+          nextGoalBox.innerHTML = `<span>🎯 Ур. ${nextMilestone.level}: ${rew.label}</span><span class="j-accent-gold">ещё ${leftPts} очков</span>`;
+          nextGoalBox.classList.remove('hidden');
+        } else {
+          nextGoalBox.classList.add('hidden');
+        }
+      }
 
       list.querySelectorAll('[data-claim-free]').forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -2548,6 +2675,22 @@ export function createUIController(game, showErrorBanner) {
           showToast(game, `Золотая награда (ур. ${lvl}): ${row.proReward.label}`);
         });
       });
+
+      const bonusBtn = el('btn-pass-claim-bonus');
+      if (bonusBtn) {
+        bonusBtn.addEventListener('click', () => {
+          const p = getSeasonPassProgress(save);
+          if (p.bonusAvail <= 0) return;
+          save.seasonPassBonusClaimed = (save.seasonPassBonusClaimed || 0) + 1;
+          save.coins += 100;
+          if (!save.chumCounts || typeof save.chumCounts !== 'object') save.chumCounts = {};
+          save.chumCounts.chum_trophy = (save.chumCounts.chum_trophy || 0) + 1;
+          persistSave(save);
+          updateHud(game);
+          renderPassModal();
+          showToast(game, '🎁 Улов сезона: Золотой жор ×1 + 100 сер.!');
+        });
+      }
     }
 
     function renderGoldModal() {
@@ -3594,7 +3737,9 @@ export function createUIController(game, showErrorBanner) {
         openTreasuryModal('vip');
       });
     }
-    bindClick('btn-home-pass', () => { renderPassModal(); openModal(ui.passModal); });
+    bindClick('tab-pass-rewards', () => { passTab = 'rewards'; renderPassModal(); });
+    bindClick('tab-pass-howto', () => { passTab = 'howto'; renderPassModal(); });
+    bindClick('btn-home-pass', () => { passTab = 'rewards'; renderPassModal(); openModal(ui.passModal); });
     bindClick('btn-home-gold', () => openTreasuryModal('gold'));
     bindClick('btn-home-starter', () => { renderGoldModal(); openModal(ui.goldModal); });
     bindClick('btn-haptics', () => {

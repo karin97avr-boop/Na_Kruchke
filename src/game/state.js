@@ -11,7 +11,7 @@ import {
 } from '../data/config.js';
 import { SVG_ICONS } from '../data/icons.js';
 import { getChumModel } from '../data/shopCatalog.js';
-import { getKeepnetCap, getSeasonPassLevel, isVipActive, SEASON_PASS_LEVELS } from '../systems/vkPayments.js';
+import { getKeepnetCap, getSeasonPassProgress, isVipActive, SEASON_PASS_LEVELS } from '../systems/vkPayments.js';
 
 export function el(id) {
   return document.getElementById(id);
@@ -624,16 +624,20 @@ export function updateHud(game) {
     btnHomeSettings.innerHTML = '<img class="hud-brass-img" src="./ui/icons/settings.png" alt="Настройки" />';
   }
 
-  const passLvl = getSeasonPassLevel(save);
-  const passInLvl = (save.seasonPassXp || 0) % 40;
+  const passProg = getSeasonPassProgress(save);
+  const passLvl = passProg.level;
   const homePassLvl = el('home-pass-lvl');
   if (homePassLvl) homePassLvl.textContent = `ур. ${passLvl}`;
   const homePassFill = el('home-pass-fill');
-  if (homePassFill) homePassFill.style.width = passLvl >= 20 ? '100%' : `${Math.min(100, (passInLvl / 40) * 100)}%`;
+  if (homePassFill) homePassFill.style.width = `${passProg.pct}%`;
   const homePassSub = el('home-pass-sub');
-  if (homePassSub) homePassSub.textContent = passLvl >= 20 ? 'Макс. уровень!' : `${passInLvl} / 40 XP`;
+  if (homePassSub) {
+    homePassSub.textContent = passLvl >= passProg.maxLevel
+      ? 'Ур. 30 · Улов сезона!'
+      : `${passProg.curInLvl} / ${passProg.needInLvl} очков`;
+  }
 
-  let unclaimedPass = 0;
+  let unclaimedPass = passProg.bonusAvail || 0;
   for (const row of SEASON_PASS_LEVELS) {
     if (row.level <= passLvl) {
       if (!(save.seasonPassClaimedFree || []).includes(row.level)) unclaimedPass++;

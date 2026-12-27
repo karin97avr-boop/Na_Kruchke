@@ -4609,6 +4609,139 @@ body.in-vk #app {
   filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.45));
 }
 
+/* ===== ОБНОВЛЁННЫЙ ПАСС СЕЗОНА (30 УРОВНЕЙ) ===== */
+.pass-modal {
+  max-width: 392px;
+}
+
+.pass-prog-wrap {
+  flex-shrink: 0;
+  margin-bottom: 8px;
+}
+
+.pass-prog-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11px;
+  font-weight: 800;
+  color: #5d4a34;
+  margin-bottom: 4px;
+}
+
+.pass-prog-bar {
+  height: 8px;
+  border-radius: 99px;
+  background: rgba(138, 114, 82, 0.22);
+  overflow: hidden;
+  border: 1px solid rgba(138, 114, 82, 0.3);
+}
+
+.pass-prog-fill {
+  height: 100%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #16a34a, #eab308);
+  transition: width 0.25s ease;
+}
+
+.pass-upgrade-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+  margin-bottom: 8px;
+}
+
+.pass-tier-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 5px;
+  padding: 8px;
+  border-radius: 11px;
+  border: 1.5px solid rgba(138, 114, 82, 0.42);
+  background: linear-gradient(180deg, #fbf4e4, #efe2c4);
+  color: #2b241d;
+}
+
+.pass-tier-card.plus {
+  border-color: #d97706;
+  background: linear-gradient(180deg, #fff8dc, #f6d379);
+}
+
+.pass-tier-title {
+  font-size: 12px;
+  font-weight: 900;
+  color: #2b241d;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.pass-tier-badge {
+  font-size: 9px;
+  font-weight: 900;
+  padding: 1px 5px;
+  border-radius: 99px;
+  background: #b45309;
+  color: #fffbeb;
+}
+
+.pass-tier-desc {
+  font-size: 10px;
+  line-height: 1.25;
+  color: #5d4a34;
+  font-weight: 700;
+}
+
+.pass-rew-icon {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+  display: block;
+}
+
+.pass-track-cell.milestone {
+  background: rgba(217, 146, 28, 0.14);
+  border-radius: 8px;
+  padding: 4px 3px;
+}
+
+.pass-next-goal {
+  flex-shrink: 0;
+  margin-top: 8px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  background: rgba(138, 114, 82, 0.14);
+  border: 1px solid rgba(138, 114, 82, 0.35);
+  font-size: 11px;
+  font-weight: 800;
+  color: #3b2a1a;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.pass-howto-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px;
+  border-radius: 11px;
+  border: 1px solid rgba(138, 114, 82, 0.36);
+  background: linear-gradient(180deg, #fcf7ea, #f1e6cd);
+  color: #2b241d;
+}
+
+.pass-howto-pts {
+  font-size: 12px;
+  font-weight: 900;
+  color: #15803d;
+  white-space: nowrap;
+}
+
 .wheel-sub-note {
   margin-top: 7px;
   text-align: center;

@@ -212,6 +212,51 @@ function getSpeciesBiteStyle(fish) {
   return bh.bite || 'nibble';
 }
 
+function getLocalTodayKey() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+export function ensurePassDailyCounters(save) {
+  const today = getLocalTodayKey();
+  if (save.passDailyDate !== today) {
+    save.passDailyDate = today;
+    save.passFirstFishDone = false;
+    save.passTasksDoneToday = 0;
+    save.passTourneyDoneToday = false;
+  }
+}
+
+export function awardSeasonPassPoints(save, source, isWin = false) {
+  ensurePassDailyCounters(save);
+  let gained = 0;
+  let note = '';
+  if (source === 'fish') {
+    gained += 1; // 1 рыба = 1 очко
+    if (!save.passFirstFishDone) {
+      save.passFirstFishDone = true;
+      gained += 20;
+      note = 'Первая рыба дня (+20 очков Пасса!)';
+    }
+  } else if (source === 'task') {
+    if ((save.passTasksDoneToday || 0) < 3) {
+      save.passTasksDoneToday = (save.passTasksDoneToday || 0) + 1;
+      gained += 30;
+      note = '+30 очков Пасса';
+    }
+  } else if (source === 'tourney') {
+    if (!save.passTourneyDoneToday) {
+      save.passTourneyDoneToday = true;
+      gained += isWin ? 75 : 40;
+      note = `+${gained} очков Пасса`;
+    }
+  }
+  if (gained > 0) {
+    save.seasonPassXp = (save.seasonPassXp || 0) + gained;
+  }
+  return { gained, note };
+}
+
 export function getLocationMastery(save, locId) {
   const species = FISH_SPECIES.filter((sp) => sp.locs.includes(locId));
   const total = species.length;
@@ -857,12 +902,18 @@ export function onCatchSuccess(game, usedNet, openTrophyModal) {
     price = Math.round(price * 1.3);
     baseXp = Math.round(baseXp * 1.3);
   }
+  if (save.seasonPassPremium && (save.seasonPassClaimedPro || []).includes(1)) {
+    baseXp = Math.max(baseXp + 1, Math.round(baseXp * 1.1));
+  }
   const tradeSkill = Math.min(20, save.skills?.trade || 0);
   if (tradeSkill > 0) {
     price = Math.round(price * (1 + tradeSkill * 0.02));
   }
   if (!fish.isSpecial) {
-    save.seasonPassXp = (save.seasonPassXp || 0) + (fish.isTrophy ? 20 : 10);
+    const passRes = awardSeasonPassPoints(save, 'fish');
+    if (passRes.note) {
+      addFloatingText(game, '🏅 +20 ОЧКОВ ПАССА!', game.W * 0.5, game.H * 0.30, '#38bdf8');
+    }
   }
   let compareText = `${loc.name} • ${season.name}`;
 
@@ -947,7 +998,8 @@ export function onCatchSuccess(game, usedNet, openTrophyModal) {
       save.questProgress += 1;
       if (save.questProgress >= q.target) {
         save.coins += q.reward;
-        showToast(game, `Задание выполнено! +${q.reward} сер.`);
+        const tp = awardSeasonPassPoints(save, 'task');
+        showToast(game, `Задание выполнено! +${q.reward} сер.${tp.note ? ` • ${tp.note}` : ''}`);
         save.questIndex += 1;
         save.questProgress = 0;
       }
@@ -959,7 +1011,8 @@ export function onCatchSuccess(game, usedNet, openTrophyModal) {
       if (save.challengeProgress >= ch.target) {
         save.coins += ch.reward;
         save.npcRep += 1;
-        showToast(game, `Челлендж соседа! +${ch.reward} сер. и +1 репутация`);
+        const tp = awardSeasonPassPoints(save, 'task');
+        showToast(game, `Челлендж соседа! +${ch.reward} сер. и +1 реп.${tp.note ? ` • ${tp.note}` : ''}`);
         save.challengeIndex += 1;
         save.challengeProgress = 0;
       }
@@ -1519,11 +1572,12 @@ export function updateGame(game, dt, openTrophyModal) {
       const reward = prizes[Math.min(prizes.length - 1, Math.max(0, rank - 1))];
       save.coins += reward;
       if (rank === 1) save.tournamentsWon = (save.tournamentsWon || 0) + 1;
+      const tp = awardSeasonPassPoints(save, 'tourney', rank === 1);
       persistSave(save);
       game.tournament = null;
       updateTournamentPill(game);
       updateHud(game);
-      showToast(game, `Турнир завершён! ${rank} место • +${reward} сер.`);
+      showToast(game, `Турнир завершён! ${rank} место • +${reward} сер.${tp.note ? ` • ${tp.note}` : ''}`);
       addFloatingText(game, `${rank} МЕСТО! +${reward} сер.`, game.W * 0.5, game.H * 0.36, '#fbbf24');
     } else {
       updateTournamentPill(game);
