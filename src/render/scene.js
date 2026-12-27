@@ -1021,13 +1021,25 @@ export function renderFrame(ctx, game) {
 
       const scx = game.school.x * W;
       const scy = game.school.y * H;
+      const moveBlend = Math.max(0, Math.min(1, game.school.moving || 0));
+      const swimAngle = Math.atan2(game.school.vy || 0, game.school.vx || 1);
       // Живая стайка рыб: подводные силуэты + заметные круги и серебристые блики на воде
       ctx.save();
       for (let sf = 0; sf < 4; sf++) {
         const ang = elapsed * (0.95 + sf * 0.14) + sf * 1.57;
-        const fx = scx + Math.cos(ang) * (16 + (sf % 2) * 8);
-        const fy = scy + Math.sin(ang) * (6 + (sf % 2) * 3);
-        const heading = Math.atan2(Math.cos(ang) * 0.4, -Math.sin(ang));
+        // При переплывании стайка выстраивается в живой косяк по ходу движения
+        const orbitX = Math.cos(ang) * (16 + (sf % 2) * 8);
+        const orbitY = Math.sin(ang) * (6 + (sf % 2) * 3);
+        const slotAlong = (sf - 1.5) * 11 + Math.sin(elapsed * 3.1 + sf) * 2.5;
+        const slotSide = ((sf % 2) * 2 - 1) * 7.5 + Math.cos(elapsed * 2.4 + sf) * 2.0;
+        const formX = Math.cos(swimAngle) * slotAlong - Math.sin(swimAngle) * slotSide;
+        const formY = (Math.sin(swimAngle) * slotAlong + Math.cos(swimAngle) * slotSide) * 0.55;
+        const fx = scx + orbitX * (1 - moveBlend) + formX * moveBlend;
+        const fy = scy + orbitY * (1 - moveBlend) + formY * moveBlend;
+        const circleHeading = Math.atan2(Math.cos(ang) * 0.4, -Math.sin(ang));
+        const swimHeading = swimAngle + Math.sin(elapsed * 5.2 + sf * 1.4) * 0.12;
+        const dAng = Math.atan2(Math.sin(swimHeading - circleHeading), Math.cos(swimHeading - circleHeading));
+        const heading = circleHeading + dAng * moveBlend;
         ctx.save();
         ctx.translate(fx, fy);
         ctx.rotate(heading);

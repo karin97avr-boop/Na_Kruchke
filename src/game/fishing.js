@@ -1205,11 +1205,69 @@ export function updateGame(game, dt, openTrophyModal) {
     }
   }
 
-  game.school.timer -= dt;
-  if (game.school.timer <= 0) {
-    game.school.timer = 26;
-    game.school.x = 0.25 + Math.random() * 0.5;
-    game.school.y = 0.48 + Math.random() * 0.22;
+  // Плавное переплывание стайки рыб строго в границах воды (clampToWater)
+  const sc = game.school;
+  if (sc && game.W > 0 && game.H > 0) {
+    if (typeof sc.targetX !== 'number') {
+      sc.targetX = sc.x;
+      sc.targetY = sc.y;
+      sc.vx = 0;
+      sc.vy = 0;
+      sc.moving = 0;
+    }
+
+    // Всегда держим текущую позицию и цель внутри трапеции воды с отступом от берегов
+    const safeCur = clampToWater(game, sc.x * game.W, sc.y * game.H, 30, 22, 60);
+    sc.x = safeCur.x / game.W;
+    sc.y = safeCur.y / game.H;
+    const safeTgt = clampToWater(game, sc.targetX * game.W, sc.targetY * game.H, 34, 24, 66);
+    sc.targetX = safeTgt.x / game.W;
+    sc.targetY = safeTgt.y / game.H;
+
+    const dxPx = (sc.targetX - sc.x) * game.W;
+    const dyPx = (sc.targetY - sc.y) * game.H;
+    const distPx = Math.hypot(dxPx, dyPx);
+
+    if (distPx > 3.5) {
+      // Спокойное естественное переплывание к новой точке (с плавным замедлением на подходе)
+      const cruiseSpeed = Math.min(30, Math.max(12, distPx * 0.65));
+      const nx = dxPx / distPx;
+      const ny = dyPx / distPx;
+      // Лёгкое живое виляние траектории, чтобы стайка не плыла как по линейке
+      const weave = Math.sin(game.elapsed * 1.45) * 4.5 * Math.min(1, distPx / 45);
+      const vxPx = nx * cruiseSpeed - ny * weave;
+      const vyPx = ny * cruiseSpeed + nx * weave;
+      const stepX = sc.x * game.W + vxPx * dt;
+      const stepY = sc.y * game.H + vyPx * dt;
+      const clampedStep = clampToWater(game, stepX, stepY, 30, 22, 60);
+      sc.x = clampedStep.x / game.W;
+      sc.y = clampedStep.y / game.H;
+      sc.vx = vxPx;
+      sc.vy = vyPx;
+      sc.moving = Math.min(1, (sc.moving || 0) + dt * 2.4);
+    } else {
+      sc.moving = Math.max(0, (sc.moving || 0) - dt * 2.0);
+      sc.timer -= dt;
+      if (sc.timer <= 0) {
+        sc.timer = 16 + Math.random() * 10;
+        // Подбираем новую точку подальше от текущей, строго внутри воды
+        let best = null;
+        for (let attempt = 0; attempt < 6; attempt++) {
+          const candX = (0.18 + Math.random() * 0.64) * game.W;
+          const candY = (0.48 + Math.random() * 0.28) * game.H;
+          const clamped = clampToWater(game, candX, candY, 34, 24, 66);
+          const d = Math.hypot(clamped.x - sc.x * game.W, clamped.y - sc.y * game.H);
+          if (!best || d > best.d) {
+            best = { x: clamped.x / game.W, y: clamped.y / game.H, d };
+          }
+          if (d >= 75) break;
+        }
+        if (best) {
+          sc.targetX = best.x;
+          sc.targetY = best.y;
+        }
+      }
+    }
   }
 
   // Перемещение трофейной точки эхолота

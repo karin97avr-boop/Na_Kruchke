@@ -267,7 +267,16 @@ export function createGameState(save, ui, sound) {
     nextJumpIn: 12,
     zhorTimer: 0,
     nextZhorIn: 75,
-    school: { x: 0.42, y: 0.56, timer: 25 },
+    school: {
+      x: 0.48,
+      y: 0.58,
+      targetX: 0.48,
+      targetY: 0.58,
+      timer: 15,
+      vx: 0,
+      vy: 0,
+      moving: 0,
+    },
     npcLine: NPC_LINES[0],
     npcBubbleTimer: 5,
     toastTimer: 0,
@@ -299,14 +308,19 @@ export function getNearWaterY(game) {
   return game.H * wb.bot;
 }
 
-export function clampToWater(game, x, y) {
+export function clampToWater(game, x, y, insetX = 0, insetTop = 0, insetBot = 0) {
   const wb = getLocationWaterBounds(game);
-  const topY = game.H * wb.top;
-  const botY = game.H * wb.bot;
+  const rawTopY = game.H * wb.top;
+  const rawBotY = game.H * wb.bot;
+  const topY = Math.min(rawBotY, rawTopY + insetTop);
+  const botY = Math.max(topY, rawBotY - insetBot);
   const cy = Math.max(topY, Math.min(botY, y));
-  const t = Math.max(0, Math.min(1, (cy - topY) / Math.max(1, botY - topY)));
-  const minX = game.W * (wb.tl + (wb.bl - wb.tl) * t);
-  const maxX = game.W * (wb.tr + (wb.br - wb.tr) * t);
+  const t = Math.max(0, Math.min(1, (cy - rawTopY) / Math.max(1, rawBotY - rawTopY)));
+  const rawMinX = game.W * (wb.tl + (wb.bl - wb.tl) * t);
+  const rawMaxX = game.W * (wb.tr + (wb.br - wb.tr) * t);
+  const midX = (rawMinX + rawMaxX) * 0.5;
+  const minX = Math.min(midX, rawMinX + insetX);
+  const maxX = Math.max(midX, rawMaxX - insetX);
   const cx = Math.max(minX, Math.min(maxX, x));
   return { x: cx, y: cy };
 }
