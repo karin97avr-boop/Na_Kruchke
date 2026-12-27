@@ -1502,7 +1502,7 @@ export function createUIController(game, showErrorBanner) {
     ui.baitDropdown.innerHTML =
       `<div class="bait-dropdown-head"><span>Выбор наживки</span><span style="color:#94a3b8;font-weight:700;">${available.length}/${ordered.length}</span></div>` +
       catPillsHtml +
-      `<button type="button" id="btn-dig-worms-drop" class="btn shop-equip-btn" style="width:100%;margin-bottom:6px;padding:7px 10px;font-size:11.5px;">🪱 Накопать червей (+10 шт.${save.noAds ? '' : ' · реклама'})</button>` +
+      `<button type="button" id="btn-dig-worms-drop" class="btn shop-equip-btn" style="width:100%;margin-bottom:6px;padding:6px 8px;font-size:11px;white-space:normal;line-height:1.2;">🪱 Накопать +10 червей${save.noAds ? '' : ' (реклама)'}</button>` +
       `<div class="bait-dropdown-list">${itemsHtml}</div>`;
 
     const digBtn = el('btn-dig-worms-drop');
