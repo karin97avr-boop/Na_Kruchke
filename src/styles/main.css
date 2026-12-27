@@ -3322,9 +3322,11 @@ body.in-vk #app {
 
 .treasury-tabs {
   display: flex;
-  gap: 5px;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 4px;
   overflow-x: auto;
-  padding-bottom: 4px;
+  padding: 2px 0 4px;
   margin-bottom: 8px;
   scrollbar-width: none;
 }
@@ -3334,14 +3336,19 @@ body.in-vk #app {
 }
 
 .treasury-tab {
-  flex: 1 0 auto;
-  padding: 6px 9px;
+  flex: 1 1 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 30px;
+  padding: 6px 6px;
   border-radius: 9px;
   border: 1px solid rgba(138, 114, 82, 0.42);
   background: rgba(138, 114, 82, 0.12);
   color: #5d4a34;
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 800;
+  line-height: 1.1;
   white-space: nowrap;
   cursor: pointer;
 }

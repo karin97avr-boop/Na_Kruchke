@@ -3299,8 +3299,10 @@ export function createUIController(game, showErrorBanner) {
 
     function updateWheelHomeBadge() {
       const { freeAvail, adLeft } = getWheelState();
+      const btn = el('btn-home-wheel');
       const dot = el('home-wheel-dot');
       const sub = el('home-wheel-sub');
+      if (btn) btn.classList.toggle('hidden', !freeAvail && adLeft <= 0);
       if (dot) dot.classList.toggle('hidden', !freeAvail);
       if (sub) {
         sub.textContent = freeAvail
