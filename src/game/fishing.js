@@ -531,7 +531,8 @@ export function executeCastToPoint(game, tx, ty) {
   game.castTargetX = cx;
   game.castTargetY = cy;
   game.castAnim = 0;
-  game.castWhipTimer = 0.48;
+  game.castWhipTimer = 0.58;
+  game.rodBendVel = 5.4; // Хлёсткий импульс пружины бланка при броске
   game.nibbleTimer = 0;
   game.didNibble = false;
   game.spinPauseWindow = 0;
@@ -550,7 +551,8 @@ export function hookFish(game) {
   game.pendingBiteFish = null;
 
   game.state = 'fighting';
-  game.hooksetJerkTimer = 0.24;
+  game.hooksetJerkTimer = 0.28;
+  game.rodBendVel = 6.5; // Пружинный импульс бланка при подсечке
   game.fishDist = Math.max(2.5, game.fishDist || game.maxDist);
   game.maxDist = Math.max(game.maxDist, game.fishDist);
   game.tension = 18;
@@ -1324,6 +1326,15 @@ export function updateGame(game, dt, openTrophyModal) {
       game.nibblePausesLeft = 0;
       game.didNibble = false;
       game.spinPauseWindow = 0;
+      // Реалистичная постановка поплавка после заброса: 1–2 сек лежит, пока грузило тонет
+      game.bobberSettleTimer = Math.max(0.95, Math.min(2.1, (save.floatDepthCm || 150) / 145));
+      game.bobberAngle = Math.PI * 0.5;
+      game.bobberAngleVel = 0;
+      game.bobberDip = 0;
+      game.bobberDipVel = 22; // Лёгкий импульс от падения в воду
+      game.bobberDriftX = 0;
+      game.bobberDriftVel = 0;
+      game.nibblePulseCd = 0;
       game.sound.playSplash();
       addRipple(game, game.bobberX, game.bobberY, 6);
       addSplash(game, game.bobberX, game.bobberY, 6);
@@ -1612,4 +1623,97 @@ export function updateGame(game, dt, openTrophyModal) {
   }
 
   game.smoothTilt += (game.playerTilt - game.smoothTilt) * Math.min(1, dt * 10);
+
+  // ===== ПРУЖИННАЯ ФИЗИКА БЛАНКА УДИЛИЩА (Spring-Damper) =====
+  const safeDt = Math.min(0.05, dt);
+  let targetBend = 0;
+  if (game.state === 'charging') {
+    targetBend = -0.26 * (game.chargePower || 0);
+  } else if (game.state === 'casting') {
+    targetBend = game.castAnim < 0.3 ? 0.32 : 0;
+  } else if (game.state === 'waiting' && game.isRetrieving) {
+    targetBend = 0.26;
+  } else if (game.state === 'bite' && tackle.id === 'feeder') {
+    targetBend = 0.2 + Math.sin(game.elapsed * 32) * 0.08;
+  } else if (game.state === 'fighting') {
+    targetBend = Math.min(1.15, (game.tension / 100) * (game.isReeling ? 1.05 : 0.62) + (game.dartActive ? 0.2 : 0));
+  }
+  const bendAcc = (targetBend - (game.rodBend || 0)) * 96 - (game.rodBendVel || 0) * 11.5;
+  game.rodBendVel = (game.rodBendVel || 0) + bendAcc * safeDt;
+  game.rodBend = Math.max(-0.35, Math.min(1.35, (game.rodBend || 0) + game.rodBendVel * safeDt));
+
+  // ===== ПРУЖИННАЯ ПЛАВУЧЕСТЬ, ПОСТАНОВКА И УВОД ПОПЛАВКА =====
+  if (game.state === 'waiting' || game.state === 'bite') {
+    if ((game.bobberSettleTimer || 0) > 0) {
+      game.bobberSettleTimer = Math.max(0, game.bobberSettleTimer - safeDt);
+    }
+    const settling = (game.bobberSettleTimer || 0) > 0.35;
+    const isLiftBite = game.state === 'bite' && game.biteStyle === 'lift';
+    const isPlungeBite = game.state === 'bite' && game.biteStyle === 'plunge';
+    const isPullBite = game.state === 'bite' && game.biteStyle === 'pull';
+
+    // 1) Угол наклона поплавка (лежит -> плавно встаёт вертикально -> ложится на подъёме / наклоняется при уводе)
+    let targetAngle = 0;
+    if (settling || game.bobberLying || isLiftBite) {
+      targetAngle = Math.PI * 0.5;
+    } else if (isPullBite) {
+      targetAngle = 0.42 * (game.bobberDriftVel >= 0 ? 1 : -1);
+    } else if (game.state === 'bite') {
+      targetAngle = Math.sin(game.elapsed * 18) * 0.16;
+    } else {
+      targetAngle = Math.sin(game.elapsed * 2.1) * 0.035;
+    }
+    const angAcc = (targetAngle - (game.bobberAngle || 0)) * 42 - (game.bobberAngleVel || 0) * 7.8;
+    game.bobberAngleVel = (game.bobberAngleVel || 0) + angAcc * safeDt;
+    game.bobberAngle = (game.bobberAngle || 0) + game.bobberAngleVel * safeDt;
+
+    // 2) Вертикальная пружина плавучести + дискретные импульсы тычков
+    let targetDip = Math.sin(game.elapsed * 2.3) * 1.1;
+    if (isPlungeBite) {
+      targetDip = 20;
+    } else if (isLiftBite) {
+      targetDip = -4;
+    } else if (isPullBite) {
+      targetDip = 8 + Math.sin(game.elapsed * 10) * 3;
+    } else if (game.state === 'bite') {
+      game.nibblePulseCd = (game.nibblePulseCd || 0) - safeDt;
+      if (game.nibblePulseCd <= 0) {
+        game.nibblePulseCd = 0.24 + Math.random() * 0.22;
+        game.bobberDipVel = (game.bobberDipVel || 0) + 56 + Math.random() * 26;
+        addRipple(game, game.bobberX + (game.bobberDriftX || 0), game.bobberY, 5);
+      }
+      targetDip = 4;
+    } else if (game.nibbleTimer > 0) {
+      game.nibblePulseCd = (game.nibblePulseCd || 0) - safeDt;
+      if (game.nibblePulseCd <= 0) {
+        game.nibblePulseCd = 0.38 + Math.random() * 0.36;
+        game.bobberDipVel = (game.bobberDipVel || 0) + 34 + Math.random() * 24;
+        addRipple(game, game.bobberX + (game.bobberDriftX || 0), game.bobberY, 3.5);
+      }
+    }
+    const dipAcc = (targetDip - (game.bobberDip || 0)) * 68 - (game.bobberDipVel || 0) * 6.8;
+    game.bobberDipVel = (game.bobberDipVel || 0) + dipAcc * safeDt;
+    game.bobberDip = Math.max(-7, Math.min(24, (game.bobberDip || 0) + game.bobberDipVel * safeDt));
+
+    // 3) Боковой увод поплавка при потяжке/уводе
+    let targetDrift = 0;
+    if (isPullBite) {
+      const pullDir = (game.pendingBiteFish?.weight || 1) % 2 > 1 ? 1 : -1;
+      targetDrift = pullDir * 24;
+    } else if (game.state === 'bite' && game.biteStyle === 'nibble') {
+      targetDrift = Math.sin(game.elapsed * 5.5) * 9;
+    }
+    const driftAcc = (targetDrift - (game.bobberDriftX || 0)) * 18 - (game.bobberDriftVel || 0) * 4.5;
+    game.bobberDriftVel = (game.bobberDriftVel || 0) + driftAcc * safeDt;
+    game.bobberDriftX = Math.max(-34, Math.min(34, (game.bobberDriftX || 0) + game.bobberDriftVel * safeDt));
+  } else {
+    game.bobberDip = 0;
+    game.bobberDipVel = 0;
+    game.bobberDriftX = 0;
+    game.bobberDriftVel = 0;
+  }
+
+  // Живое провисание лески (плавно натягивается в струну при подсечке/бое)
+  const targetSlack = (game.state === 'fighting' || game.state === 'bite' || game.isRetrieving) ? 0 : (14 + (game.windStrength || 0.2) * 10);
+  game.lineSlack = (game.lineSlack ?? 14) + (targetSlack - (game.lineSlack ?? 14)) * Math.min(1, safeDt * 12);
 }

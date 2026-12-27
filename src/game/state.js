@@ -389,9 +389,9 @@ export function getRodBaseAndTip(game) {
     ? Math.sin(elapsed * (game.dragSlipping ? 34 : 18)) * (game.dartActive ? 4.2 : 1.9)
     : 0;
 
-  // Параболический прогиб бланка от натяжения (строго совпадает с конечной точкой кончика для лески)
-  const bendAmt = Math.max(0, game.rodBend || 0);
-  const bendPx = bendAmt * 48 + (game.dartActive ? 12 : 0) + (tackle.id === 'feeder' && game.state === 'bite' ? 9 : 0);
+  // Параболический пружинный прогиб бланка (поддерживает и лёгкий замах назад < 0, и хлыст вперёд > 0)
+  const bendAmt = Number.isFinite(game.rodBend) ? game.rodBend : 0;
+  const bendPx = bendAmt * 50 + (game.dartActive ? 10 : 0) + (tackle.id === 'feeder' && game.state === 'bite' ? 8 : 0);
 
   const straightTipX =
     game.W * (0.45 + (1 - lenMult) * 0.04) +

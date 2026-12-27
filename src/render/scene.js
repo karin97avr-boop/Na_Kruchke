@@ -1323,32 +1323,39 @@ export function renderFrame(ctx, game) {
   const rod = getRodBaseAndTip(game);
   const tackle = TACKLES[save.tackleIndex] || TACKLES[0];
   if (game.state === 'casting' || game.state === 'waiting' || game.state === 'bite' || game.state === 'fighting') {
-    let dip = Math.sin(elapsed * 2.8) * 1.1;
-    let driftX = 0;
-    if (game.state === 'waiting' && game.nibbleTimer > 0 && tackle.id === 'float') {
-      dip = Math.sin(elapsed * 18) * 3.0;
-    } else if (game.state === 'bite') {
-      const style = game.biteStyle || 'nibble';
-      if (style === 'plunge') {
-        dip = 11 + Math.sin(elapsed * 32) * 2.5;
-      } else if (style === 'pull') {
-        dip = 6 + Math.sin(elapsed * 18) * 2;
-        driftX = Math.sin(elapsed * 7) * 12;
-      } else {
-        dip = Math.sin(elapsed * 22) * 4.5 - 2;
-      }
-    }
+    const dip = game.state === 'waiting' || game.state === 'bite' ? (game.bobberDip || 0) : 0;
+    const driftX = game.state === 'waiting' || game.state === 'bite' ? (game.bobberDriftX || 0) : 0;
     const bx = game.bobberX + driftX;
     const by = game.bobberY + dip;
 
-    // Тонкая реалистичная леска с лёгким провисанием
-    ctx.strokeStyle = isNight ? 'rgba(186, 230, 253, 0.55)' : 'rgba(241, 245, 249, 0.62)';
-    ctx.lineWidth = 1.1;
+    // Живая леска: колышется ветром на паузе и натягивается в звенящую струну с каплями при бое/подсечке
+    const slack = game.lineSlack ?? (game.state === 'fighting' ? 0 : 14);
+    const windSway = slack > 2 ? Math.sin(elapsed * 2.7) * (3 + (game.windStrength || 0.2) * 6) : 0;
+    const midX = (rod.tipX + bx) * 0.5 + windSway;
+    const midY = (rod.tipY + by) * 0.5 + slack;
+    const taut = slack < 1.5;
+
+    ctx.strokeStyle = taut
+      ? (isNight ? 'rgba(224, 242, 254, 0.82)' : 'rgba(255, 255, 255, 0.82)')
+      : (isNight ? 'rgba(186, 230, 253, 0.52)' : 'rgba(241, 245, 249, 0.62)');
+    ctx.lineWidth = taut ? 1.25 : 1.05;
     ctx.beginPath();
     ctx.moveTo(rod.tipX, rod.tipY);
-    const slack = game.state === 'fighting' ? 0 : 12;
-    ctx.quadraticCurveTo((rod.tipX + bx) * 0.5, (rod.tipY + by) * 0.5 + slack, bx, by);
+    ctx.quadraticCurveTo(midX, midY, bx, by);
     ctx.stroke();
+
+    // Брызги-капли с натянутой лески при подсечке и сильном натяжении
+    if (taut && ((game.hooksetJerkTimer || 0) > 0 || (game.state === 'fighting' && game.tension > 52))) {
+      ctx.fillStyle = 'rgba(224, 242, 254, 0.72)';
+      for (let di = 0; di < 4; di++) {
+        const u = ((elapsed * 2.4 + di * 0.25) % 0.85) + 0.08;
+        const dx = rod.tipX + (bx - rod.tipX) * u + Math.sin(elapsed * 18 + di) * 2.5;
+        const dy = rod.tipY + (by - rod.tipY) * u + ((elapsed * 28 + di * 7) % 10);
+        ctx.beginPath();
+        ctx.arc(dx, dy, 1.25, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
 
     if (isNight) {
       ctx.fillStyle = 'rgba(74, 222, 128, 0.28)';
@@ -1514,12 +1521,24 @@ export function renderFrame(ctx, game) {
         ctx.restore();
       }
 
+      const physAngle = Number.isFinite(game.bobberAngle) ? game.bobberAngle : 0;
       const isSubmerged =
-        game.state === 'bite' &&
-        (game.biteStyle === 'plunge' || (game.biteStyle === 'pull' && Math.sin(elapsed * 10) > 0.05));
-      const isLying =
-        !isSubmerged &&
-        (game.bobberLying || (game.state === 'bite' && game.biteStyle === 'lift'));
+        (game.bobberDip || 0) >= 13.5 ||
+        (game.state === 'bite' && game.biteStyle === 'plunge' && (game.bobberDip || 0) > 10);
+      const isLying = !isSubmerged && Math.abs(physAngle) > 0.72;
+
+      // V-образный след («усы») на воде при уводе поплавка в сторону
+      const driftSpeed = game.bobberDriftVel || 0;
+      if (Math.abs(driftSpeed) > 5 || (game.state === 'bite' && game.biteStyle === 'pull')) {
+        const dir = driftSpeed >= 0 ? 1 : -1;
+        ctx.strokeStyle = 'rgba(224, 242, 254, 0.55)';
+        ctx.lineWidth = 1.35;
+        ctx.beginPath();
+        ctx.moveTo(bx - dir * 16, by - 5);
+        ctx.lineTo(bx, by + 1);
+        ctx.lineTo(bx - dir * 16, by + 7);
+        ctx.stroke();
+      }
 
       // Концентрические круги на воде вокруг поплавка
       const ringCount = game.state === 'bite' ? 3 : 2;
@@ -1542,10 +1561,10 @@ export function renderFrame(ctx, game) {
         ctx.arc(bx, by + 1, 2.2, 0, Math.PI * 2);
         ctx.fill();
       } else if (isLying) {
-        // Поплавок ЛЕЖИТ на боку (слишком большая глубина или подъёмная поклёвка)
+        // Плавная укладка / лежачий поплавок (постановка после заброса, лишняя глубина или подъёмная поклёвка)
         ctx.save();
         ctx.translate(bx, by + 1);
-        ctx.rotate(Math.PI * 0.5 + Math.sin(elapsed * 3) * 0.05);
+        ctx.rotate(physAngle);
         ctx.fillStyle = 'rgba(15, 23, 42, 0.24)';
         ctx.beginPath();
         ctx.ellipse(3, 0, 3.4, 14, 0, 0, Math.PI * 2);
@@ -1557,18 +1576,17 @@ export function renderFrame(ctx, game) {
         }
         ctx.restore();
       } else if (bobberWaterImg && bobberWaterImg.naturalWidth > 0) {
-        // Стоячий фотореалистичный поплавок с отражением в воде (нижняя часть погружена под ватерлинию)
-        const tilt = game.state === 'bite' ? Math.sin(elapsed * 20) * 0.2 : Math.sin(elapsed * 2.2) * 0.035;
+        // Стоячий фотореалистичный поплавок с плавным пружинным наклоном и отражением
         const bh = 42;
         const bw = bh * (bobberWaterImg.naturalWidth / bobberWaterImg.naturalHeight);
-        const waterlineFrac = 0.52; // до белой полосы — выше воды, чёрная часть — в воде
+        const waterlineFrac = 0.52;
         const aboveH = bh * waterlineFrac;
 
-        // Отражение надводной части в воде
         ctx.save();
         ctx.translate(bx, by + 1);
         ctx.scale(1, -0.55);
         ctx.globalAlpha = 0.34;
+        ctx.rotate(-physAngle);
         ctx.drawImage(
           bobberWaterImg,
           0, 0, bobberWaterImg.naturalWidth, bobberWaterImg.naturalHeight * waterlineFrac,
@@ -1576,10 +1594,9 @@ export function renderFrame(ctx, game) {
         );
         ctx.restore();
 
-        // Надводная часть поплавка
         ctx.save();
         ctx.translate(bx, by + 1);
-        ctx.rotate(tilt);
+        ctx.rotate(physAngle);
         ctx.drawImage(
           bobberWaterImg,
           0, 0, bobberWaterImg.naturalWidth, bobberWaterImg.naturalHeight * waterlineFrac,
