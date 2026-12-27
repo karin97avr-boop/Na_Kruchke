@@ -681,8 +681,18 @@ export function createUIController(game, showErrorBanner) {
     if (currency === 'equip') {
       if (!save[ownedKey].includes(item.id)) return;
       save[selKey] = item.id;
+      if (item.itemType === 'rod') {
+        const rodTackleIdx = getTackleIndexForRod(item);
+        if (rodTackleIdx >= 0 && isTackleUnlocked(save, TACKLES[rodTackleIdx])) {
+          save.tackleIndex = rodTackleIdx;
+          const ab = pickBestBaitForTackle(save, TACKLES[rodTackleIdx].id, false);
+          if (ab) save.selectedBait = ab;
+        }
+      }
       persistSave(save);
+      updateHud(game);
       renderFullShop();
+      renderGearModal();
       showToast(game, `Установлено: ${item.name}`);
       return;
     }
@@ -701,11 +711,48 @@ export function createUIController(game, showErrorBanner) {
     }
     save[ownedKey].push(item.id);
     save[selKey] = item.id;
+    if (item.itemType === 'rod') {
+      const rodTackleIdx = getTackleIndexForRod(item);
+      if (rodTackleIdx >= 0 && isTackleUnlocked(save, TACKLES[rodTackleIdx])) {
+        save.tackleIndex = rodTackleIdx;
+        const ab = pickBestBaitForTackle(save, TACKLES[rodTackleIdx].id, false);
+        if (ab) save.selectedBait = ab;
+      }
+    }
     persistSave(save);
     updateHud(game);
     renderFullShop();
     renderGearModal();
     showToast(game, `Куплено и установлено: ${item.name}!`);
+  }
+
+  function getTackleIndexForRod(rodObj) {
+    if (!rodObj) return -1;
+    if (rodObj.cat === 'spin_rods' || rodObj.id === 'ex_spin') return 1;
+    if (rodObj.cat === 'feeder_rods' || rodObj.id === 'ex_feeder') return 2;
+    if (rodObj.cat === 'float_rods' || rodObj.id === 'ex_float') return 0;
+    return -1;
+  }
+
+  function isRodMatchingTackle(rodObj, tackleId) {
+    if (!rodObj) return false;
+    if (tackleId === 'spinning') return rodObj.cat === 'spin_rods' || rodObj.id === 'ex_spin';
+    if (tackleId === 'feeder') return rodObj.cat === 'feeder_rods' || rodObj.id === 'ex_feeder';
+    return rodObj.cat === 'float_rods' || rodObj.id === 'ex_float';
+  }
+
+  function pickBestOwnedRodForTackle(save, tackleId) {
+    const owned = save.ownedRods || ['bamboo'];
+    const curRod = CATALOG_RODS.find((r) => r.id === save.selectedRod);
+    if (curRod && owned.includes(curRod.id) && isRodMatchingTackle(curRod, tackleId)) {
+      return curRod.id;
+    }
+    const matching = CATALOG_RODS.filter((r) => owned.includes(r.id) && isRodMatchingTackle(r, tackleId));
+    if (matching.length) {
+      matching.sort((a, b) => (b.maxKg || 0) - (a.maxKg || 0));
+      return matching[0].id;
+    }
+    return save.selectedRod || owned[0] || 'bamboo';
   }
 
   function renderGearModal() {
@@ -745,7 +792,9 @@ export function createUIController(game, showErrorBanner) {
           return;
         }
         save.tackleIndex = idx;
-        save.selectedBait = pickBestBaitForTackle(save, t.id);
+        save.selectedRod = pickBestOwnedRodForTackle(save, t.id);
+        const ab = pickBestBaitForTackle(save, t.id, false);
+        if (ab) save.selectedBait = ab;
         persistSave(save);
         updateHud(game);
         renderGearModal();
@@ -841,14 +890,22 @@ export function createUIController(game, showErrorBanner) {
     const baitStock = BASE_BAITS.includes(curBait.id) ? '∞' : `${Math.max(0, save.baitCounts[curBait.id] || 0)} шт.`;
     const baitShopCat = activeTackle.id === 'spinning' ? 'lures' : 'baits';
 
+    const matchingOwnedRods = CATALOG_RODS.filter((r) => (save.ownedRods || ['bamboo']).includes(r.id) && isRodMatchingTackle(r, activeTackle.id));
+    const rodSelectHtml = matchingOwnedRods.length > 1
+      ? buildSelect('selectedRod', matchingOwnedRods.map((r) => r.id), CATALOG_RODS, rod.id)
+      : '';
+    const rodKindLbl = activeTackle.id === 'spinning' ? 'Удилище (Спиннинг)' : (activeTackle.id === 'feeder' ? 'Удилище (Донка)' : 'Удилище (Поплавок)');
+
     const slots = [
       {
-        kind: 'Удилище',
+        kind: rodKindLbl,
         img: rod.icon || rod.preview || './rods/float.png',
         name: rod.name,
-        stat: `Макс. вес: ${rod.maxKg || 4} кг • Тяга ×${rod.power.toFixed(2)} • ${rod.maxDist} м`,
+        stat: matchingOwnedRods.length
+          ? `Макс. вес: ${rod.maxKg || 4} кг • Тяга ×${rod.power.toFixed(2)} • ${rod.maxDist} м`
+          : `Нет профильного удилища — купите в Лавке`,
         shopCat: rodShopCat,
-        selectHtml: buildSelect('selectedRod', save.ownedRods || ['bamboo'], CATALOG_RODS, rod.id),
+        selectHtml: rodSelectHtml,
       },
       {
         kind: 'Катушка',
@@ -1733,6 +1790,7 @@ export function createUIController(game, showErrorBanner) {
       const pos = unlockedIndices.indexOf(game.save.tackleIndex);
       game.save.tackleIndex = unlockedIndices[(pos + 1) % unlockedIndices.length];
       const newTackle = TACKLES[game.save.tackleIndex];
+      game.save.selectedRod = pickBestOwnedRodForTackle(game.save, newTackle.id);
       const autoBait = pickBestBaitForTackle(game.save, newTackle.id, false);
       if (autoBait) {
         game.save.selectedBait = autoBait;
