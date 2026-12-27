@@ -100,6 +100,8 @@ import {
 
 export function createUIController(game, showErrorBanner) {
   const { ui } = game;
+  const SILVER_ICO = '<img class="coin-ico" src="./ui/icons/silver.png" alt="сер." />';
+  const GOLD_ICO = '<img class="coin-ico" src="./ui/icons/gold.png" alt="зол." />';
   let resetConfirmArmed = false;
   let shopCat = 'float_rods';
   let shopSelectedId = null;
@@ -438,7 +440,7 @@ export function createUIController(game, showErrorBanner) {
 
   function syncShopCoins() {
     const badge = el('shop-coins-badge');
-    if (badge) badge.textContent = `${game.save.coins} сер. • ${game.save.gold || 0} 🪙`;
+    if (badge) badge.innerHTML = `${game.save.coins} ${SILVER_ICO} • ${game.save.gold || 0} ${GOLD_ICO}`;
   }
 
   function getShopItemsForCat(cat) {
@@ -956,7 +958,7 @@ export function createUIController(game, showErrorBanner) {
           ? 'Установлено'
           : (it.owned
             ? (it.itemType === 'accessory' ? 'Куплено' : 'В наличии')
-            : (it.cost === 0 ? 'Бесплатно' : `${it.cost} сер.`));
+            : (it.cost === 0 ? 'Бесплатно' : `${it.cost} ${SILVER_ICO}`));
 
         return (
           `<button type="button" class="shop-card${isSel ? ' selected' : ''}${it.locked ? ' locked' : ''}" data-shop-pick="${it.id}">` +
@@ -986,12 +988,12 @@ export function createUIController(game, showErrorBanner) {
     if (selItem.itemType === 'bait') {
       const gCost = Math.max(1, Math.ceil(selItem.goldCost || 1));
       btnsHtml =
-        `<button type="button" id="shop-buy-silver" class="btn shop-buy-btn">🪙 ${selItem.cost} сер.</button>` +
-        `<button type="button" id="shop-buy-gold" class="btn shop-equip-btn">⭐ ${gCost} зол.</button>`;
+        `<button type="button" id="shop-buy-silver" class="btn shop-buy-btn">${SILVER_ICO} ${selItem.cost}</button>` +
+        `<button type="button" id="shop-buy-gold" class="btn shop-equip-btn">${GOLD_ICO} ${gCost}</button>`;
     } else if (selItem.itemType === 'accessory' && selItem.kind === 'repair') {
       btnsHtml = selItem.owned
         ? '<span class="shop-owned-tag">Прочность 100%</span>'
-        : `<button type="button" id="shop-buy-silver" class="btn shop-equip-btn">${selItem.cost === 0 ? 'Починить бесплатно (VIP)' : `Починить · ${selItem.cost} сер.`}</button>`;
+        : `<button type="button" id="shop-buy-silver" class="btn shop-equip-btn">${selItem.cost === 0 ? 'Починить бесплатно (VIP)' : `Починить · ${selItem.cost} ${SILVER_ICO}`}</button>`;
     } else if (selItem.equipped) {
       btnsHtml = '<span class="shop-owned-tag">✓ Установлено</span>';
     } else if (selItem.owned) {
@@ -1002,9 +1004,9 @@ export function createUIController(game, showErrorBanner) {
       const gCost = Math.max(1, Math.ceil(selItem.goldCost || 1));
       const silverBtn = selItem.locked
         ? `<button type="button" class="btn shop-buy-btn" disabled>Нужен ур. ${selItem.minLevel}</button>`
-        : `<button type="button" id="shop-buy-silver" class="btn shop-buy-btn">Купить · ${selItem.cost} сер.</button>`;
+        : `<button type="button" id="shop-buy-silver" class="btn shop-buy-btn">${SILVER_ICO} ${selItem.cost}</button>`;
       const goldBtn = selItem.goldCost > 0
-        ? `<button type="button" id="shop-buy-gold" class="btn shop-equip-btn">${selItem.locked ? `Без ур. · ${gCost} 🪙` : `Купить · ${gCost} 🪙`}</button>`
+        ? `<button type="button" id="shop-buy-gold" class="btn shop-equip-btn">${selItem.locked ? `Без ур. · ${GOLD_ICO} ${gCost}` : `${GOLD_ICO} ${gCost}`}</button>`
         : '';
       btnsHtml = silverBtn + goldBtn;
     }
@@ -1050,7 +1052,7 @@ export function createUIController(game, showErrorBanner) {
 
     const keepnet = save.keepnet || [];
     const keepCap = getKeepnetCap(save);
-    if (pill) pill.textContent = `Садок ${keepnet.length}/${keepCap} • ${save.coins} сер. • ${save.gold || 0} 🪙`;
+    if (pill) pill.innerHTML = `Садок ${keepnet.length}/${keepCap} • ${save.coins} ${SILVER_ICO} • ${save.gold || 0} ${GOLD_ICO}`;
 
     // 1. Редкая / трофейная рыба -> за золото
     const rareItems = keepnet.filter((it) => getFishGoldValue(it) > 0);
@@ -1074,9 +1076,9 @@ export function createUIController(game, showErrorBanner) {
           `<div class="market-order-card${ready ? ' ready' : ''}">` +
           `<img class="market-order-img" src="./fish/${ord.speciesId}.png" alt="${ord.name}" />` +
           `<div class="market-order-name">${ord.name}</div>` +
-          `<div class="market-order-rew">${ord.reward} сер.</div>` +
+          `<div class="market-order-rew">${ord.reward} ${SILVER_ICO}</div>` +
           (ready
-            ? `<button type="button" class="btn shop-equip-btn" style="width:100%;padding:6px 8px;font-size:11px;" data-fill-order="${idx}">Сдать (+${ord.reward})</button>`
+            ? `<button type="button" class="btn shop-equip-btn" style="width:100%;padding:6px 8px;font-size:11px;" data-fill-order="${idx}">Сдать (+${ord.reward} ${SILVER_ICO})</button>`
             : '<div class="market-order-status">Поймайте в садок</div>') +
           `</div>`
         );
@@ -1086,19 +1088,19 @@ export function createUIController(game, showErrorBanner) {
     box.innerHTML =
       `<div class="market-sec-title">Опции продажи</div>` +
       `<div class="market-opt-card gold-tier">` +
-      `<div class="market-opt-icon">🪙</div>` +
-      `<div class="market-opt-info"><div class="market-opt-title">Продать редкую рыбу за золото</div><div class="market-opt-sub">У вас: ${rareItems.length} шт. • Оценка: <strong>${rareGoldSum} 🪙</strong></div></div>` +
-      `<button type="button" id="btn-mkt-sell-gold" class="btn shop-buy-btn market-opt-btn" ${rareItems.length ? '' : 'disabled'}>+${rareGoldSum} 🪙</button>` +
+      `<div class="market-opt-icon"><img src="./ui/icons/gold.png" style="width:28px;height:28px;object-fit:contain;" alt="" /></div>` +
+      `<div class="market-opt-info"><div class="market-opt-title">Продать редкую рыбу за золото</div><div class="market-opt-sub">У вас: ${rareItems.length} шт. • Оценка: <strong>${rareGoldSum} ${GOLD_ICO}</strong></div></div>` +
+      `<button type="button" id="btn-mkt-sell-gold" class="btn shop-buy-btn market-opt-btn" ${rareItems.length ? '' : 'disabled'}>+${rareGoldSum} ${GOLD_ICO}</button>` +
       `</div>` +
       `<div class="market-opt-card">` +
-      `<div class="market-opt-icon">🐟</div>` +
-      `<div class="market-opt-info"><div class="market-opt-title">Продать крупную рыбу (Дорого)</div><div class="market-opt-sub">У вас: ${largeItems.length} шт. • Оценка: <strong>${largeSilverSum} сер.</strong></div></div>` +
-      `<button type="button" id="btn-mkt-sell-large" class="btn shop-equip-btn market-opt-btn" ${largeItems.length ? '' : 'disabled'}>+${largeSilverSum} сер.</button>` +
+      `<div class="market-opt-icon"><img src="./ui/icons/silver.png" style="width:28px;height:28px;object-fit:contain;" alt="" /></div>` +
+      `<div class="market-opt-info"><div class="market-opt-title">Продать крупную рыбу (Дорого)</div><div class="market-opt-sub">У вас: ${largeItems.length} шт. • Оценка: <strong>${largeSilverSum} ${SILVER_ICO}</strong></div></div>` +
+      `<button type="button" id="btn-mkt-sell-large" class="btn shop-equip-btn market-opt-btn" ${largeItems.length ? '' : 'disabled'}>+${largeSilverSum} ${SILVER_ICO}</button>` +
       `</div>` +
       `<div class="market-opt-card">` +
       `<div class="market-opt-icon">🧺</div>` +
-      `<div class="market-opt-info"><div class="market-opt-title">Продать всю рыбу оптом (Дёшево)</div><div class="market-opt-sub">У вас: ${keepnet.length} шт. • Оценка: <strong>${bulkSilverSum} сер.</strong></div></div>` +
-      `<button type="button" id="btn-mkt-sell-bulk" class="btn catch-btn-release market-opt-btn" ${keepnet.length ? '' : 'disabled'}>+${bulkSilverSum} сер.</button>` +
+      `<div class="market-opt-info"><div class="market-opt-title">Продать всю рыбу оптом (Дёшево)</div><div class="market-opt-sub">У вас: ${keepnet.length} шт. • Оценка: <strong>${bulkSilverSum} ${SILVER_ICO}</strong></div></div>` +
+      `<button type="button" id="btn-mkt-sell-bulk" class="btn catch-btn-release market-opt-btn" ${keepnet.length ? '' : 'disabled'}>+${bulkSilverSum} ${SILVER_ICO}</button>` +
       `</div>` +
       `<div class="market-sec-title" style="margin-top:6px;">Специальные заказы (повышенная награда)</div>` +
       `<div class="market-orders-grid">${ordersHtml}</div>` +
@@ -2492,7 +2494,7 @@ export function createUIController(game, showErrorBanner) {
       const pill = el('treasury-bal-pill');
       if (!box) return;
       syncAdDay();
-      if (pill) pill.textContent = `${save.gold || 0} 🪙 • ${save.coins} сер.`;
+      if (pill) pill.innerHTML = `${save.gold || 0} ${GOLD_ICO} • ${save.coins} ${SILVER_ICO}`;
 
       document.querySelectorAll('[data-tr-tab]').forEach((btn) => {
         btn.classList.toggle('active', btn.getAttribute('data-tr-tab') === treasuryTab);
