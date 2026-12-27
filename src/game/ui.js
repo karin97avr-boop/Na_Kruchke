@@ -3275,15 +3275,31 @@ export function createUIController(game, showErrorBanner) {
     // ===== КОЛЕСО УДАЧИ В ИЗБЕ =====
     const WHEEL_MAX_AD_SPINS = 3;
     const WHEEL_SECTORS = [
-      { id: 'silver_150', label: '+150 сер.', bg: '#fef3c7', txt: '#78350f', weight: 22, type: 'coins', qty: 150 },
-      { id: 'livebait_5', label: 'Живец ×5', bg: '#dbeafe', txt: '#1e3a8a', weight: 16, type: 'bait', baitId: 'livebait', qty: 5 },
-      { id: 'zhor_180', label: 'ЖОР ×2 (3м)', bg: '#fee2e2', txt: '#7f1d1d', weight: 14, type: 'zhor', qty: 180 },
-      { id: 'chum_trophy_2', label: 'Зол. жор ×2', bg: '#fef08a', txt: '#713f12', weight: 10, type: 'chum', chumId: 'chum_trophy', qty: 2 },
-      { id: 'silver_300', label: '+300 сер.', bg: '#dcfce7', txt: '#14532d', weight: 12, type: 'coins', qty: 300 },
-      { id: 'nightcrawler_10', label: 'Выползок ×10', bg: '#f3e8ff', txt: '#581c87', weight: 14, type: 'bait', baitId: 'nightcrawler', qty: 10 },
-      { id: 'gold_1', label: '+1 🪙 Золото', bg: '#fde68a', txt: '#92400e', weight: 7, type: 'gold', qty: 1 },
-      { id: 'wobbler_1', label: 'Воблер +1', bg: '#ffedd5', txt: '#7c2d12', weight: 5, type: 'bait', baitId: 'wobbler', qty: 1 },
+      { id: 'silver_150', label: '+150 сер.', short: '+150', icon: './ui/icons/silver.png', dark: false, weight: 22, type: 'coins', qty: 150 },
+      { id: 'livebait_5', label: 'Живец ×5', short: '×5', icon: './baits/livebait.png', dark: true, weight: 16, type: 'bait', baitId: 'livebait', qty: 5 },
+      { id: 'zhor_180', label: 'ЖОР ×2 (3м)', short: 'ЖОР ×2', icon: './ui/icons/chum.png', dark: false, weight: 14, type: 'zhor', qty: 180 },
+      { id: 'chum_trophy_2', label: 'Золотой жор ×2', short: '×2', icon: './tackle/chum_trophy.png', dark: true, weight: 10, type: 'chum', chumId: 'chum_trophy', qty: 2 },
+      { id: 'silver_300', label: '+300 сер.', short: '+300', icon: './ui/icons/silver.png', dark: false, weight: 12, type: 'coins', qty: 300 },
+      { id: 'nightcrawler_10', label: 'Выползок ×10', short: '×10', icon: './baits/nightcrawler.png', dark: true, weight: 14, type: 'bait', baitId: 'nightcrawler', qty: 10 },
+      { id: 'gold_1', label: '+1 🪙 Золото', short: '+1', icon: './ui/icons/gold.png', dark: false, weight: 7, type: 'gold', qty: 1 },
+      { id: 'wobbler_1', label: 'Воблер +1', short: '×1', icon: './baits/wobbler.png', dark: true, weight: 5, type: 'bait', baitId: 'wobbler', qty: 1 },
     ];
+
+    const wheelImgCache = new Map();
+    function getWheelImg(src) {
+      if (!src) return null;
+      let im = wheelImgCache.get(src);
+      if (!im) {
+        im = new Image();
+        im.onload = () => {
+          const modal = el('wheel-modal');
+          if (modal && !modal.classList.contains('hidden')) drawWheelCanvas(wheelAngle);
+        };
+        im.src = src;
+        wheelImgCache.set(src, im);
+      }
+      return im.complete && im.naturalWidth > 0 ? im : null;
+    }
 
     let wheelAngle = 0;
     let wheelSpinning = false;
@@ -3319,82 +3335,65 @@ export function createUIController(game, showErrorBanner) {
       const H = cv.height;
       const cx = W * 0.5;
       const cy = H * 0.5;
-      const outerR = 132;
-      const innerR = 120;
       const n = WHEEL_SECTORS.length;
       const step = (Math.PI * 2) / n;
 
       ctx.clearRect(0, 0, W, H);
+      const baseImg = getWheelImg('./ui/wheel_base.png');
 
-      // Деревянный обод колеса
-      const rimGrad = ctx.createRadialGradient(cx, cy, innerR - 2, cx, cy, outerR);
-      rimGrad.addColorStop(0, '#78350f');
-      rimGrad.addColorStop(0.6, '#451a03');
-      rimGrad.addColorStop(1, '#291003');
-      ctx.fillStyle = rimGrad;
-      ctx.beginPath();
-      ctx.arc(cx, cy, outerR, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = '#d97706';
-      ctx.lineWidth = 2.5;
-      ctx.stroke();
-
-      // Сектора
       ctx.save();
       ctx.translate(cx, cy);
       ctx.rotate(angleRad);
+
+      if (baseImg) {
+        const wheelSize = W * 0.98;
+        ctx.drawImage(baseImg, -wheelSize * 0.5, -wheelSize * 0.5, wheelSize, wheelSize);
+      } else {
+        // Фоллбэк на случай загрузки PNG
+        const innerR = W * 0.43;
+        for (let i = 0; i < n; i++) {
+          const a0 = i * step - Math.PI * 0.5;
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.arc(0, 0, innerR, a0, a0 + step);
+          ctx.closePath();
+          ctx.fillStyle = i % 2 === 0 ? '#f6ebd2' : '#9c5a26';
+          ctx.fill();
+        }
+      }
+
+      // Рисуем реальные иконки призов и подписи на каждом из 8 секторов
       for (let i = 0; i < n; i++) {
         const sec = WHEEL_SECTORS[i];
-        const a0 = i * step - Math.PI * 0.5;
-        const a1 = a0 + step;
-        ctx.beginPath();
-        ctx.moveTo(0, 0);
-        ctx.arc(0, 0, innerR, a0, a1);
-        ctx.closePath();
-        ctx.fillStyle = sec.bg;
-        ctx.fill();
-        ctx.strokeStyle = '#92400e';
-        ctx.lineWidth = 1.6;
-        ctx.stroke();
-
-        // Подпись сектора
+        const midAng = (i + 0.5) * step - Math.PI * 0.5;
         ctx.save();
-        ctx.rotate(a0 + step * 0.5);
-        ctx.fillStyle = sec.txt;
-        ctx.font = '800 11px system-ui, -apple-system, sans-serif';
-        ctx.textAlign = 'right';
+        ctx.rotate(midAng + Math.PI * 0.5); // ориентируем иконку вертикально к внешнему ободу
+
+        const ico = getWheelImg(sec.icon);
+        const icoY = -W * 0.295;
+        const icoSize = W * 0.112;
+        if (ico) {
+          ctx.save();
+          ctx.shadowColor = 'rgba(28, 14, 4, 0.45)';
+          ctx.shadowBlur = 6;
+          ctx.shadowOffsetY = 2;
+          ctx.drawImage(ico, -icoSize * 0.5, icoY - icoSize * 0.5, icoSize, icoSize);
+          ctx.restore();
+        }
+
+        // Крупная читаемая подпись под иконкой
+        const lblY = -W * 0.195;
+        ctx.font = `900 ${Math.round(W * 0.044)}px system-ui, -apple-system, sans-serif`;
+        ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(sec.label, innerR - 10, 0);
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = sec.dark ? 'rgba(35, 16, 4, 0.85)' : 'rgba(255, 250, 235, 0.92)';
+        ctx.strokeText(sec.short, 0, lblY);
+        ctx.fillStyle = sec.dark ? '#fef3c7' : '#3b1d07';
+        ctx.fillText(sec.short, 0, lblY);
         ctx.restore();
       }
-
-      // Латунные заклёпки по ободу
-      for (let r = 0; r < 16; r++) {
-        const ra = (r / 16) * Math.PI * 2;
-        ctx.fillStyle = r % 2 === 0 ? '#fde047' : '#d97706';
-        ctx.beginPath();
-        ctx.arc(Math.cos(ra) * (outerR - 6), Math.sin(ra) * (outerR - 6), 2.6, 0, Math.PI * 2);
-        ctx.fill();
-      }
       ctx.restore();
-
-      // Центральный латунный медальон
-      const hubGrad = ctx.createRadialGradient(cx - 4, cy - 4, 2, cx, cy, 24);
-      hubGrad.addColorStop(0, '#fef08a');
-      hubGrad.addColorStop(0.55, '#d97706');
-      hubGrad.addColorStop(1, '#78350f');
-      ctx.fillStyle = hubGrad;
-      ctx.beginPath();
-      ctx.arc(cx, cy, 23, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = '#451a03';
-      ctx.lineWidth = 2;
-      ctx.stroke();
-      ctx.fillStyle = '#451a03';
-      ctx.font = '900 14px system-ui, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('🎣', cx, cy + 1);
     }
 
     function updateWheelModalUI() {

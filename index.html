@@ -432,7 +432,7 @@
             </button>
           </div>
           <button id="btn-home-wheel" type="button" class="home-wheel-btn glass-panel">
-            <span class="home-wheel-ico" aria-hidden="true">🎡</span>
+            <img class="home-wheel-img" src="./ui/icons/wheel.png" alt="Колесо удачи" />
             <span class="home-wheel-txt">
               <span class="home-wheel-title">Колесо удачи</span>
               <span id="home-wheel-sub" class="home-wheel-sub">Бесплатный спин!</span>
@@ -714,8 +714,10 @@
           <button type="button" class="journal-close" data-close="wheel-modal" aria-label="Закрыть">✕</button>
         </div>
         <div class="wheel-stage">
-          <div class="wheel-pointer" aria-hidden="true">▼</div>
-          <canvas id="wheel-canvas" width="280" height="280"></canvas>
+          <div class="wheel-pointer" aria-hidden="true">
+            <img class="wheel-pointer-img" src="./ui/wheel_pointer.png" alt="" />
+          </div>
+          <canvas id="wheel-canvas" width="560" height="560"></canvas>
         </div>
         <div id="wheel-result-box" class="wheel-result-box hidden"></div>
         <button id="btn-wheel-spin" type="button" class="btn daily-claim-btn wheel-spin-btn">Крутить бесплатно!</button>
