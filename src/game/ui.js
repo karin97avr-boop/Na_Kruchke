@@ -1974,29 +1974,31 @@ export function createUIController(game, showErrorBanner) {
       const inWater = game.state === 'waiting';
       const activeModel = getChumModel(save.selectedChum);
       const activeCnt = (save.chumCounts && save.chumCounts[activeModel.id]) || 0;
+      const availCount = CATALOG_CHUMS.filter((c) => ((save.chumCounts && save.chumCounts[c.id]) || 0) > 0).length;
 
       const quickBtnHtml = activeCnt > 0
         ? (inWater
-          ? `<button type="button" id="btn-chum-quick" class="btn shop-buy-btn" style="width:100%;margin-bottom:8px;padding:8px 10px;font-size:12px;line-height:1.25;white-space:normal;">🎯 Бросить «${activeModel.name}» к поплавку</button>`
-          : `<button type="button" id="btn-chum-quick" class="btn shop-buy-btn" style="width:100%;margin-bottom:8px;padding:8px 10px;font-size:12px;line-height:1.25;white-space:normal;">🎯 Бросить «${activeModel.name}» в центр воды</button>`)
+          ? `<button type="button" id="btn-chum-quick" class="btn shop-equip-btn" style="width:100%;margin-bottom:6px;padding:7px 8px;font-size:11px;line-height:1.2;white-space:normal;">🎯 Бросить «${activeModel.name}» к поплавку</button>`
+          : `<button type="button" id="btn-chum-quick" class="btn shop-equip-btn" style="width:100%;margin-bottom:6px;padding:7px 8px;font-size:11px;line-height:1.2;white-space:normal;">🎯 Бросить «${activeModel.name}» в центр воды</button>`)
         : '';
 
       const rows = CATALOG_CHUMS.map((c) => {
         const cnt = (save.chumCounts && save.chumCounts[c.id]) || 0;
         const selected = save.selectedChum === c.id;
-        const badge = cnt > 0
-          ? `<span class="bait-dd-count">×${cnt}</span>`
-          : `<span class="bait-dd-buy">Купить</span>`;
-        return `<div class="bait-dd-row${selected ? ' active' : ''}${cnt <= 0 ? ' locked' : ''}" data-chum-id="${c.id}">` +
-          `<div class="bait-dd-icon"><img src="${c.icon}" onerror="this.onerror=null;this.src='./ui/icons/chum.png'" alt="${c.name}" /></div>` +
-          `<div class="bait-dd-info"><div class="bait-dd-name">${c.name}</div><div class="bait-dd-desc">${c.duration} с • Клёв +${Math.round((c.biteMult - 1) * 100)}%</div></div>` +
-          `${badge}</div>`;
+        const isEmpty = cnt <= 0;
+        const rightHtml = isEmpty
+          ? `<span class="bait-option-buy">Купить</span>`
+          : `<span class="bait-option-qty">${cnt} шт.</span>`;
+        return `<button type="button" class="bait-option${selected ? ' selected' : ''}${isEmpty ? ' empty' : ''}" data-chum-id="${c.id}">` +
+          `<span class="bait-option-icon"><img src="${c.icon}" onerror="this.onerror=null;this.src='./ui/icons/chum.png'" alt="${c.name}" style="width:32px;height:32px;object-fit:contain;display:block;" /></span>` +
+          `<span class="bait-option-info"><div class="bait-option-name">${c.name}</div><div class="bait-option-desc">${c.duration} с • Клёв +${Math.round((c.biteMult - 1) * 100)}%</div></span>` +
+          `${rightHtml}</button>`;
       }).join('');
 
       ui.chumDropdown.innerHTML =
-        `<div class="bait-dd-head"><span>ПРИКОРМКА</span><span class="j-muted" style="font-size:11px;">${inWater ? 'летит к снасти' : 'тап по воде'}</span></div>` +
+        `<div class="bait-dropdown-head"><span>Выбор прикормки</span><span style="color:#94a3b8;font-weight:700;">${availCount}/${CATALOG_CHUMS.length}</span></div>` +
         quickBtnHtml +
-        `<div class="bait-dd-list">${rows}</div>`;
+        `<div class="bait-dropdown-list">${rows}</div>`;
 
       const quickBtn = el('btn-chum-quick');
       if (quickBtn) {
