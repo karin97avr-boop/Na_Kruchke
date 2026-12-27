@@ -58,6 +58,8 @@ export function createDefaultSave() {
     wheelLastFreeDate: '',
     wheelAdDate: '',
     wheelAdCount: 0,
+    catFedDate: '',
+    catLuckUntil: 0,
     starterBaitsMigrated: true,
     tackleIndex: 0,
     dragIndex: 1,
@@ -181,6 +183,8 @@ export function normalizeSave(rawObj) {
   if (typeof save.wheelLastFreeDate !== 'string') save.wheelLastFreeDate = '';
   if (typeof save.wheelAdDate !== 'string') save.wheelAdDate = '';
   if (typeof save.wheelAdCount !== 'number') save.wheelAdCount = 0;
+  if (typeof save.catFedDate !== 'string') save.catFedDate = '';
+  if (typeof save.catLuckUntil !== 'number') save.catLuckUntil = 0;
   if (!Array.isArray(save.bagHistory)) save.bagHistory = [];
   if (!Array.isArray(save.keepnet)) save.keepnet = [];
   if (!Array.isArray(save.marketDemand)) save.marketDemand = [];

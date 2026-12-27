@@ -1770,9 +1770,10 @@ export function updateGame(game, dt, openTrophyModal) {
       }
 
       const chaseMult = inChase ? (tackle.id === 'spinning' || save.selectedBait === 'livebait' ? 2.15 : 1.55) : 1.0;
+      const catLuckMult = (save.catLuckUntil || 0) > Date.now() ? 1.15 : 1.0;
       const rawWait =
         ((9.5 + Math.random() * 6.0) * feederCalm) /
-        (tackle.biteBonus * feederGearMult * cornSpeed * baitMatchMult * favBaitMult * depthMatchMult * biteSkillMult * timeMult * weatherMult * lyingMult * fatigueMult * (inSchool ? 1.4 : 1) * (game.zhorTimer > 0 ? 1.65 : 1) * chumMult * chaseMult);
+        (tackle.biteBonus * feederGearMult * cornSpeed * baitMatchMult * favBaitMult * depthMatchMult * biteSkillMult * timeMult * weatherMult * lyingMult * fatigueMult * (inSchool ? 1.4 : 1) * (game.zhorTimer > 0 ? 1.65 : 1) * chumMult * chaseMult * catLuckMult);
       game.waitTimer = Math.max(3.8, Math.min(32, rawWait));
       game.nibbleTimer = 0;
       game.nibblePausesLeft = 0;
@@ -1852,11 +1853,13 @@ export function updateGame(game, dt, openTrophyModal) {
         const baitMatchMult = isBaitMatchingTackle(save.selectedBait, 'spinning', false) ? 1.0 : 0.48;
         const stepMult = game.spinStepBonusTimer > 0 ? 1.45 : 1.0;
         const spinChumMult = nearChum ? (getChumModel(nearChum.chumId).biteMult || 1.3) : 1.0;
+        const catLuckMult = (save.catLuckUntil || 0) > Date.now() ? 1.15 : 1.0;
         if (isJerk) game.spinPauseWindow = 1.45;
         const strikeRate =
           0.24 *
           baitMatchMult *
           stepMult *
+          catLuckMult *
           (isJerk ? 1.38 : 1.0) *
           (inSchool ? 1.45 : 1) *
           (game.zhorTimer > 0 ? 1.65 : 1) *

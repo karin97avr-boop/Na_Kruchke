@@ -69,6 +69,7 @@
 
     <div id="zhor-pill" class="zhor-pill hidden">🔥 ЖОР! Клёв x2</div>
     <div id="rainbow-pill" class="rainbow-pill hidden">🌈 После дождя · 0:35</div>
+    <div id="cat-luck-pill" class="cat-luck-pill hidden">🐱 Удача кота · 15:00</div>
     <div id="water-info-pill" class="water-info-pill glass-panel hidden">
       <div class="wi-row"><span>🌡️</span><strong id="wi-temp">+15°C</strong></div>
       <div class="wi-row"><span>📏</span><strong id="wi-depth">2.10 м</strong></div>
@@ -370,6 +371,11 @@
         <img id="home-trophy-img" class="wall-trophy-fish hidden" src="" alt="Рекордная рыба" />
         <div id="home-trophy-empty" class="wall-trophy-empty">Место для<br />трофея</div>
         <div id="home-trophy-plate" class="wall-trophy-plate">—</div>
+      </button>
+
+      <button id="btn-home-cat" type="button" class="home-cat-btn" title="Кот Рыжик">
+        <span id="home-cat-bubble" class="home-cat-bubble">🐟</span>
+        <img id="home-cat-img" class="home-cat-img" src="./wildlife/cat_idle.png" alt="Кот Рыжик" />
       </button>
 
       <div class="home-top">
@@ -721,6 +727,24 @@
           </span>
         </button>
         <div id="wheel-sub-note" class="wheel-sub-note">1 бесплатный спин + 1 за рекламу • Призы обновляются каждый день</div>
+      </div>
+    </div>
+
+    <!-- МОДАЛКА КОТА РЫЖИКА -->
+    <div id="cat-modal" class="modal-backdrop hidden">
+      <div class="modal-card journal-modal cat-modal">
+        <div class="journal-head">
+          <div class="journal-title-wrap">
+            <h2 class="journal-title">Кот Рыжик</h2>
+            <span id="cat-status-pill" class="journal-coins-pill">Ждёт рыбку</span>
+          </div>
+          <button type="button" class="journal-close" data-close="cat-modal" aria-label="Закрыть">✕</button>
+        </div>
+        <div class="cat-modal-stage">
+          <img id="cat-modal-img" class="cat-modal-img" src="./wildlife/cat_idle.png" alt="Кот Рыжик" />
+        </div>
+        <div id="cat-modal-desc" class="cat-modal-desc">Угостите Рыжика мелкой рыбкой из садка (1 раз в день), и он подарит «Кошачью удачу»: +15% к скорости клёва на 15 минут!</div>
+        <div id="cat-modal-actions" style="display:flex;flex-direction:column;gap:8px;margin-top:8px;"></div>
       </div>
     </div>
 

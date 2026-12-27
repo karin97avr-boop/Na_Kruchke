@@ -507,6 +507,52 @@ export function createSoundSystem(isSoundOn, getVolumes) {
         // Ignore audio errors
       }
     },
+
+    playCatPurr() {
+      const sfx = vols().sfx;
+      if (!isSoundOn() || sfx <= 0.01) return;
+      const c = this.ensure();
+      if (!c || c.state !== 'running') return;
+      try {
+        const t = c.currentTime;
+        const dur = 1.65;
+        // Тёплое мягкое мурлыканье (26 Гц амплитудная модуляция мягкого тона)
+        const osc = c.createOscillator();
+        const lfo = c.createOscillator();
+        const lfoGain = c.createGain();
+        const filter = c.createBiquadFilter();
+        const mainGain = c.createGain();
+
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(52, t);
+        osc.frequency.linearRampToValueAtTime(48, t + dur);
+
+        lfo.type = 'sine';
+        lfo.frequency.setValueAtTime(25, t);
+        lfoGain.gain.setValueAtTime(0.04 * sfx, t);
+
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(210, t);
+
+        mainGain.gain.setValueAtTime(0.001, t);
+        mainGain.gain.linearRampToValueAtTime(0.075 * sfx, t + 0.22);
+        mainGain.gain.setValueAtTime(0.075 * sfx, t + 1.1);
+        mainGain.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+
+        lfo.connect(lfoGain);
+        lfoGain.connect(mainGain.gain);
+        osc.connect(filter);
+        filter.connect(mainGain);
+        mainGain.connect(c.destination);
+
+        osc.start(t);
+        lfo.start(t);
+        osc.stop(t + dur + 0.05);
+        lfo.stop(t + dur + 0.05);
+      } catch {
+        // Ignore audio errors
+      }
+    },
   };
 }
 

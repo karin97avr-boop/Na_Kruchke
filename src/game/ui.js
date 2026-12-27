@@ -1677,6 +1677,15 @@ export function createUIController(game, showErrorBanner) {
         return;
       }
 
+      // Тап по коту Рыжику на берегу — открывает угощение / мурлыканье!
+      if (game.shoreCatBounds && game.state === 'idle') {
+        const cb = game.shoreCatBounds;
+        if (x >= cb.x && x <= cb.x + cb.w && y >= cb.y && y <= cb.y + cb.h) {
+          openCatModal();
+          return;
+        }
+      }
+
       // Прямой тап по 2-й донке / бубенчику при поклёвке — мгновенная подсечка!
       if (game.rodPod && game.rodPod.state === 'bite' && game.rodPodBounds) {
         const b = game.rodPodBounds;
@@ -3726,6 +3735,87 @@ export function createUIController(game, showErrorBanner) {
       openModal(el('wheel-modal'));
     }
 
+    // ===== КОТ-ТАЛИСМАН РЫЖИК =====
+    function renderCatModal() {
+      const { save } = game;
+      const today = getTodayStr();
+      const fedToday = save.catFedDate === today;
+      const luckLeftMs = Math.max(0, (save.catLuckUntil || 0) - Date.now());
+      const luckOn = luckLeftMs > 0;
+      const img = el('cat-modal-img');
+      const pill = el('cat-status-pill');
+      const desc = el('cat-modal-desc');
+      const actions = el('cat-modal-actions');
+      if (!actions) return;
+
+      if (img) img.setAttribute('src', (luckOn || fedToday) ? './wildlife/cat_happy.png' : './wildlife/cat_idle.png');
+      if (pill) {
+        if (luckOn) {
+          const s = Math.ceil(luckLeftMs / 1000);
+          pill.textContent = `Удача +15% · ${Math.floor(s / 60)}:${(s % 60) < 10 ? '0' : ''}${s % 60}`;
+        } else {
+          pill.textContent = fedToday ? 'Сыт на сегодня' : 'Ждёт рыбку';
+        }
+      }
+
+      if (!fedToday) {
+        const keepnet = save.keepnet || [];
+        const smallIdx = findSmallestKeepnetIndex(keepnet);
+        const smallFish = smallIdx >= 0 ? keepnet[smallIdx] : null;
+        if (desc) {
+          desc.textContent = 'Угостите Рыжика мелкой рыбкой из садка (1 раз в день), и он подарит «Кошачью удачу»: +15% к скорости клёва на 15 минут!';
+        }
+        if (smallFish) {
+          actions.innerHTML =
+            `<button type="button" id="btn-cat-feed" class="btn daily-claim-btn" style="width:100%;">🐟 Угостить: ${smallFish.name} (${smallFish.weight.toFixed(2)} кг)</button>` +
+            `<button type="button" id="btn-cat-pet" class="btn catch-btn-keep" style="width:100%;">Погладить Рыжика</button>`;
+          const feedBtn = el('btn-cat-feed');
+          if (feedBtn) {
+            feedBtn.addEventListener('click', () => {
+              const idx = findSmallestKeepnetIndex(save.keepnet);
+              if (idx < 0) return;
+              const fish = save.keepnet.splice(idx, 1)[0];
+              save.catFedDate = today;
+              save.catLuckUntil = Date.now() + 15 * 60 * 1000;
+              save.npcRep = (save.npcRep || 0) + 1;
+              persistSave(save);
+              game.sound.playCatPurr();
+              tapticImpact('light', save.hapticsOn);
+              updateHud(game);
+              renderCatModal();
+              showToast(game, `🐱 Рыжик съел «${fish.name}» и мурлычет! Клёв +15% на 15 мин!`);
+            });
+          }
+        } else {
+          actions.innerHTML =
+            `<div class="j-muted" style="text-align:center;font-size:11.5px;padding:4px 0;">Садок пуст — поймайте любую рыбку, чтобы угостить Рыжика!</div>` +
+            `<button type="button" id="btn-cat-pet" class="btn catch-btn-keep" style="width:100%;">Погладить Рыжика</button>`;
+        }
+      } else {
+        if (desc) {
+          desc.textContent = luckOn
+            ? 'Рыжик доволен и приносит вам «Кошачью удачу» (+15% к скорости клёва)!'
+            : 'Рыжик сегодня уже сыт и греется в Избе. Приходите угостить его завтра!';
+        }
+        actions.innerHTML = `<button type="button" id="btn-cat-pet" class="btn daily-claim-btn" style="width:100%;">💛 Погладить Рыжика</button>`;
+      }
+
+      const petBtn = el('btn-cat-pet');
+      if (petBtn) {
+        petBtn.addEventListener('click', () => {
+          game.sound.playCatPurr();
+          tapticImpact('light', save.hapticsOn);
+          showToast(game, '🐱 Мурр-р... Рыжик доволен!');
+        });
+      }
+    }
+
+    function openCatModal() {
+      renderCatModal();
+      openModal(el('cat-modal'));
+    }
+
+    bindClick('btn-home-cat', openCatModal);
     bindClick('btn-home-wheel', openWheelModal);
     bindClick('btn-wheel-spin', handleWheelSpinClick);
     bindClick('btn-home-daily', openDailyModal);

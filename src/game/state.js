@@ -39,6 +39,7 @@ export function collectUI() {
     tensionArcFill: el('tension-arc-fill'),
     zhorPill: el('zhor-pill'),
     rainbowPill: el('rainbow-pill'),
+    catLuckPill: el('cat-luck-pill'),
     tourneyPill: el('tourney-pill'),
     rodpodPill: el('rodpod-pill'),
     toast: el('toast'),
@@ -589,6 +590,32 @@ export function updateHud(game) {
       const secs = s % 60;
       ui.rainbowPill.textContent = `🌈 После дождя · +20% трофей · ${mins}:${secs < 10 ? '0' : ''}${secs}`;
     }
+  }
+  const catLuckLeftMs = Math.max(0, (save.catLuckUntil || 0) - Date.now());
+  const catLuckOn = catLuckLeftMs > 0;
+  if (ui.catLuckPill) {
+    ui.catLuckPill.classList.toggle('hidden', !catLuckOn);
+    if (catLuckOn) {
+      const shifts = (game.zhorTimer > 0 ? 1 : 0) + ((game.rainbowTimer || 0) > 0 ? 1 : 0);
+      ui.catLuckPill.classList.toggle('shift-1', shifts === 1);
+      ui.catLuckPill.classList.toggle('shift-2', shifts >= 2);
+      const s = Math.ceil(catLuckLeftMs / 1000);
+      const mins = Math.floor(s / 60);
+      const secs = s % 60;
+      ui.catLuckPill.textContent = `🐱 Удача кота · +15% · ${mins}:${secs < 10 ? '0' : ''}${secs}`;
+    }
+  }
+  const homeCatImg = el('home-cat-img');
+  const homeCatBubble = el('home-cat-bubble');
+  const dNow = new Date();
+  const todayStr = `${dNow.getFullYear()}-${String(dNow.getMonth() + 1).padStart(2, '0')}-${String(dNow.getDate()).padStart(2, '0')}`;
+  const catFedToday = save.catFedDate === todayStr;
+  if (homeCatImg) {
+    const wantSrc = (catLuckOn || catFedToday) ? './wildlife/cat_happy.png' : './wildlife/cat_idle.png';
+    if (homeCatImg.getAttribute('src') !== wantSrc) homeCatImg.setAttribute('src', wantSrc);
+  }
+  if (homeCatBubble) {
+    homeCatBubble.textContent = catLuckOn ? '💛' : (catFedToday ? '✨' : '🐟');
   }
   if (ui.rodpodPill) {
     const showPod = !!save.hasRodPod && !isWinterSeason(game);

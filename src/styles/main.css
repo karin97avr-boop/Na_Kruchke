@@ -4822,6 +4822,107 @@ body.in-vk #app {
   border-color: #fbbf24 !important;
 }
 
+/* ===== КОТ-ТАЛИСМАН РЫЖИК В ИЗБЕ И БАФФ ===== */
+@keyframes catBreath {
+  0%, 100% { transform: scaleY(1) scaleX(1); }
+  50% { transform: scaleY(1.028) scaleX(0.99); }
+}
+
+@keyframes catBubbleBob {
+  0%, 100% { transform: translate(-50%, 0); }
+  50% { transform: translate(-50%, -4px); }
+}
+
+.home-cat-btn {
+  position: absolute;
+  left: 52%;
+  bottom: 132px;
+  transform: translateX(-50%);
+  z-index: 4;
+  width: 92px;
+  height: 92px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+.home-cat-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  transform-origin: center bottom;
+  animation: catBreath 3.2s ease-in-out infinite;
+  filter: drop-shadow(0 6px 8px rgba(10, 6, 2, 0.72));
+}
+
+.home-cat-bubble {
+  position: absolute;
+  top: -12px;
+  left: 52%;
+  transform: translateX(-50%);
+  padding: 2px 7px;
+  border-radius: 99px;
+  background: rgba(254, 249, 235, 0.94);
+  border: 1.5px solid #b45309;
+  font-size: 13px;
+  line-height: 1.1;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35);
+  animation: catBubbleBob 2.2s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.cat-modal {
+  max-width: 344px;
+  padding-bottom: 14px;
+}
+
+.cat-modal-stage {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 6px 0;
+}
+
+.cat-modal-img {
+  width: 150px;
+  height: 150px;
+  object-fit: contain;
+  animation: catBreath 3.2s ease-in-out infinite;
+  filter: drop-shadow(0 8px 12px rgba(45, 24, 6, 0.28));
+}
+
+.cat-modal-desc {
+  text-align: center;
+  font-size: 12px;
+  line-height: 1.35;
+  color: #4b3926;
+  font-weight: 700;
+  padding: 0 4px;
+}
+
+.cat-luck-pill {
+  position: absolute;
+  top: 100px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 20;
+  padding: 4px 11px;
+  border-radius: 99px;
+  background: linear-gradient(135deg, rgba(66, 32, 6, 0.86), rgba(120, 53, 15, 0.82));
+  border: 1.5px solid rgba(251, 191, 36, 0.65);
+  color: #fef3c7;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+}
+
+.cat-luck-pill.shift-1 { top: 130px; }
+.cat-luck-pill.shift-2 { top: 160px; }
+
 .wheel-sub-note {
   margin-top: 7px;
   text-align: center;

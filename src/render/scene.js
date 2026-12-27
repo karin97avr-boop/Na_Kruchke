@@ -2026,6 +2026,29 @@ export function renderFrame(ctx, game) {
     }
   }
 
+  // Кот-талисман Рыжик на краю берега (слева внизу)
+  {
+    const catHappy = (save.catLuckUntil || 0) > Date.now();
+    const catImg = getCachedImage(catHappy ? './wildlife/cat_happy.png' : './wildlife/cat_idle.png');
+    if (catImg) {
+      const cw = 66;
+      const ch = cw * (catImg.naturalHeight / Math.max(1, catImg.naturalWidth));
+      const cx = W * 0.13;
+      const cy = H - 14;
+      const breath = 1 + Math.sin(elapsed * 2.1) * 0.022;
+      ctx.save();
+      ctx.fillStyle = 'rgba(8, 12, 18, 0.36)';
+      ctx.beginPath();
+      ctx.ellipse(cx, cy - 3, cw * 0.32, 5.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.translate(cx, cy);
+      ctx.scale(1, breath);
+      ctx.drawImage(catImg, -cw * 0.5, -ch, cw, ch);
+      ctx.restore();
+      game.shoreCatBounds = { x: cx - cw * 0.45, y: cy - ch, w: cw * 0.9, h: ch };
+    }
+  }
+
   // Всплывающие награды / эффекты
   for (const ft of game.floatingTexts) {
     const a = Math.max(0, Math.min(1, ft.life / ft.maxLife));
