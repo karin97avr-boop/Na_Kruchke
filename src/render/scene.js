@@ -1014,16 +1014,57 @@ export function renderFrame(ctx, game) {
     } else {
       // Живые элементы поверх фотореалистичной воды
       for (const cs of game.chumSpots) {
-        const alpha = Math.max(0.08, cs.timer / cs.maxTimer);
+        const alpha = Math.max(0.12, cs.timer / Math.max(1, cs.maxTimer));
         const cx = cs.x * W;
         const cy = cs.y * H;
-        ctx.fillStyle = `rgba(34, 197, 94, ${(alpha * 0.28).toFixed(2)})`;
+        const [cr, cg, cb] = cs.color || [163, 230, 53];
+        const rx = 36 * (0.55 + 0.45 * alpha);
+        const ry = 15 * (0.55 + 0.45 * alpha);
+        ctx.save();
+        const grad = ctx.createRadialGradient(cx, cy, 2, cx, cy, rx);
+        grad.addColorStop(0, `rgba(${cr}, ${cg}, ${cb}, ${(alpha * 0.42).toFixed(2)})`);
+        grad.addColorStop(0.65, `rgba(${cr}, ${cg}, ${cb}, ${(alpha * 0.18).toFixed(2)})`);
+        grad.addColorStop(1, `rgba(${cr}, ${cg}, ${cb}, 0)`);
+        ctx.fillStyle = grad;
         ctx.beginPath();
-        ctx.ellipse(cx, cy, 34 * (0.5 + 0.5 * alpha), 15 * (0.5 + 0.5 * alpha), 0, 0, Math.PI * 2);
+        ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
         ctx.fill();
-        ctx.strokeStyle = `rgba(134, 239, 172, ${(alpha * 0.5).toFixed(2)})`;
-        ctx.lineWidth = 1.2;
+        ctx.strokeStyle = `rgba(${cr}, ${cg}, ${cb}, ${(alpha * 0.55).toFixed(2)})`;
+        ctx.lineWidth = 1.25;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, rx * 0.85, ry * 0.85, 0, 0, Math.PI * 2);
         ctx.stroke();
+        // Пузырьки прикормки на поверхности
+        ctx.fillStyle = `rgba(255, 255, 255, ${(alpha * 0.55).toFixed(2)})`;
+        for (let b = 0; b < 4; b++) {
+          const bp = (elapsed * 0.9 + b * 0.27) % 1;
+          const bx = cx + Math.cos(b * 1.9 + elapsed * 0.6) * rx * 0.55;
+          const by = cy + Math.sin(b * 2.3) * ry * 0.45 - bp * 4;
+          ctx.beginPath();
+          ctx.arc(bx, by, 1.3 + (1 - bp) * 1.1, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      // Летящие шары прикормки по параболической дуге
+      if (Array.isArray(game.chumBalls) && game.chumBalls.length) {
+        for (const b of game.chumBalls) {
+          const t = Math.max(0, Math.min(1, b.t));
+          const bx = b.startX + (b.targetX - b.startX) * t;
+          const by = b.startY + (b.targetY - b.startY) * t - Math.sin(t * Math.PI) * 115;
+          const [cr, cg, cb] = b.color || [163, 230, 53];
+          const rad = 7.5 - t * 2.5;
+          ctx.save();
+          ctx.fillStyle = `rgb(${Math.round(cr * 0.72)}, ${Math.round(cg * 0.68)}, ${Math.round(cb * 0.45)})`;
+          ctx.beginPath();
+          ctx.arc(bx, by, rad, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+          ctx.restore();
+        }
       }
 
       if (game.chaseSwirl) {

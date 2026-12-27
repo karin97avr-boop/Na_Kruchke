@@ -24,6 +24,7 @@ import {
   isReusableLure,
 } from '../data/config.js';
 import { getFishBehavior } from '../data/fishBehavior.js';
+import { getChumModel } from '../data/shopCatalog.js';
 import { safeVibrate } from '../systems/audio.js';
 import { ensureNpcOrder, persistSave } from '../systems/save.js';
 import { tapticImpact, tapticNotification } from '../systems/vkBridge.js';
@@ -63,8 +64,53 @@ export function addSplash(game, x, y, count = 8, color = '#bae6fd') {
   }
 }
 
+function getChumNear(game, x, y) {
+  let best = null;
+  let bestD = 64;
+  for (const cs of game.chumSpots) {
+    const d = Math.hypot(x - cs.x * game.W, y - cs.y * game.H);
+    if (d < bestD) {
+      bestD = d;
+      best = cs;
+    }
+  }
+  return best;
+}
+
 function hasChumNear(game, x, y) {
-  return game.chumSpots.some((cs) => Math.hypot(x - cs.x * game.W, y - cs.y * game.H) < 58);
+  return Boolean(getChumNear(game, x, y));
+}
+
+export function throwChumToPoint(game, tx, ty, chumId) {
+  const { save } = game;
+  const id = chumId || save.selectedChum || 'chum_classic';
+  const model = getChumModel(id);
+  const cnt = save.chumCounts?.[model.id] || 0;
+  if (cnt <= 0) {
+    showToast(game, `Прикормка «${model.name}» закончилась — купите в Лавке!`);
+    return false;
+  }
+  const clamped = clampToWater(game, tx, ty, 24, 18, 52);
+  save.chumCounts[model.id] = cnt - 1;
+  save.selectedChum = model.id;
+  game.chumAiming = false;
+  if (!Array.isArray(game.chumBalls)) game.chumBalls = [];
+  game.chumBalls.push({
+    startX: game.W * 0.42,
+    startY: game.H * 0.94,
+    targetX: clamped.x,
+    targetY: clamped.y,
+    t: 0,
+    dur: 0.56,
+    chumId: model.id,
+    color: model.color,
+    duration: model.duration,
+    name: model.name,
+  });
+  game.sound.playCast();
+  persistSave(save);
+  updateHud(game);
+  return true;
 }
 
 function isInHotspot(game, x, y) {
@@ -219,6 +265,8 @@ function rollBiteFish(game) {
     Math.hypot((game.bobberX || game.castTargetX) - game.chaseSwirl.x * game.W, (game.bobberY || game.castTargetY) - game.chaseSwirl.y * game.H) < 68
   );
   const chasePredBonus = inChaseSpot && (tackle.id === 'spinning' || baitId === 'livebait');
+  const nearChumSpot = getChumNear(game, game.bobberX || game.castTargetX, game.bobberY || game.castTargetY);
+  const nearChumModel = nearChumSpot ? getChumModel(nearChumSpot.chumId) : null;
 
   const pool = [];
   const regionalSpecies = FISH_SPECIES.filter((sp) => sp.locs.includes(loc.id));
@@ -314,6 +362,9 @@ function rollBiteFish(game) {
     if (chasePredBonus && PREDATOR_IDS.includes(sp.id)) {
       w *= game.chaseSwirl?.predatorId === sp.id ? 2.8 : 1.75;
     }
+    if (nearChumModel && Array.isArray(nearChumModel.targetSpecies) && nearChumModel.targetSpecies.includes(sp.id)) {
+      w *= nearChumModel.targetWeightMult || 2.0;
+    }
 
     for (let c = 0; c < Math.max(1, Math.round(w)); c++) pool.push(sp);
   }
@@ -328,6 +379,7 @@ function rollBiteFish(game) {
   if (inHotspot) sizeExp *= 0.74;
   if (save.hasBoat) sizeExp *= 0.88;
   if (chasePredBonus) sizeExp *= 0.85;
+  if (nearChumModel) sizeExp *= nearChumModel.sizeExpMult || 1.0;
   if ((game.catchStreak || 0) >= 5) sizeExp *= 0.86;
   else if ((game.catchStreak || 0) >= 3) sizeExp *= 0.93;
   const wRatio = Math.pow(Math.random(), sizeExp);
@@ -347,7 +399,7 @@ function rollBiteFish(game) {
   const isTrophy = weight >= chosen.minW + wSpan * Math.max(0.55, 0.78 - trophySkill * 0.01);
   const isLarge = wFrac >= 0.55 || isTrophy;
 
-  const morphChance = baitId === 'boilie' ? 0.22 : (inHotspot ? 0.16 : 0.1);
+  const morphChance = (baitId === 'boilie' ? 0.22 : (inHotspot ? 0.16 : 0.1)) + (nearChumModel?.morphBonus || 0);
   let morph = 'normal';
   if (Math.random() < morphChance) {
     const mr = Math.random();
@@ -1167,6 +1219,42 @@ export function updateGame(game, dt, openTrophyModal) {
     if (game.chumSpots[ci].timer <= 0) game.chumSpots.splice(ci, 1);
   }
 
+  // Полёт шаров прикормки по дуге
+  if (Array.isArray(game.chumBalls) && game.chumBalls.length) {
+    for (let bi = game.chumBalls.length - 1; bi >= 0; bi--) {
+      const b = game.chumBalls[bi];
+      b.t += dt / Math.max(0.2, b.dur);
+      if (b.t >= 1) {
+        game.chumBalls.splice(bi, 1);
+        game.chumSpots.push({
+          x: b.targetX / Math.max(1, game.W),
+          y: b.targetY / Math.max(1, game.H),
+          timer: b.duration || 60,
+          maxTimer: b.duration || 60,
+          chumId: b.chumId || 'chum_classic',
+          color: b.color || [163, 230, 53],
+        });
+        game.sound.playSplash();
+        addSplash(game, b.targetX, b.targetY, 10, '#fef08a');
+        addRipple(game, b.targetX, b.targetY, 12);
+        addFloatingText(game, `🎯 ${b.name}!`, b.targetX, b.targetY - 22, '#a3e635');
+        showToast(game, `Прикормка «${b.name}» в воде (${b.duration} с)`);
+        // Притягиваем стайку рыб ближе к прикормленному пятну!
+        if (game.school && game.W > 0 && game.H > 0) {
+          const sxPx = game.school.x * game.W;
+          const syPx = game.school.y * game.H;
+          const d = Math.hypot(b.targetX - sxPx, b.targetY - syPx);
+          if (d < 240) {
+            const pull = clampToWater(game, sxPx + (b.targetX - sxPx) * 0.72, syPx + (b.targetY - syPx) * 0.72, 32, 22, 60);
+            game.school.targetX = pull.x / game.W;
+            game.school.targetY = pull.y / game.H;
+            game.school.timer = Math.max(game.school.timer || 10, 18);
+          }
+        }
+      }
+    }
+  }
+
   if (game.chaseSwirl) {
     game.chaseSwirl.timer -= dt;
     if (game.chaseSwirl.timer <= 0) game.chaseSwirl = null;
@@ -1510,10 +1598,11 @@ export function updateGame(game, dt, openTrophyModal) {
     if (t >= 1) {
       game.state = 'waiting';
       const inSchool = Math.hypot(game.castTargetX - game.school.x * game.W, game.castTargetY - game.school.y * game.H) < 58;
-      const inChum = hasChumNear(game, game.castTargetX, game.castTargetY);
+      const nearChum = getChumNear(game, game.castTargetX, game.castTargetY);
+      const inChum = Boolean(nearChum);
       const inChase = game.chaseSwirl && Math.hypot(game.castTargetX - game.chaseSwirl.x * game.W, game.castTargetY - game.chaseSwirl.y * game.H) < 58;
       const cornSpeed = save.selectedBait === 'corn' ? 1.35 : 1.0;
-      const chumMult = inChum ? (tackle.id === 'float' ? 1.55 : 1.3) : 1.0;
+      const chumMult = nearChum ? (getChumModel(nearChum.chumId).biteMult || 1.4) : 1.0;
       const baitMatchMult = isBaitMatchingTackle(save.selectedBait, tackle.id, false) ? 1.0 : 0.55;
       const feederCalm = tackle.id === 'feeder' ? 1.15 : 1.0;
 
@@ -1609,10 +1698,12 @@ export function updateGame(game, dt, openTrophyModal) {
         ui.hintPill.textContent = `Проводка (${isJerk ? 'Рывки' : 'Ровная'}): ${game.fishDist.toFixed(1)} м${stepTag}`;
 
         const inSchool = Math.hypot(game.bobberX - game.school.x * game.W, game.bobberY - game.school.y * game.H) < 62;
-        const inChum = hasChumNear(game, game.bobberX, game.bobberY);
+        const nearChum = getChumNear(game, game.bobberX, game.bobberY);
+        const inChum = Boolean(nearChum);
         const inChase = game.chaseSwirl && Math.hypot(game.bobberX - game.chaseSwirl.x * game.W, game.bobberY - game.chaseSwirl.y * game.H) < 62;
         const baitMatchMult = isBaitMatchingTackle(save.selectedBait, 'spinning', false) ? 1.0 : 0.48;
         const stepMult = game.spinStepBonusTimer > 0 ? 1.45 : 1.0;
+        const spinChumMult = nearChum ? (getChumModel(nearChum.chumId).biteMult || 1.3) : 1.0;
         if (isJerk) game.spinPauseWindow = 1.45;
         const strikeRate =
           0.24 *
@@ -1621,7 +1712,7 @@ export function updateGame(game, dt, openTrophyModal) {
           (isJerk ? 1.38 : 1.0) *
           (inSchool ? 1.45 : 1) *
           (game.zhorTimer > 0 ? 1.65 : 1) *
-          (inChum ? 1.25 : 1) *
+          spinChumMult *
           (inChase ? 1.7 : 1);
 
         if (Math.random() < strikeRate * dt) {

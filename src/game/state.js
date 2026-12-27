@@ -10,6 +10,7 @@ import {
   TACKLES,
 } from '../data/config.js';
 import { SVG_ICONS } from '../data/icons.js';
+import { getChumModel } from '../data/shopCatalog.js';
 import { getKeepnetCap, getSeasonPassLevel, isVipActive, SEASON_PASS_LEVELS } from '../systems/vkPayments.js';
 
 export function el(id) {
@@ -59,6 +60,8 @@ export function collectUI() {
     dragLabel: el('drag-label'),
     btnChum: el('btn-chum'),
     chumIcon: el('chum-icon'),
+    chumLabel: el('chum-label'),
+    chumDropdown: el('chum-dropdown'),
     btnBag: el('btn-bag'),
     bagIcon: el('bag-icon'),
     btnLoc: el('btn-loc'),
@@ -258,6 +261,8 @@ export function createGameState(save, ui, sound) {
     netScoop: null,
     rodPod: null,
     chumSpots: [],
+    chumBalls: [],
+    chumAiming: false,
     chaseSwirl: null,
     guest: null,
     nextGuestIn: 6,
@@ -542,6 +547,17 @@ export function updateHud(game) {
   }
   ui.dragLabel.textContent = `${drag.name} ${drag.pct}%`;
   ui.dragLabel.style.color = drag.color;
+
+  const activeChum = getChumModel(save.selectedChum);
+  const chumCount = (save.chumCounts && save.chumCounts[activeChum.id]) || 0;
+  if (ui.chumIcon && ui.chumIcon.dataset.src !== activeChum.icon) {
+    ui.chumIcon.dataset.src = activeChum.icon;
+    ui.chumIcon.innerHTML = `<img class="hud-photo-icon" src="${activeChum.icon}" onerror="this.onerror=null;this.src='./ui/icons/chum.png'" alt="${activeChum.name}" />`;
+  }
+  if (ui.chumLabel) {
+    ui.chumLabel.textContent = chumCount > 0 ? `×${chumCount}` : 'Купить';
+    ui.chumLabel.style.color = chumCount > 0 ? '#fde68a' : '#fca5a5';
+  }
 
   const season = SEASONS[save.seasonIndex] || SEASONS[1];
 

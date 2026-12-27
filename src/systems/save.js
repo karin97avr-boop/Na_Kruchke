@@ -44,6 +44,9 @@ export function createDefaultSave() {
     selectedBait: 'worm',
     unlockedBaits: ['worm', 'bread'],
     baitCounts: { worm: 20, bread: 15 },
+    selectedChum: 'chum_classic',
+    chumCounts: { chum_classic: 3 },
+    chumMigrated: false,
     starterBaitsMigrated: true,
     tackleIndex: 0,
     dragIndex: 1,
@@ -157,6 +160,12 @@ export function normalizeSave(rawObj) {
     const fallback = BAIT_ORDER.find((id) => (save.baitCounts[id] || 0) > 0);
     if (fallback) save.selectedBait = fallback;
   }
+  if (!save.chumCounts || typeof save.chumCounts !== 'object') save.chumCounts = {};
+  if (!save.chumMigrated) {
+    save.chumCounts.chum_classic = Math.max(3, save.chumCounts.chum_classic || 0);
+    save.chumMigrated = true;
+  }
+  if (!save.selectedChum) save.selectedChum = 'chum_classic';
   if (!Array.isArray(save.bagHistory)) save.bagHistory = [];
   if (!Array.isArray(save.keepnet)) save.keepnet = [];
   if (!Array.isArray(save.marketDemand)) save.marketDemand = [];

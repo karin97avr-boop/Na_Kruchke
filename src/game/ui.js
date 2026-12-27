@@ -34,6 +34,7 @@ import {
 } from '../data/config.js';
 import {
   CATALOG_ACCESSORIES,
+  CATALOG_CHUMS,
   CATALOG_FEEDERS,
   CATALOG_HOOKS,
   CATALOG_LEADERS,
@@ -41,6 +42,7 @@ import {
   CATALOG_REELS,
   CATALOG_RODS,
   SHOP_CATS,
+  getChumModel,
 } from '../data/shopCatalog.js';
 import { formatFishBehaviorSummary } from '../data/fishBehavior.js';
 import { drawRealisticFish, drawTrophyStage } from '../render/fish.js';
@@ -88,6 +90,7 @@ import {
   pickBestBaitForTackle,
   resolvePendingCatch,
   startTournament,
+  throwChumToPoint,
   toggleRodPod,
   triggerNetScoop,
   updateTournamentPill,
@@ -588,6 +591,22 @@ export function createUIController(game, showErrorBanner) {
         };
       });
     }
+    if (cat === 'chum') {
+      return CATALOG_CHUMS.map((c) => {
+        const count = (save.chumCounts && save.chumCounts[c.id]) || 0;
+        return {
+          ...c,
+          itemType: 'chum',
+          stock: count,
+          owned: false,
+          equipped: save.selectedChum === c.id && count > 0,
+          locked: false,
+          statLine: `+${c.qty} шт. • Есть: ${count}`,
+          fullStat: `${c.desc} • В наличии: ${count} шт.`,
+          placeholder: '🥣',
+        };
+      });
+    }
     if (cat === 'accessories') {
       const ownedAcc = save.ownedAccessories || [];
       return CATALOG_ACCESSORIES.map((a) => {
@@ -663,6 +682,24 @@ export function createUIController(game, showErrorBanner) {
       updateHud(game);
       renderFullShop();
       showToast(game, `Куплено: ${item.name} +${item.pack} шт.`);
+      return;
+    }
+
+    if (item.itemType === 'chum') {
+      if (isGold) {
+        if ((save.gold || 0) < price) { showToast(game, 'Недостаточно золота 🪙'); return; }
+        save.gold -= price;
+      } else {
+        if (save.coins < price) { showToast(game, 'Недостаточно серебра'); return; }
+        save.coins -= price;
+      }
+      if (!save.chumCounts || typeof save.chumCounts !== 'object') save.chumCounts = {};
+      save.chumCounts[item.id] = (save.chumCounts[item.id] || 0) + (item.qty || 5);
+      save.selectedChum = item.id;
+      persistSave(save);
+      updateHud(game);
+      renderFullShop();
+      showToast(game, `Куплено: ${item.name} +${item.qty || 5} шт.`);
       return;
     }
 
@@ -1043,11 +1080,12 @@ export function createUIController(game, showErrorBanner) {
         else if (it.owned && it.itemType === 'accessory') badge = '<span class="shop-card-badge eq">✓</span>';
         else if (it.locked) badge = `<span class="shop-card-badge lock">Ур.${it.minLevel}</span>`;
 
+        const fallbackSrc = it.itemType === 'chum' ? './ui/icons/chum.png' : '';
         const imgHtml = it.icon
-          ? `<img class="shop-card-img" src="${it.icon}" alt="${it.name}" />`
+          ? `<img class="shop-card-img" src="${it.icon}"${fallbackSrc ? ` onerror="this.onerror=null;this.src='${fallbackSrc}'"` : ''} alt="${it.name}" />`
           : `<div class="shop-card-placeholder">${it.placeholder || '🎣'}</div>`;
 
-        const priceLabel = it.equipped
+        const priceLabel = (it.equipped && it.itemType !== 'chum')
           ? 'Установлено'
           : (it.owned
             ? (it.itemType === 'accessory' ? 'Куплено' : 'В наличии')
@@ -1078,7 +1116,7 @@ export function createUIController(game, showErrorBanner) {
     }
 
     let btnsHtml = '';
-    if (selItem.itemType === 'bait') {
+    if (selItem.itemType === 'bait' || selItem.itemType === 'chum') {
       const gCost = Math.max(1, Math.ceil(selItem.goldCost || 1));
       btnsHtml =
         `<button type="button" id="shop-buy-silver" class="btn shop-buy-btn">${SILVER_ICO} ${selItem.cost}</button>` +
@@ -1591,10 +1629,25 @@ export function createUIController(game, showErrorBanner) {
         closeBaitDropdown();
         return;
       }
+      if (isChumDropdownOpen()) {
+        closeChumDropdown();
+        return;
+      }
       if (isAnyModalOpen()) return;
       const rect = ui.canvas.getBoundingClientRect();
       const x = e.clientX - rect.left;
       const y = e.clientY - rect.top;
+
+      // Прицельный бросок прикормки по тапу на воде
+      if (game.chumAiming) {
+        if (y >= getHorizonY(game) - 10 && y <= getNearWaterY(game) + 10) {
+          throwChumToPoint(game, x, y, game.save.selectedChum);
+        } else {
+          game.chumAiming = false;
+          showToast(game, 'Бросок прикормки отменён');
+        }
+        return;
+      }
 
       // Прямой тап по 2-й донке / бубенчику при поклёвке — мгновенная подсечка!
       if (game.rodPod && game.rodPod.state === 'bite' && game.rodPodBounds) {
@@ -1907,20 +1960,88 @@ export function createUIController(game, showErrorBanner) {
       showToast(game, `Фрикцион: ${d.name} (${d.pct}%)`);
     });
 
-    ui.btnChum.addEventListener('click', () => {
+    function isChumDropdownOpen() {
+      return Boolean(ui.chumDropdown && !ui.chumDropdown.classList.contains('hidden'));
+    }
+
+    function closeChumDropdown() {
+      if (ui.chumDropdown) ui.chumDropdown.classList.add('hidden');
+    }
+
+    function renderChumDropdown() {
+      if (!ui.chumDropdown) return;
       const { save } = game;
-      if (save.coins < 25) {
-        showToast(game, 'Нужно 25 серебра для прикормки');
-        return;
+      const inWater = game.state === 'waiting';
+      const activeModel = getChumModel(save.selectedChum);
+      const activeCnt = (save.chumCounts && save.chumCounts[activeModel.id]) || 0;
+
+      const quickBtnHtml = activeCnt > 0
+        ? (inWater
+          ? `<button type="button" id="btn-chum-quick" class="btn shop-buy-btn" style="width:100%;margin-bottom:8px;padding:8px 10px;font-size:12px;line-height:1.25;white-space:normal;">🎯 Бросить «${activeModel.name}» к поплавку</button>`
+          : `<button type="button" id="btn-chum-quick" class="btn shop-buy-btn" style="width:100%;margin-bottom:8px;padding:8px 10px;font-size:12px;line-height:1.25;white-space:normal;">🎯 Бросить «${activeModel.name}» в центр воды</button>`)
+        : '';
+
+      const rows = CATALOG_CHUMS.map((c) => {
+        const cnt = (save.chumCounts && save.chumCounts[c.id]) || 0;
+        const selected = save.selectedChum === c.id;
+        const badge = cnt > 0
+          ? `<span class="bait-dd-count">×${cnt}</span>`
+          : `<span class="bait-dd-buy">Купить</span>`;
+        return `<div class="bait-dd-row${selected ? ' active' : ''}${cnt <= 0 ? ' locked' : ''}" data-chum-id="${c.id}">` +
+          `<div class="bait-dd-icon"><img src="${c.icon}" onerror="this.onerror=null;this.src='./ui/icons/chum.png'" alt="${c.name}" /></div>` +
+          `<div class="bait-dd-info"><div class="bait-dd-name">${c.name}</div><div class="bait-dd-desc">${c.duration} с • Клёв +${Math.round((c.biteMult - 1) * 100)}%</div></div>` +
+          `${badge}</div>`;
+      }).join('');
+
+      ui.chumDropdown.innerHTML =
+        `<div class="bait-dd-head"><span>ПРИКОРМКА</span><span class="j-muted" style="font-size:11px;">${inWater ? 'летит к снасти' : 'тап по воде'}</span></div>` +
+        quickBtnHtml +
+        `<div class="bait-dd-list">${rows}</div>`;
+
+      const quickBtn = el('btn-chum-quick');
+      if (quickBtn) {
+        quickBtn.addEventListener('click', () => {
+          closeChumDropdown();
+          const tx = inWater ? game.bobberX : game.W * 0.5;
+          const ty = inWater ? game.bobberY : game.H * 0.58;
+          throwChumToPoint(game, tx, ty, activeModel.id);
+        });
       }
-      save.coins -= 25;
-      const sx = game.state === 'waiting' ? game.bobberX / game.W : 0.35 + Math.random() * 0.3;
-      const sy = game.state === 'waiting' ? game.bobberY / game.H : 0.52 + Math.random() * 0.18;
-      game.chumSpots.push({ x: sx, y: sy, timer: 45, maxTimer: 45 });
-      addSplash(game, sx * game.W, sy * game.H, 8);
-      persistSave(save);
-      updateHud(game);
-      showToast(game, 'Прикормка заброшена (пятно на 45 с)');
+
+      ui.chumDropdown.querySelectorAll('[data-chum-id]').forEach((row) => {
+        row.addEventListener('click', () => {
+          const cid = row.getAttribute('data-chum-id');
+          const cnt = (save.chumCounts && save.chumCounts[cid]) || 0;
+          if (cnt <= 0) {
+            closeChumDropdown();
+            setShopTab('chum');
+            openModal(ui.shopModal);
+            return;
+          }
+          save.selectedChum = cid;
+          persistSave(save);
+          updateHud(game);
+          closeChumDropdown();
+          if (game.state === 'waiting') {
+            throwChumToPoint(game, game.bobberX, game.bobberY, cid);
+          } else {
+            game.chumAiming = true;
+            if (ui.hintPill) ui.hintPill.textContent = `🎯 Тапните по воде, чтобы бросить «${getChumModel(cid).name}»`;
+            showToast(game, 'Тапните по воде, куда бросить прикормку!');
+          }
+        });
+      });
+    }
+
+    function openChumDropdown() {
+      closeBaitDropdown();
+      renderChumDropdown();
+      if (ui.chumDropdown) ui.chumDropdown.classList.remove('hidden');
+    }
+
+    ui.btnChum.addEventListener('click', () => {
+      if (isChumDropdownOpen()) closeChumDropdown();
+      else openChumDropdown();
     });
 
     ui.btnLoc.addEventListener('click', () => {
