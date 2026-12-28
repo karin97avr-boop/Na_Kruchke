@@ -44,7 +44,7 @@ import {
   SHOP_CATS,
   getChumModel,
 } from '../data/shopCatalog.js';
-import { formatFishBehaviorSummary } from '../data/fishBehavior.js';
+import { formatFishBehaviorSummary, getFishBehavior } from '../data/fishBehavior.js';
 import { drawRealisticFish, drawTrophyStage } from '../render/fish.js';
 import { closeModal, isAnyModalOpen, openModal } from '../systems/modals.js';
 import { createSpecialOrder, ensureDailyMarket, ensureSpecialOrders, persistSave, resetSaveStorage } from '../systems/save.js';
@@ -148,6 +148,110 @@ export function createUIController(game, showErrorBanner) {
     return 'Мирная рыба — забрасывайте прикормку и ловите на поплавок или донку.';
   }
 
+  function equipOptimalSetupForSpecies(sp) {
+    const { save } = game;
+    const bh = getFishBehavior(sp.id);
+    const notes = [];
+
+    // 1. Выбор локации (оставляем текущую, если вид там водится; иначе первую открытую)
+    const curLoc = LOCATIONS[save.selectedLocation] || LOCATIONS[0];
+    let targetLoc = curLoc;
+    if (!sp.locs.includes(curLoc.id)) {
+      const unlockedIdx = sp.locs
+        .map((lid) => LOCATIONS.findIndex((l) => l.id === lid))
+        .find((idx) => idx >= 0 && save.unlockedLocations.includes(idx));
+      if (unlockedIdx !== undefined && unlockedIdx >= 0) {
+        save.selectedLocation = unlockedIdx;
+        targetLoc = LOCATIONS[unlockedIdx];
+        notes.push(`📍 ${targetLoc.name}`);
+      } else {
+        const firstLoc = LOCATIONS.find((l) => l.id === sp.locs[0]);
+        if (firstLoc) notes.push(`🔒 Откройте: ${firstLoc.name}`);
+      }
+    } else {
+      notes.push(`📍 ${curLoc.name}`);
+    }
+
+    // 2. Поиск лучшей купленной наживки из любимых
+    const ownedFavBaits = sp.baits
+      .slice()
+      .reverse()
+      .filter((bid) => BAITS[bid] && (save.baitCounts[bid] || 0) > 0);
+    const hasLureFav = ownedFavBaits.find((bid) => {
+      const cat = BAITS[bid]?.cat;
+      return (cat === 'spoons' && bid !== 'mormyshka') || cat === 'lures';
+    });
+    const hasRegularFav = ownedFavBaits.find((bid) => {
+      const cat = BAITS[bid]?.cat;
+      return cat === 'live' || cat === 'plant';
+    });
+
+    // 3. Выбор оптимальной открытой снасти (Спиннинг / Донка / Поплавок) + лучшего удилища
+    const spinUnlocked = isTackleUnlocked(save, TACKLES[1]);
+    const feederUnlocked = isTackleUnlocked(save, TACKLES[2]);
+    const [dMin, dMax] = bh.depth || [0.3, 0.8];
+
+    let chosenTackleIdx = 0; // Поплавок по умолчанию
+    let chosenBait = null;
+    if (sp.diet === 'predator' && spinUnlocked && hasLureFav) {
+      chosenTackleIdx = 1;
+      chosenBait = hasLureFav;
+    } else if (dMin >= 0.78 && feederUnlocked && (hasRegularFav || !hasLureFav)) {
+      chosenTackleIdx = 2;
+      chosenBait = hasRegularFav || null;
+    } else if (hasRegularFav) {
+      chosenTackleIdx = 0;
+      chosenBait = hasRegularFav;
+    } else if (hasLureFav && spinUnlocked) {
+      chosenTackleIdx = 1;
+      chosenBait = hasLureFav;
+    }
+
+    save.tackleIndex = chosenTackleIdx;
+    const chosenTackle = TACKLES[chosenTackleIdx] || TACKLES[0];
+    const bestRodId = pickBestOwnedRodForTackle(save, chosenTackle.id);
+    if (bestRodId) save.selectedRod = bestRodId;
+    notes.push(`🎣 ${chosenTackle.name}`);
+
+    if (chosenBait) {
+      save.selectedBait = chosenBait;
+      notes.push(`🪱 ${BAITS[chosenBait].name}`);
+    } else {
+      const recNames = sp.baits.slice(0, 2).map((bid) => BAITS[bid]?.name).filter(Boolean).join('/');
+      if (recNames) notes.push(`купите: ${recNames}`);
+    }
+
+    // 4. Оптимальная глубина поплавка под горизонт вида и типичную глубину водоёма
+    const locTypicalDepth = {
+      bay: 220,
+      river: 230,
+      nightpond: 240,
+      lake: 320,
+      mountain: 270,
+      karelia: 330,
+      baikal: 380,
+      amazon: 350,
+    }[targetLoc.id] || 240;
+    const midFrac = Math.min(0.94, Math.max(0.15, (dMin + dMax) * 0.5));
+    const optDepth = Math.max(30, Math.min(450, Math.round((locTypicalDepth * midFrac) / 10) * 10));
+    save.floatDepthCm = optDepth;
+    if (chosenTackle.id === 'float') notes.push(`📏 ${optDepth} см`);
+
+    // 5. Подбор подходящей прикормки (если есть в запасе)
+    const ownedChum = CATALOG_CHUMS.find(
+      (c) => (save.chumCounts?.[c.id] || 0) > 0 && Array.isArray(c.targetSpecies) && c.targetSpecies.includes(sp.id)
+    );
+    if (ownedChum) {
+      save.selectedChum = ownedChum.id;
+    }
+
+    persistSave(save);
+    updateHud(game);
+    closeModal(ui.catchModal);
+    closeModal(ui.bagModal);
+    showToast(game, `Снасть на «${sp.name}»: ${notes.join(' • ')}`);
+  }
+
   function openSpeciesGuide(sp, enc = null) {
     const { save } = game;
     const primaryLoc = LOCATIONS.find((l) => l.id === sp.locs[0]) || LOCATIONS[0];
@@ -202,7 +306,9 @@ export function createUIController(game, showErrorBanner) {
           `<div class="guide-sec"><div class="guide-lbl">Где водится</div><div class="guide-chips">${locChips}</div></div>` +
           `<div class="guide-sec"><div class="guide-lbl">Любимые приманки</div><div class="guide-chips">${baitChips}</div></div>` +
           behaviorRows +
-          `<div class="guide-tip">${getSpeciesTip(sp)}</div>`,
+          `<div class="guide-tip">${getSpeciesTip(sp)}</div>` +
+          `<button type="button" id="btn-guide-equip" class="btn shop-buy-btn" style="width:100%;margin-top:4px;padding:7px 10px;font-size:11.5px;">🎯 Подобрать снасть под «${sp.name}»</button>`,
+        guideSpecies: sp,
         locName: primaryLoc.name,
         tackleName: '',
         baitName: '',
@@ -257,6 +363,10 @@ export function createUIController(game, showErrorBanner) {
       if (isGuide && entry.guideHtml) {
         guideBox.innerHTML = entry.guideHtml;
         guideBox.classList.remove('hidden');
+        const eqBtn = el('btn-guide-equip');
+        if (eqBtn && entry.guideSpecies) {
+          eqBtn.addEventListener('click', () => equipOptimalSetupForSpecies(entry.guideSpecies));
+        }
       } else {
         guideBox.innerHTML = '';
         guideBox.classList.add('hidden');
