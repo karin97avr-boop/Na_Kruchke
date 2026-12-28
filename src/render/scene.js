@@ -2026,20 +2026,115 @@ export function renderFrame(ctx, game) {
     }
   }
 
-  // Кот-талисман Рыжик на краю берега (слева внизу)
+  // Уголок деревянного причала в левом нижнем углу + Кот-талисман Рыжик на нём
   {
     const catHappy = (save.catLuckUntil || 0) > Date.now();
     const catImg = getCachedImage(catHappy ? './wildlife/cat_happy.png' : './wildlife/cat_idle.png');
     if (catImg) {
-      const cw = 66;
+      const pierW = Math.max(108, W * 0.28);
+      const pierTopY = H - 56;
+      const pierRightTopY = H - 36;
+
+      ctx.save();
+      // Тень и отражение причала на воде
+      ctx.fillStyle = 'rgba(6, 14, 22, 0.42)';
+      ctx.beginPath();
+      ctx.moveTo(0, pierTopY + 6);
+      ctx.lineTo(pierW + 10, pierRightTopY + 10);
+      ctx.lineTo(pierW + 18, H);
+      ctx.lineTo(0, H);
+      ctx.closePath();
+      ctx.fill();
+
+      // Деревянная свая в воде у угла причала
+      const postX = pierW - 8;
+      const postGrad = ctx.createLinearGradient(postX - 6, 0, postX + 6, 0);
+      postGrad.addColorStop(0, '#3a2414');
+      postGrad.addColorStop(0.45, '#6b472a');
+      postGrad.addColorStop(1, '#26170c');
+      ctx.fillStyle = postGrad;
+      ctx.fillRect(postX - 5, pierRightTopY + 2, 10, H - pierRightTopY);
+
+      // Лёгкая рябь воды вокруг сваи
+      ctx.strokeStyle = 'rgba(226, 244, 255, 0.32)';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.ellipse(postX, H - 10, 12 + Math.sin(elapsed * 2.2) * 2, 3.5, 0, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Торец настила (толщина досок)
+      ctx.fillStyle = '#3b2413';
+      ctx.beginPath();
+      ctx.moveTo(0, pierTopY + 5);
+      ctx.lineTo(pierW, pierRightTopY + 7);
+      ctx.lineTo(pierW + 10, H);
+      ctx.lineTo(0, H);
+      ctx.closePath();
+      ctx.fill();
+
+      // Верхняя поверхность деревянного причала (4 доски в перспективе)
+      const deckGrad = ctx.createLinearGradient(0, pierTopY, pierW, H);
+      deckGrad.addColorStop(0, '#7c5534');
+      deckGrad.addColorStop(0.55, '#614025');
+      deckGrad.addColorStop(1, '#472d18');
+      ctx.fillStyle = deckGrad;
+      ctx.beginPath();
+      ctx.moveTo(0, pierTopY);
+      ctx.lineTo(pierW, pierRightTopY);
+      ctx.lineTo(pierW + 10, H);
+      ctx.lineTo(0, H);
+      ctx.closePath();
+      ctx.fill();
+
+      // Швы между досками и шляпки гвоздей
+      ctx.strokeStyle = 'rgba(26, 15, 7, 0.65)';
+      ctx.lineWidth = 1.4;
+      for (let p = 1; p <= 3; p++) {
+        const f = p / 4;
+        const yL = pierTopY + (H - pierTopY) * f;
+        const yR = pierRightTopY + (H - pierRightTopY) * f;
+        const xR = pierW + 10 * f;
+        ctx.beginPath();
+        ctx.moveTo(0, yL);
+        ctx.lineTo(xR, yR);
+        ctx.stroke();
+
+        // Тёплый верхний блик на кромке доски
+        ctx.strokeStyle = 'rgba(254, 243, 199, 0.14)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(0, yL + 1.5);
+        ctx.lineTo(xR, yR + 1.5);
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(26, 15, 7, 0.65)';
+        ctx.lineWidth = 1.4;
+
+        // Гвоздик у края доски
+        ctx.fillStyle = 'rgba(28, 18, 10, 0.72)';
+        ctx.beginPath();
+        ctx.arc(xR - 9, yR - 5, 1.3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Светлая кромка переднего края причала
+      ctx.strokeStyle = 'rgba(234, 199, 146, 0.32)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(0, pierTopY);
+      ctx.lineTo(pierW, pierRightTopY);
+      ctx.stroke();
+      ctx.restore();
+
+      // Сам Рыжик сидит уверенно на досках причала
+      const cw = 64;
       const ch = cw * (catImg.naturalHeight / Math.max(1, catImg.naturalWidth));
-      const cx = W * 0.13;
-      const cy = H - 14;
+      const cx = pierW * 0.48;
+      const cy = H - 22;
       const breath = 1 + Math.sin(elapsed * 2.1) * 0.022;
       ctx.save();
-      ctx.fillStyle = 'rgba(8, 12, 18, 0.36)';
+      ctx.fillStyle = 'rgba(18, 10, 4, 0.48)';
       ctx.beginPath();
-      ctx.ellipse(cx, cy - 3, cw * 0.32, 5.5, 0, 0, Math.PI * 2);
+      ctx.ellipse(cx, cy - 2, cw * 0.31, 5.2, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.translate(cx, cy);
       ctx.scale(1, breath);
