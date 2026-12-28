@@ -98,6 +98,7 @@ import {
   onCatchSuccess,
   pickBestBaitForTackle,
   resolvePendingCatch,
+  startDuel,
   startTournament,
   throwChumToPoint,
   toggleRodPod,
@@ -1399,7 +1400,10 @@ export function createUIController(game, showErrorBanner) {
       `</div>` +
       `<div class="market-sec-title" style="margin-top:6px;">Специальные заказы (повышенная награда)</div>` +
       `<div class="market-orders-grid">${ordersHtml}</div>` +
-      `<button type="button" id="btn-mkt-open-bag" class="btn catch-btn-keep" style="margin-top:4px;">Открыть садок (${keepnet.length}/${keepCap})</button>`;
+      `<div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:4px;">` +
+      `<button type="button" id="btn-mkt-open-bag" class="btn catch-btn-keep" style="margin-top:0;">Садок (${keepnet.length}/${keepCap})</button>` +
+      `<button type="button" id="btn-mkt-open-soup" class="btn shop-buy-btn" style="margin-top:0;">🍲 Сварить уху</button>` +
+      `</div>`;
 
     const bGold = el('btn-mkt-sell-gold');
     if (bGold) {
@@ -1468,6 +1472,106 @@ export function createUIController(game, showErrorBanner) {
         openModal(ui.bagModal);
       });
     }
+
+    const bSoup = el('btn-mkt-open-soup');
+    if (bSoup) {
+      bSoup.addEventListener('click', () => {
+        closeModal(el('market-modal'));
+        renderSoupModal();
+        openModal(el('soup-modal'));
+      });
+    }
+  }
+
+  function renderSoupModal() {
+    const { save } = game;
+    const keepnet = save.keepnet || [];
+    const pill = el('soup-keep-pill');
+    const box = el('soup-content');
+    if (!box) return;
+    if (pill) pill.textContent = `В садке: ${keepnet.length} шт.`;
+
+    const predIds = ['perch', 'pike', 'zander', 'trout', 'salmon', 'asp', 'grayling', 'char', 'taimen', 'peacock_bass', 'piranha', 'arapaima'];
+    const peaceIds = ['crucian', 'roach', 'rudd', 'bream', 'tench', 'carp', 'grass_carp', 'chub', 'omul'];
+
+    const predCount = keepnet.filter((it) => predIds.includes(it.id)).length;
+    const peaceCount = keepnet.filter((it) => peaceIds.includes(it.id)).length;
+    const now = Date.now();
+    const xpLeftMin = Math.ceil(Math.max(0, (save.soupXpUntil || 0) - now) / 60000);
+    const trLeftMin = Math.ceil(Math.max(0, (save.soupTrophyUntil || 0) - now) / 60000);
+
+    const recipes = [
+      {
+        id: 'folk',
+        title: '🍲 Народная уха',
+        needText: `Любые 3 рыбы из садка (есть: ${keepnet.length}/3)`,
+        bonus: '+25% к XP на 20 мин' + (xpLeftMin > 0 ? ` • активно ${xpLeftMin}м` : ''),
+        canCook: keepnet.length >= 3,
+      },
+      {
+        id: 'royal',
+        title: '👑 Царская уха',
+        needText: `2 хищника/лососёвых (есть: ${predCount}/2)`,
+        bonus: '+20% к шансу трофея на 20 мин' + (trLeftMin > 0 ? ` • активно ${trLeftMin}м` : ''),
+        canCook: predCount >= 2,
+      },
+      {
+        id: 'chum_pot',
+        title: '🥣 Рыбацкий приварок',
+        needText: `2 мирные/карповые рыбы (есть: ${peaceCount}/2)`,
+        bonus: 'Прикормка «Золотой жор» ×2',
+        canCook: peaceCount >= 2,
+      },
+    ];
+
+    box.innerHTML =
+      `<div class="j-muted" style="font-size:11px;text-align:center;">Варите уху из мелкой рыбы в садке (сначала берутся самые лёгкие экземпляры)</div>` +
+      recipes
+        .map(
+          (r) =>
+            `<div class="list-item" style="flex-direction:column;align-items:stretch;gap:5px;">` +
+            `<div class="j-row"><span class="shop-item-title">${r.title}</span><span class="j-badge j-accent-gold">${r.bonus}</span></div>` +
+            `<div class="shop-item-desc">${r.needText}</div>` +
+            `<button type="button" class="btn shop-equip-btn" data-cook-soup="${r.id}" ${r.canCook ? '' : 'disabled'} style="width:100%;padding:7px 10px;font-size:12px;">${r.canCook ? 'Сварить в котелке' : 'Не хватает рыбы в садке'}</button>` +
+            `</div>`
+        )
+        .join('');
+
+    box.querySelectorAll('[data-cook-soup]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const rid = btn.getAttribute('data-cook-soup');
+        const consumeSmallest = (count, filterFn) => {
+          const idxs = save.keepnet
+            .map((it, i) => ({ it, i }))
+            .filter(({ it }) => filterFn(it))
+            .sort((a, b) => (a.it.weight || 0) - (b.it.weight || 0))
+            .slice(0, count)
+            .map((x) => x.i)
+            .sort((a, b) => b - a);
+          if (idxs.length < count) return false;
+          for (const idx of idxs) save.keepnet.splice(idx, 1);
+          return true;
+        };
+
+        if (rid === 'folk' && consumeSmallest(3, () => true)) {
+          save.soupXpUntil = Date.now() + 20 * 60 * 1000;
+          showToast(game, '🍲 Народная уха сварена! +25% к XP на 20 мин!');
+        } else if (rid === 'royal' && consumeSmallest(2, (it) => predIds.includes(it.id))) {
+          save.soupTrophyUntil = Date.now() + 20 * 60 * 1000;
+          showToast(game, '👑 Царская уха готова! +20% к шансу трофея на 20 мин!');
+        } else if (rid === 'chum_pot' && consumeSmallest(2, (it) => peaceIds.includes(it.id))) {
+          if (!save.chumCounts || typeof save.chumCounts !== 'object') save.chumCounts = {};
+          save.chumCounts.chum_trophy = (save.chumCounts.chum_trophy || 0) + 2;
+          showToast(game, '🥣 Рыбацкий приварок готов! +2 пачки «Золотого жора»!');
+        } else {
+          return;
+        }
+        game.sound.playCatch();
+        persistSave(save);
+        updateHud(game);
+        renderSoupModal();
+      });
+    });
   }
 
   function renderBagModal() {
@@ -2264,11 +2368,35 @@ export function createUIController(game, showErrorBanner) {
         return;
       }
 
+      const duelCardHtml = game.duel
+        ? `<div class="list-item" style="border-color:#d97706;"><div class="shop-item-info"><div class="shop-item-title j-accent-gold">⚔️ Дуэль 1 на 1 идёт!</div><div class="shop-item-desc">Вы: ${game.duel.playerKg.toFixed(2)} кг vs ${game.duel.botName}: ${game.duel.botKg.toFixed(2)} кг • Банк: ${game.duel.stake * 2} сер.</div></div><span class="j-badge">${Math.ceil(game.duel.timeLeft)}с</span></div>`
+        : `<div class="list-item" style="flex-direction:column;align-items:stretch;gap:4px;border-color:rgba(217,119,6,0.55);background:linear-gradient(180deg,#fff9e6,#f7e5b7);">` +
+          `<div class="j-row"><span class="shop-item-title j-accent-gold">⚔️ Быстрая Дуэль 1 на 1</span><span class="j-badge">90 сек • ×2 банк</span></div>` +
+          `<div class="shop-item-desc">Выберите ставку — кто наловит больший вес за 90 секунд, забирает двойной банк!</div>` +
+          `<div class="duel-stake-row">` +
+          `<button type="button" class="btn shop-equip-btn" data-start-duel="50" style="padding:6px 4px;font-size:11px;">50 ${SILVER_ICO}</button>` +
+          `<button type="button" class="btn shop-buy-btn" data-start-duel="150" style="padding:6px 4px;font-size:11px;">150 ${SILVER_ICO}</button>` +
+          `<button type="button" class="btn daily-claim-btn" data-start-duel="500" style="padding:6px 4px;font-size:11px;">500 ${SILVER_ICO}</button>` +
+          `</div></div>`;
+
       ui.tourneyContent.innerHTML =
-        `<div class="j-muted" style="font-size:11px;text-align:center;">Побед в турнирах: <strong class="j-accent-gold">${game.save.tournamentsWon || 0}</strong> • Заезд длится 3 минуты</div>` +
+        duelCardHtml +
+        `<div class="j-muted" style="font-size:11px;text-align:center;margin-top:4px;">Побед в турнирах: <strong class="j-accent-gold">${game.save.tournamentsWon || 0}</strong> • Заезд длится 3 минуты</div>` +
         TOURNAMENT_MODES.map(
           (m, i) => `<div class="list-item"><div class="shop-item-info"><div class="shop-item-title">${m.title}</div><div class="shop-item-desc">${m.desc}</div></div><button type="button" class="btn shop-buy-btn" data-start-tourney="${i}">Старт</button></div>`
         ).join('');
+
+      ui.tourneyContent.querySelectorAll('[data-start-duel]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const stake = Number(btn.getAttribute('data-start-duel')) || 50;
+          if (startDuel(game, stake)) {
+            closeModal(ui.questsModal);
+            if (ui.homeScreen && !ui.homeScreen.classList.contains('hidden')) {
+              enterWaterFromHome();
+            }
+          }
+        });
+      });
 
       ui.tourneyContent.querySelectorAll('[data-start-tourney]').forEach((btn) => {
         btn.addEventListener('click', () => {

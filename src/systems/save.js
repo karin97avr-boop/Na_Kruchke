@@ -63,6 +63,9 @@ export function createDefaultSave() {
     friendChallenge: null,
     completedChallenges: [],
     lastChallengeShareDate: '',
+    defeatedBosses: [],
+    soupXpUntil: 0,
+    soupTrophyUntil: 0,
     starterBaitsMigrated: true,
     tackleIndex: 0,
     dragIndex: 1,
@@ -190,6 +193,9 @@ export function normalizeSave(rawObj) {
   if (typeof save.catLuckUntil !== 'number') save.catLuckUntil = 0;
   if (!Array.isArray(save.completedChallenges)) save.completedChallenges = [];
   if (typeof save.lastChallengeShareDate !== 'string') save.lastChallengeShareDate = '';
+  if (!Array.isArray(save.defeatedBosses)) save.defeatedBosses = [];
+  if (typeof save.soupXpUntil !== 'number') save.soupXpUntil = 0;
+  if (typeof save.soupTrophyUntil !== 'number') save.soupTrophyUntil = 0;
   if (!Array.isArray(save.bagHistory)) save.bagHistory = [];
   if (!Array.isArray(save.keepnet)) save.keepnet = [];
   if (!Array.isArray(save.marketDemand)) save.marketDemand = [];

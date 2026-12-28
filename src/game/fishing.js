@@ -6,6 +6,7 @@ import {
   CHALLENGE_POOL,
   DRAG_LEVELS,
   FISH_SPECIES,
+  LOCATION_BOSSES,
   LOCATIONS,
   MORPHS,
   PREDATOR_IDS,
@@ -312,6 +313,31 @@ function rollBiteFish(game) {
     game.chaseSwirl &&
     Math.hypot((game.bobberX || game.castTargetX) - game.chaseSwirl.x * game.W, (game.bobberY || game.castTargetY) - game.chaseSwirl.y * game.H) < 68
   );
+
+  // Легендарный босс-монстр водоёма при забросе в красный бурун
+  if (
+    game.bossEvent &&
+    game.bossEvent.locId === loc.id &&
+    Math.hypot((game.bobberX || game.castTargetX) - game.bossEvent.x * game.W, (game.bobberY || game.castTargetY) - game.bossEvent.y * game.H) < 70
+  ) {
+    const b = game.bossEvent.boss;
+    const baseSp = FISH_SPECIES.find((s) => s.id === b.id) || FISH_SPECIES[0];
+    return {
+      id: b.id,
+      name: b.bossName,
+      rarity: 'epic',
+      morph: b.morph || 'golden',
+      weight: Number((b.weight * (0.94 + Math.random() * 0.14)).toFixed(2)),
+      price: Math.round(baseSp.basePrice * 1.4),
+      str: b.str || 2.0,
+      isSpecial: false,
+      isUndersize: false,
+      isLarge: true,
+      isTrophy: true,
+      isBoss: true,
+      bossGold: b.goldReward || 3,
+    };
+  }
   const chasePredBonus = inChaseSpot && (tackle.id === 'spinning' || baitId === 'livebait');
   const nearChumSpot = getChumNear(game, game.bobberX || game.castTargetX, game.bobberY || game.castTargetY);
   const nearChumModel = nearChumSpot ? getChumModel(nearChumSpot.chumId) : null;
@@ -452,6 +478,7 @@ function rollBiteFish(game) {
   if (chasePredBonus) sizeExp *= 0.85;
   if (nearChumModel) sizeExp *= nearChumModel.sizeExpMult || 1.0;
   if ((game.rainbowTimer || 0) > 0) sizeExp *= 0.85;
+  if ((save.soupTrophyUntil || 0) > Date.now()) sizeExp *= 0.84;
   if ((game.catchStreak || 0) >= 5) sizeExp *= 0.86;
   else if ((game.catchStreak || 0) >= 3) sizeExp *= 0.93;
   const wRatio = Math.pow(Math.random(), sizeExp);
@@ -581,6 +608,60 @@ export function getBiteForecast(game) {
     pressureMm,
     top: scored.slice(0, 3),
   };
+}
+
+export function updateDuelBar(game) {
+  const bar = document.getElementById('duel-bar');
+  if (!bar) return;
+  const d = game.duel;
+  if (!d) {
+    bar.classList.add('hidden');
+    return;
+  }
+  bar.classList.remove('hidden');
+  const meLbl = document.getElementById('duel-me-lbl');
+  const botLbl = document.getElementById('duel-bot-lbl');
+  const tLbl = document.getElementById('duel-time-lbl');
+  const fill = document.getElementById('duel-tug-fill');
+  if (meLbl) meLbl.textContent = `Вы: ${d.playerKg.toFixed(2)} кг`;
+  if (botLbl) botLbl.textContent = `${d.botName}: ${d.botKg.toFixed(2)} кг`;
+  if (tLbl) {
+    const s = Math.max(0, Math.ceil(d.timeLeft));
+    tLbl.textContent = `${Math.floor(s / 60)}:${(s % 60) < 10 ? '0' : ''}${s % 60}`;
+  }
+  if (fill) {
+    const tot = d.playerKg + d.botKg;
+    const pct = tot <= 0.01 ? 50 : Math.max(8, Math.min(92, (d.playerKg / tot) * 100));
+    fill.style.width = `${pct.toFixed(1)}%`;
+  }
+}
+
+export function startDuel(game, stake) {
+  const { save } = game;
+  const cost = Number(stake) || 50;
+  if (save.coins < cost) {
+    showToast(game, `Недостаточно серебра для ставки ${cost} сер.`);
+    return false;
+  }
+  if (game.duel) {
+    showToast(game, 'Дуэль уже идёт!');
+    return false;
+  }
+  save.coins -= cost;
+  const botName = BOT_NAMES[Math.floor(Math.random() * BOT_NAMES.length)] || 'Соперник';
+  game.duel = {
+    stake: cost,
+    timeLeft: 90,
+    playerKg: 0,
+    botKg: 0,
+    botName,
+    nextBotCatchIn: 10 + Math.random() * 9,
+  };
+  persistSave(save);
+  updateHud(game);
+  updateDuelBar(game);
+  showToast(game, `⚔️ Дуэль 1 на 1 против ${botName}! Банк: ${cost * 2} сер. (90 сек)`);
+  return true;
 }
 
 export function startTournament(game, modeIndex) {
@@ -932,6 +1013,20 @@ export function onCatchSuccess(game, usedNet, openTrophyModal) {
   if (save.seasonPassPremium && (save.seasonPassClaimedPro || []).includes(1)) {
     baseXp = Math.max(baseXp + 1, Math.round(baseXp * 1.1));
   }
+  if ((save.soupXpUntil || 0) > Date.now()) {
+    baseXp = Math.max(baseXp + 1, Math.round(baseXp * 1.25));
+  }
+  if (fish.isBoss) {
+    const gRew = fish.bossGold || 3;
+    save.gold = (save.gold || 0) + gRew;
+    save.seasonPassXp = (save.seasonPassXp || 0) + 50;
+    if (!Array.isArray(save.defeatedBosses)) save.defeatedBosses = [];
+    if (!save.defeatedBosses.includes(loc.id)) save.defeatedBosses.push(loc.id);
+    game.bossEvent = null;
+    game.nextBossIn = 220 + Math.random() * 140;
+    addFloatingText(game, `🐉 МОНСТР ПОВЕРЖЕН! +${gRew} 🪙`, game.W * 0.5, game.H * 0.24, '#fbbf24');
+    showToast(game, `🐉 Легенда «${fish.name}» поймана! +${gRew} 🪙 золота и +50 очков Пасса!`);
+  }
   const tradeSkill = Math.min(20, save.skills?.trade || 0);
   if (tradeSkill > 0) {
     price = Math.round(price * (1 + tradeSkill * 0.02));
@@ -1022,6 +1117,12 @@ export function onCatchSuccess(game, usedNet, openTrophyModal) {
     }
     save.totalWeight = Number(((save.totalWeight || 0) + fish.weight).toFixed(2));
     save.baitUsage[baitObj.id] = (save.baitUsage[baitObj.id] || 0) + 1;
+
+    // Учёт улова в активной дуэли 1 на 1
+    if (game.duel) {
+      game.duel.playerKg += fish.weight;
+      updateDuelBar(game);
+    }
 
     // Учёт улова в активном турнире
     if (game.tournament) {
@@ -1411,6 +1512,37 @@ export function updateGame(game, dt, openTrophyModal) {
     if (game.chaseSwirl.timer <= 0) game.chaseSwirl = null;
   }
 
+  // Редкое событие «Замечен гигант!» (легендарный монстр локации на 3 минуты)
+  if (!isWinter) {
+    if (game.bossEvent) {
+      if (game.bossEvent.locId !== loc.id) {
+        game.bossEvent = null;
+      } else {
+        game.bossEvent.timer -= dt;
+        if (Math.random() < dt * 2.2) {
+          addRipple(game, game.bossEvent.x * game.W, game.bossEvent.y * game.H, 9);
+        }
+        if (game.bossEvent.timer <= 0) {
+          game.bossEvent = null;
+          showToast(game, 'Монстр ушёл на глубину...');
+        }
+      }
+    } else if (LOCATION_BOSSES[loc.id]) {
+      game.nextBossIn = (game.nextBossIn ?? 145) - dt;
+      if (game.nextBossIn <= 0) {
+        game.nextBossIn = 240 + Math.random() * 140;
+        const rawX = (0.26 + Math.random() * 0.48) * game.W;
+        const rawY = (0.50 + Math.random() * 0.18) * game.H;
+        const cl = clampToWater(game, rawX, rawY, 44, 24, 68);
+        const boss = LOCATION_BOSSES[loc.id];
+        game.bossEvent = { x: cl.x / Math.max(1, game.W), y: cl.y / Math.max(1, game.H), timer: 180, locId: loc.id, boss };
+        addSplash(game, cl.x, cl.y, 14, '#fde68a');
+        addRipple(game, cl.x, cl.y, 16);
+        showToast(game, `🐉 ЗАМЕЧЕН МОНСТР: «${boss.bossName}»! Кидайте в красный бурун (3 мин)!`);
+      }
+    }
+  }
+
   // Региональные водные обитатели (лебедь, бобёр, байкальская нерпа, кайман)
   const waterWildlifeByLoc = {
     bay: ['swan'],
@@ -1644,6 +1776,39 @@ export function updateGame(game, dt, openTrophyModal) {
       game.hotspot.x = 0.22 + Math.random() * 0.56;
       game.hotspot.y = 0.44 + Math.random() * 0.28;
       game.hotspot.depth = Number((2.4 + (0.78 - game.hotspot.y) * 14).toFixed(1));
+    }
+  }
+
+  // Обновление активной дуэли 1 на 1 (90 сек)
+  if (game.duel) {
+    const d = game.duel;
+    d.timeLeft -= dt;
+    d.nextBotCatchIn -= dt;
+    if (d.nextBotCatchIn <= 0) {
+      d.nextBotCatchIn = 11 + Math.random() * 11;
+      const locMult = (LOCATIONS[save.selectedLocation]?.mult || 1.0);
+      d.botKg += Number(((0.45 + Math.random() * 2.4) * Math.min(1.6, locMult)).toFixed(2));
+    }
+    if (d.timeLeft <= 0) {
+      const bank = d.stake * 2;
+      if (d.playerKg > d.botKg) {
+        save.coins += bank;
+        save.seasonPassXp = (save.seasonPassXp || 0) + 30;
+        tapticNotification('success', save.hapticsOn);
+        showToast(game, `⚔️ ПОБЕДА В ДУЭЛИ! (${d.playerKg.toFixed(2)} vs ${d.botKg.toFixed(2)} кг) +${bank} сер.!`);
+        addFloatingText(game, `⚔️ ПОБЕДА! +${bank} СЕР.`, game.W * 0.5, game.H * 0.34, '#4ade80');
+      } else if (Math.abs(d.playerKg - d.botKg) < 0.01) {
+        save.coins += d.stake;
+        showToast(game, `⚔️ Ничья в дуэли — ставка ${d.stake} сер. возвращена.`);
+      } else {
+        showToast(game, `⚔️ ${d.botName} победил (${d.botKg.toFixed(2)} vs ${d.playerKg.toFixed(2)} кг). Реванш?`);
+      }
+      game.duel = null;
+      persistSave(save);
+      updateHud(game);
+      updateDuelBar(game);
+    } else {
+      updateDuelBar(game);
     }
   }
 
@@ -2002,6 +2167,29 @@ export function updateGame(game, dt, openTrophyModal) {
 
     const counterDir = -game.dartDir;
     const isCountering = game.dartActive && game.playerTilt === counterDir;
+
+    // Фаза «Свечка!» у легендарного босса: прыжок из воды — нужно отпустить подмотку на секунду!
+    if (game.currentFish.isBoss) {
+      if ((game.bossCandleTimer || 0) > 0) {
+        game.bossCandleTimer -= dt;
+        if (game.isReeling) {
+          game.tension += dt * 30;
+        } else {
+          game.tension = Math.max(8, game.tension - dt * 18);
+          game.fishDist = Math.max(0.8, game.fishDist - dt * 1.1);
+        }
+        if (ui.hintPill) ui.hintPill.textContent = '⚡ СВЕЧКА! Отпустите «ТЯНУТЬ» на секунду!';
+      } else {
+        game.bossCandleCd = (game.bossCandleCd || 4.5) - dt;
+        if (game.bossCandleCd <= 0) {
+          game.bossCandleCd = 4.8 + Math.random() * 2.5;
+          game.bossCandleTimer = 1.35;
+          addSplash(game, game.bobberX, game.bobberY, 16, '#fef08a');
+          triggerShake(game, 6, 0.25);
+          addFloatingText(game, '⚡ СВЕЧКА! ОТПУСТИТЕ!', game.bobberX, game.bobberY - 28, '#f87171');
+        }
+      }
+    }
 
     if (ui.btnTiltLeft) {
       ui.btnTiltLeft.classList.toggle('counter-pulse', game.dartActive && counterDir < 0);

@@ -4976,6 +4976,62 @@ body.in-vk #app {
   justify-content: center;
 }
 
+/* ===== ЖИВАЯ ПОЛОСА ДУЭЛИ 1 НА 1 ===== */
+.duel-bar {
+  position: absolute;
+  top: 66px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(312px, 84vw);
+  z-index: 25;
+  padding: 6px 10px 7px;
+  border-radius: 12px;
+  background: rgba(15, 23, 42, 0.88);
+  border: 1.5px solid rgba(251, 191, 36, 0.65);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.42);
+  pointer-events: none;
+}
+
+.duel-bar-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #e2e8f0;
+  margin-bottom: 5px;
+}
+
+.duel-time {
+  padding: 1px 7px;
+  border-radius: 99px;
+  background: rgba(217, 119, 6, 0.28);
+  color: #fde68a;
+  font-weight: 900;
+}
+
+.duel-tug-track {
+  height: 8px;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #ef4444, #b91c1c);
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.duel-tug-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #16a34a, #4ade80);
+  transition: width 0.35s ease;
+}
+
+.duel-stake-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-top: 6px;
+}
+
 .wheel-sub-note {
   margin-top: 7px;
   text-align: center;

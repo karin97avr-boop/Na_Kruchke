@@ -340,3 +340,14 @@ export const NPC_LINES = [
   'Зимой бури лунку тапом по льду!',
   'Отпустишь рыбу — получишь больше опыта!',
 ];
+
+export const LOCATION_BOSSES = {
+  bay: { id: 'catfish', bossName: 'Старый Дед-Сом', weight: 38.5, morph: 'golden', goldReward: 3, str: 1.95 },
+  river: { id: 'pike', bossName: 'Призрак Омута', weight: 18.4, morph: 'albino', goldReward: 3, str: 1.85 },
+  lake: { id: 'carp', bossName: 'Зеркальный Царь', weight: 28.6, morph: 'golden', goldReward: 3, str: 1.95 },
+  mountain: { id: 'trout', bossName: 'Радужный Владыка', weight: 11.8, morph: 'scar', goldReward: 3, str: 1.85 },
+  nightpond: { id: 'catfish', bossName: 'Ночной Левиафан', weight: 46.2, morph: 'scar', goldReward: 3, str: 2.1 },
+  karelia: { id: 'salmon', bossName: 'Ладожский Король', weight: 24.5, morph: 'golden', goldReward: 3, str: 2.05 },
+  baikal: { id: 'taimen', bossName: 'Царь-Таймень', weight: 42.0, morph: 'scar', goldReward: 3, str: 2.15 },
+  amazon: { id: 'arapaima', bossName: 'Древняя Арапайма', weight: 92.0, morph: 'golden', goldReward: 3, str: 2.3 },
+};

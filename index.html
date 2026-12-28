@@ -81,6 +81,16 @@
       <div id="wi-warn" class="wi-warn hidden">Поплавок лежит</div>
     </div>
     <button id="tourney-pill" type="button" class="tourney-pill glass-panel hidden"></button>
+    <div id="duel-bar" class="duel-bar glass-panel hidden">
+      <div class="duel-bar-head">
+        <span id="duel-me-lbl">Вы: 0.00 кг</span>
+        <span id="duel-time-lbl" class="duel-time">1:30</span>
+        <span id="duel-bot-lbl">Соперник: 0.00 кг</span>
+      </div>
+      <div class="duel-tug-track">
+        <div id="duel-tug-fill" class="duel-tug-fill" style="width:50%;"></div>
+      </div>
+    </div>
     <button id="rodpod-pill" type="button" class="rodpod-pill glass-panel hidden"><img class="pill-bell-icon" src="./ui/icons/bell.png" alt="" /><span>Поставить донку</span></button>
     <div id="toast" class="toast glass-panel hidden"></div>
 
@@ -750,6 +760,20 @@
         </div>
         <div id="cat-modal-desc" class="cat-modal-desc">Угостите Рыжика мелкой рыбкой из садка (1 раз в день), и он подарит «Кошачью удачу»: +15% к скорости клёва на 15 минут!</div>
         <div id="cat-modal-actions" style="display:flex;flex-direction:column;gap:8px;margin-top:8px;"></div>
+      </div>
+    </div>
+
+    <!-- МОДАЛКА КОТЕЛКА (РЫБАЦКАЯ УХА) -->
+    <div id="soup-modal" class="modal-backdrop hidden">
+      <div class="modal-card journal-modal cat-modal">
+        <div class="journal-head">
+          <div class="journal-title-wrap">
+            <h2 class="journal-title">🍲 Котелок рыболова</h2>
+            <span id="soup-keep-pill" class="journal-coins-pill">Садок: 0</span>
+          </div>
+          <button type="button" class="journal-close" data-close="soup-modal" aria-label="Закрыть">✕</button>
+        </div>
+        <div id="soup-content" class="journal-scroll" style="display:flex;flex-direction:column;gap:8px;"></div>
       </div>
     </div>
 

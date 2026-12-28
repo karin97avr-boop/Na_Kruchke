@@ -957,6 +957,25 @@ export function renderFrame(ctx, game) {
         ctx.fillStyle = `rgba(241, 245, 255, ${(tw * 0.8).toFixed(2)})`;
         ctx.fillRect((s * 97) % W, (s * 43) % (hY * 0.68), 1.6, 1.6);
       }
+
+      // Серебристая лунная дорожка на тёмной воде ночью
+      if (!isWinter) {
+        const moonX = W * 0.74;
+        ctx.save();
+        ctx.globalCompositeOperation = 'screen';
+        for (let m = 0; m < 16; m++) {
+          const mf = m / 16;
+          const my = hY + 8 + mf * (H - hY - 56);
+          const mw = 14 + mf * 54 + Math.sin(elapsed * 2.4 + m * 1.1) * 6;
+          const mx = moonX + Math.sin(elapsed * 1.3 + m * 0.9) * (4 + mf * 9);
+          const ma = (0.24 - mf * 0.14) * (0.72 + 0.28 * Math.sin(elapsed * 3.1 + m));
+          ctx.fillStyle = `rgba(226, 232, 240, ${Math.max(0.02, ma).toFixed(3)})`;
+          ctx.beginPath();
+          ctx.ellipse(mx, my, mw * 0.5, 1.8 + mf * 1.6, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
     } else if (isSunset) {
       // Тёплое закатное освещение без искусственных полосок
       const sunsetGrad = ctx.createLinearGradient(0, 0, 0, H);
@@ -1065,6 +1084,33 @@ export function renderFrame(ctx, game) {
           ctx.stroke();
           ctx.restore();
         }
+      }
+
+      if (game.bossEvent && game.bossEvent.locId === loc.id) {
+        const bx = game.bossEvent.x * W;
+        const by = game.bossEvent.y * H;
+        const bp1 = (elapsed * 1.15) % 1;
+        const bp2 = (elapsed * 1.15 + 0.5) % 1;
+        ctx.save();
+        ctx.strokeStyle = `rgba(239, 68, 68, ${(0.88 * (1 - bp1)).toFixed(2)})`;
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.ellipse(bx, by, 14 + bp1 * 42, 6 + bp1 * 17, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.strokeStyle = `rgba(251, 191, 36, ${(0.78 * (1 - bp2)).toFixed(2)})`;
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.ellipse(bx, by, 12 + bp2 * 34, 5 + bp2 * 13, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(127, 29, 29, 0.85)';
+        ctx.beginPath();
+        ctx.roundRect(bx - 52, by - 30, 104, 16, 8);
+        ctx.fill();
+        ctx.fillStyle = '#fef08a';
+        ctx.font = '800 9.5px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`🐉 ${game.bossEvent.boss.bossName}`, bx, by - 19);
+        ctx.restore();
       }
 
       if (game.chaseSwirl) {
@@ -1282,6 +1328,33 @@ export function renderFrame(ctx, game) {
         ctx.strokeStyle = `rgba(134, 239, 172, ${(alpha * 0.5).toFixed(2)})`;
         ctx.lineWidth = 1.2;
         ctx.stroke();
+      }
+
+      if (game.bossEvent && game.bossEvent.locId === loc.id) {
+        const bx = game.bossEvent.x * W;
+        const by = game.bossEvent.y * H;
+        const bp1 = (elapsed * 1.15) % 1;
+        const bp2 = (elapsed * 1.15 + 0.5) % 1;
+        ctx.save();
+        ctx.strokeStyle = `rgba(239, 68, 68, ${(0.88 * (1 - bp1)).toFixed(2)})`;
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.ellipse(bx, by, 14 + bp1 * 42, 6 + bp1 * 17, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.strokeStyle = `rgba(251, 191, 36, ${(0.78 * (1 - bp2)).toFixed(2)})`;
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.ellipse(bx, by, 12 + bp2 * 34, 5 + bp2 * 13, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(127, 29, 29, 0.85)';
+        ctx.beginPath();
+        ctx.roundRect(bx - 52, by - 30, 104, 16, 8);
+        ctx.fill();
+        ctx.fillStyle = '#fef08a';
+        ctx.font = '800 9.5px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`🐉 ${game.bossEvent.boss.bossName}`, bx, by - 19);
+        ctx.restore();
       }
 
       if (game.chaseSwirl) {
@@ -1703,8 +1776,70 @@ export function renderFrame(ctx, game) {
           -bw / 2, -aboveH, bw, aboveH
         );
         ctx.restore();
+
+        // Ночной неоново-зелёный светлячок на антенке поплавка + отражение в воде
+        if (isNight) {
+          const tipX = bx + Math.sin(physAngle) * (aboveH - 2);
+          const tipY = by + 1 - Math.cos(physAngle) * (aboveH - 2);
+          const glowPulse = 0.85 + 0.15 * Math.sin(elapsed * 6);
+          ctx.save();
+          ctx.globalCompositeOperation = 'screen';
+          const gg = ctx.createRadialGradient(tipX, tipY, 1, tipX, tipY, 16);
+          gg.addColorStop(0, `rgba(134, 239, 172, ${(0.95 * glowPulse).toFixed(2)})`);
+          gg.addColorStop(0.4, `rgba(74, 222, 128, ${(0.45 * glowPulse).toFixed(2)})`);
+          gg.addColorStop(1, 'rgba(74, 222, 128, 0)');
+          ctx.fillStyle = gg;
+          ctx.beginPath();
+          ctx.arc(tipX, tipY, 16, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#dcfce7';
+          ctx.beginPath();
+          ctx.arc(tipX, tipY, 2.4, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Отражение светлячка на тёмной воде
+          const rg = ctx.createRadialGradient(bx, by + 8, 1, bx, by + 10, 15);
+          rg.addColorStop(0, `rgba(74, 222, 128, ${(0.42 * glowPulse).toFixed(2)})`);
+          rg.addColorStop(1, 'rgba(74, 222, 128, 0)');
+          ctx.fillStyle = rg;
+          ctx.beginPath();
+          ctx.ellipse(bx, by + 10, 15, 6, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
       }
     }
+  }
+
+  // Ночной луч налобного фонаря при подсечке и вываживании
+  if (isNight && (game.state === 'fighting' || game.state === 'bite')) {
+    const lx = game.bobberX;
+    const ly = game.bobberY;
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    const cone = ctx.createLinearGradient(W * 0.5, H, lx, ly);
+    cone.addColorStop(0, 'rgba(254, 249, 195, 0.02)');
+    cone.addColorStop(0.65, 'rgba(254, 249, 195, 0.13)');
+    cone.addColorStop(1, 'rgba(254, 249, 195, 0.22)');
+    ctx.fillStyle = cone;
+    ctx.beginPath();
+    ctx.moveTo(W * 0.5 - 12, H);
+    ctx.lineTo(W * 0.5 + 12, H);
+    ctx.lineTo(lx + 46, ly - 10);
+    ctx.lineTo(lx - 46, ly - 10);
+    ctx.closePath();
+    ctx.fill();
+
+    const spot = ctx.createRadialGradient(lx, ly, 4, lx, ly, 58);
+    spot.addColorStop(0, 'rgba(254, 252, 232, 0.28)');
+    spot.addColorStop(0.6, 'rgba(254, 243, 199, 0.10)');
+    spot.addColorStop(1, 'rgba(254, 243, 199, 0)');
+    ctx.fillStyle = spot;
+    ctx.beginPath();
+    ctx.ellipse(lx, ly, 58, 30, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
   }
 
   drawPlayerRod(ctx, game, rod, isNight);
@@ -2141,6 +2276,121 @@ export function renderFrame(ctx, game) {
       ctx.drawImage(catImg, -cw * 0.5, -ch, cw, ch);
       ctx.restore();
       game.shoreCatBounds = { x: cx - cw * 0.45, y: cy - ch, w: cw * 0.9, h: ch };
+    }
+  }
+
+  // Подводная камера (Picture-in-Picture) при подходе рыбы, пробе и поклёвке
+  {
+    const camFish = game.state === 'bite'
+      ? (game.pendingBiteFish || game.approachingFish)
+      : (game.state === 'waiting' && ((game.waitTimer || 99) < 4.5 || (game.nibbleTimer || 0) > 0)
+        ? game.approachingFish
+        : null);
+    const showCam = Boolean(camFish && !camFish.isSpecial && !isWinter);
+    game._uwCamAlpha = (game._uwCamAlpha || 0) + ((showCam ? 1 : 0) - (game._uwCamAlpha || 0)) * 0.14;
+    if (game._uwCamAlpha > 0.04 && (camFish || game._lastCamFish)) {
+      if (camFish) game._lastCamFish = camFish;
+      const cf = camFish || game._lastCamFish;
+      const R = 50;
+      const cx = W - R - 16;
+      const cy = Math.max(150, hY + R + 16);
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, Math.min(1, game._uwCamAlpha));
+
+      // Круглая линза с клиппингом
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, R, 0, Math.PI * 2);
+      ctx.clip();
+
+      // Подводная толща воды
+      const uwGrad = ctx.createLinearGradient(cx, cy - R, cx, cy + R);
+      uwGrad.addColorStop(0, isNight ? '#0a2234' : '#134e5e');
+      uwGrad.addColorStop(0.55, isNight ? '#061522' : '#0b3544');
+      uwGrad.addColorStop(1, '#04121b');
+      ctx.fillStyle = uwGrad;
+      ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
+
+      // Лучи света сверху в толще воды
+      if (!isNight) {
+        ctx.fillStyle = 'rgba(186, 230, 253, 0.11)';
+        for (let r = 0; r < 3; r++) {
+          const rx = cx - 28 + r * 26 + Math.sin(elapsed * 0.9 + r) * 4;
+          ctx.beginPath();
+          ctx.moveTo(rx, cy - R);
+          ctx.lineTo(rx + 12, cy - R);
+          ctx.lineTo(rx - 8, cy + R);
+          ctx.lineTo(rx - 22, cy + R);
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
+
+      // Подводные пузырьки
+      ctx.fillStyle = 'rgba(224, 242, 254, 0.35)';
+      for (let b = 0; b < 5; b++) {
+        const bp = (elapsed * 0.35 + b * 0.21) % 1;
+        const bx = cx - 32 + ((b * 23) % 64) + Math.sin(elapsed * 2 + b) * 3;
+        const by = cy + R - bp * (R * 2);
+        ctx.beginPath();
+        ctx.arc(bx, by, 1.2 + (b % 2) * 0.7, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Леска и наживка в центре камеры
+      const hookX = cx - 8;
+      const hookY = cy + 2 + Math.sin(elapsed * 2.6) * 2.5 + (game.state === 'bite' ? Math.sin(elapsed * 22) * 4 : 0);
+      ctx.strokeStyle = 'rgba(226, 232, 240, 0.65)';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.moveTo(hookX, cy - R);
+      ctx.lineTo(hookX, hookY - 4);
+      ctx.stroke();
+
+      const baitImg = getCachedImage(`./baits/${save.selectedBait || 'worm'}.png`);
+      if (baitImg && baitImg.naturalWidth > 0) {
+        const bs = 18;
+        const sc = Math.min(bs / baitImg.naturalWidth, bs / baitImg.naturalHeight);
+        const bw = baitImg.naturalWidth * sc;
+        const bh = baitImg.naturalHeight * sc;
+        ctx.drawImage(baitImg, hookX - bw * 0.5, hookY - bh * 0.5, bw, bh);
+      }
+
+      // Живая рыба подплывает к наживке, пробует и хватает!
+      let fishOffX = 46;
+      let fishOffY = 6;
+      if (game.state === 'bite') {
+        fishOffX = 6 + Math.sin(elapsed * 24) * 3;
+        fishOffY = Math.cos(elapsed * 18) * 3;
+      } else if ((game.nibbleTimer || 0) > 0) {
+        fishOffX = 16 + Math.sin(elapsed * 7.5) * 6;
+        fishOffY = Math.sin(elapsed * 4.5) * 3;
+      } else {
+        const apprFrac = Math.max(0, Math.min(1, 1 - (game.waitTimer || 0) / 4.5));
+        fishOffX = 58 - apprFrac * 34;
+        fishOffY = 8 - apprFrac * 5 + Math.sin(elapsed * 3) * 2;
+      }
+      ctx.save();
+      ctx.translate(hookX + fishOffX, hookY + fishOffY);
+      drawRealisticFish(ctx, cf.id, 0, 0, 0.42, true, Math.sin(elapsed * (game.state === 'bite' ? 18 : 6)) * 0.25, cf.morph || 'normal', false);
+      ctx.restore();
+
+      // Подпись внизу линзы
+      ctx.fillStyle = 'rgba(4, 15, 24, 0.68)';
+      ctx.fillRect(cx - R, cy + R - 16, R * 2, 16);
+      ctx.fillStyle = game.state === 'bite' ? '#fde047' : '#bae6fd';
+      ctx.font = '800 8.5px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(game.state === 'bite' ? 'ПОКЛЁВКА!' : 'ПОД ВОДОЙ', cx, cy + R - 5);
+      ctx.restore();
+
+      // Латунный обод объектива камеры
+      ctx.strokeStyle = game.state === 'bite' ? '#fbbf24' : 'rgba(217, 166, 78, 0.85)';
+      ctx.lineWidth = game.state === 'bite' ? 3 : 2.2;
+      ctx.beginPath();
+      ctx.arc(cx, cy, R, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
     }
   }
 
