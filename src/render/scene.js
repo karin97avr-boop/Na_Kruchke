@@ -937,6 +937,14 @@ export function renderFrame(ctx, game) {
     const mag = game.shakeAmp * (game.shakeTime / 0.35);
     ctx.translate((Math.random() - 0.5) * mag * 2, (Math.random() - 0.5) * mag * 2);
   }
+  const zoom = game.camZoom || 1;
+  if (zoom > 1.001) {
+    const fx = (game.camFocusX ?? 0.5) * W;
+    const fy = (game.camFocusY ?? 0.55) * H;
+    ctx.translate(fx, fy);
+    ctx.scale(zoom, zoom);
+    ctx.translate(-fx, -fy);
+  }
 
   const bgImg = getCachedImage(loc.bgImage);
 
@@ -2420,4 +2428,16 @@ export function renderFrame(ctx, game) {
   }
 
   ctx.restore();
+
+  // Лёгкая кинематографичная виньетка при микро-зуме на поклёвке
+  if ((game.camZoom || 1) > 1.004) {
+    const vz = Math.min(1, ((game.camZoom || 1) - 1) / 0.075);
+    const vig = ctx.createRadialGradient(W * 0.5, H * 0.52, W * 0.28, W * 0.5, H * 0.52, Math.max(W, H) * 0.72);
+    vig.addColorStop(0, 'rgba(0, 0, 0, 0)');
+    vig.addColorStop(1, `rgba(4, 10, 20, ${(vz * 0.28).toFixed(3)})`);
+    ctx.save();
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, W, H);
+    ctx.restore();
+  }
 }

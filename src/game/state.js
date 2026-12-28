@@ -278,6 +278,10 @@ export function createGameState(save, ui, sound) {
     bossCandleTimer: 0,
     bossCandleCd: 4.5,
     duel: null,
+    camZoom: 1,
+    camFocusX: 0.5,
+    camFocusY: 0.55,
+    hooksetZoomTimer: 0,
     guest: null,
     nextGuestIn: 6,
     jumpFish: null,
@@ -621,6 +625,14 @@ export function updateHud(game) {
   }
   if (homeCatBubble) {
     homeCatBubble.textContent = catLuckOn ? '💛' : (catFedToday ? '✨' : '🐟');
+  }
+
+  const noteBtn = el('btn-home-note');
+  if (noteBtn) {
+    const unread = save.oldManNoteDate !== todayStr;
+    noteBtn.classList.toggle('unread', unread);
+    const dot = el('home-note-dot');
+    if (dot) dot.classList.toggle('hidden', !unread);
   }
 
   const fcPill = el('friend-challenge-pill');

@@ -393,6 +393,11 @@
         <img id="home-cat-img" class="home-cat-img" src="./wildlife/cat_idle.png" alt="Кот Рыжик" />
       </button>
 
+      <button id="btn-home-note" type="button" class="home-note-btn" title="Записка старого рыбака">
+        <span class="home-note-ico" aria-hidden="true">📜</span>
+        <span id="home-note-dot" class="home-notif-dot hidden">!</span>
+      </button>
+
       <div class="home-top">
         <div id="btn-home-profile" class="home-profile glass-panel" role="button" tabindex="0" title="Открыть профиль">
           <div class="home-avatar-wrap">
@@ -774,6 +779,21 @@
           <button type="button" class="journal-close" data-close="soup-modal" aria-label="Закрыть">✕</button>
         </div>
         <div id="soup-content" class="journal-scroll" style="display:flex;flex-direction:column;gap:8px;"></div>
+      </div>
+    </div>
+
+    <!-- МОДАЛКА ЗАПИСКИ СТАРОГО РЫБАКА -->
+    <div id="oldman-note-modal" class="modal-backdrop hidden">
+      <div class="modal-card journal-modal cat-modal">
+        <div class="journal-head">
+          <div class="journal-title-wrap">
+            <h2 class="journal-title">📜 Записка рыбака</h2>
+            <span id="oldman-note-pill" class="journal-coins-pill">Совет дня</span>
+          </div>
+          <button type="button" class="journal-close" data-close="oldman-note-modal" aria-label="Закрыть">✕</button>
+        </div>
+        <div id="oldman-note-body" class="oldman-note-body"></div>
+        <div id="oldman-note-actions" style="display:flex;flex-direction:column;gap:7px;margin-top:8px;"></div>
       </div>
     </div>
 

@@ -4115,6 +4115,59 @@ export function createUIController(game, showErrorBanner) {
       openModal(el('cat-modal'));
     }
 
+    function openOldManNoteModal() {
+      const { save } = game;
+      const today = getTodayStr();
+      const body = el('oldman-note-body');
+      const actions = el('oldman-note-actions');
+      const pill = el('oldman-note-pill');
+      if (!body || !actions) return;
+
+      const unlockedLocIds = save.unlockedLocations.map((i) => LOCATIONS[i]?.id).filter(Boolean);
+      const fodSp = FISH_SPECIES.find((f) => f.id === save.fishOfDay && f.locs.some((l) => unlockedLocIds.includes(l)))
+        || FISH_SPECIES.find((f) => f.locs.some((l) => unlockedLocIds.includes(l)))
+        || FISH_SPECIES[0];
+      const locObj = LOCATIONS.find((l) => unlockedLocIds.includes(l.id) && fodSp.locs.includes(l.id)) || LOCATIONS[0];
+      const beh = formatFishBehaviorSummary(fodSp.id);
+      const bestBait = BAITS[fodSp.baits[fodSp.baits.length - 1]]?.name || 'Червь';
+      const alreadyClaimed = save.oldManNoteDate === today;
+
+      if (pill) pill.textContent = alreadyClaimed ? 'Прочитано' : '+20 сер.';
+      body.innerHTML =
+        `<p style="margin:0 0 6px;">«Доброго дня, рыболов! По моим приметам, сегодня отлично пойдёт <strong>${fodSp.name}</strong> на водоёме <strong>${locObj.name}</strong>.</p>` +
+        `<p style="margin:0 0 6px;">Ставь <strong>${bestBait}</strong>, горизонт — <strong>${beh.depthLabel.toLowerCase()}</strong> (${beh.timesLabel.toLowerCase()}). Поклёвка: ${beh.biteLabel.toLowerCase()}.</p>` +
+        `<p style="margin:0;color:#78350f;">А если пойдёт дождь с грозой — жди выхода крупного сома и щуки, а после дождя лови под радугой!»</p>`;
+
+      actions.innerHTML =
+        (!alreadyClaimed
+          ? `<button type="button" id="btn-note-claim" class="btn daily-claim-btn" style="width:100%;">Забрать наводку (+20 ${SILVER_ICO})</button>`
+          : '') +
+        `<button type="button" id="btn-note-equip" class="btn shop-equip-btn" style="width:100%;">🎯 Подобрать снасть под «${fodSp.name}»</button>`;
+
+      const claimBtn = el('btn-note-claim');
+      if (claimBtn) {
+        claimBtn.addEventListener('click', () => {
+          save.oldManNoteDate = today;
+          save.coins += 20;
+          persistSave(save);
+          game.sound.playCatch();
+          updateHud(game);
+          openOldManNoteModal();
+          showToast(game, '📜 Совет дня прочитан! +20 серебра.');
+        });
+      }
+      const eqBtn = el('btn-note-equip');
+      if (eqBtn) {
+        eqBtn.addEventListener('click', () => {
+          closeModal(el('oldman-note-modal'));
+          equipOptimalSetupForSpecies(fodSp);
+          enterWaterFromHome();
+        });
+      }
+      openModal(el('oldman-note-modal'));
+    }
+
+    bindClick('btn-home-note', openOldManNoteModal);
     bindClick('btn-home-cat', openCatModal);
     bindClick('btn-home-wheel', openWheelModal);
     bindClick('btn-wheel-spin', handleWheelSpinClick);

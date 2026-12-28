@@ -66,6 +66,7 @@ export function createDefaultSave() {
     defeatedBosses: [],
     soupXpUntil: 0,
     soupTrophyUntil: 0,
+    oldManNoteDate: '',
     starterBaitsMigrated: true,
     tackleIndex: 0,
     dragIndex: 1,
@@ -196,6 +197,7 @@ export function normalizeSave(rawObj) {
   if (!Array.isArray(save.defeatedBosses)) save.defeatedBosses = [];
   if (typeof save.soupXpUntil !== 'number') save.soupXpUntil = 0;
   if (typeof save.soupTrophyUntil !== 'number') save.soupTrophyUntil = 0;
+  if (typeof save.oldManNoteDate !== 'string') save.oldManNoteDate = '';
   if (!Array.isArray(save.bagHistory)) save.bagHistory = [];
   if (!Array.isArray(save.keepnet)) save.keepnet = [];
   if (!Array.isArray(save.marketDemand)) save.marketDemand = [];

@@ -857,6 +857,7 @@ export function hookFish(game) {
 
   game.state = 'fighting';
   game.hooksetJerkTimer = 0.28;
+  game.hooksetZoomTimer = 1.25;
   game.rodBendVel = 6.5; // Пружинный импульс бланка при подсечке
   game.fishDist = Math.max(2.2, (game.fishDist || game.maxDist) * (game.perfectHookset ? 0.88 : 1.0));
   game.maxDist = Math.max(game.maxDist, game.fishDist);
@@ -1319,6 +1320,15 @@ export function updateGame(game, dt, openTrophyModal) {
   game.timeCycle = (game.timeCycle + dt / 480) % 1;
   if (game.castWhipTimer > 0) game.castWhipTimer = Math.max(0, game.castWhipTimer - dt);
   if (game.hooksetJerkTimer > 0) game.hooksetJerkTimer = Math.max(0, game.hooksetJerkTimer - dt);
+  if (game.hooksetZoomTimer > 0) game.hooksetZoomTimer = Math.max(0, game.hooksetZoomTimer - dt);
+
+  // Плавный кинематографичный микро-зум камеры на точку поклёвки и подсечки
+  const targetZoom = game.state === 'bite' ? 1.075 : (game.hooksetZoomTimer > 0 ? 1.05 : 1.0);
+  const tgtFx = targetZoom > 1.005 && game.W > 0 ? Math.max(0.2, Math.min(0.8, game.bobberX / game.W)) : 0.5;
+  const tgtFy = targetZoom > 1.005 && game.H > 0 ? Math.max(0.35, Math.min(0.75, game.bobberY / game.H)) : 0.55;
+  game.camZoom = (game.camZoom || 1) + (targetZoom - (game.camZoom || 1)) * Math.min(1, dt * 5.2);
+  game.camFocusX = (game.camFocusX ?? 0.5) + (tgtFx - (game.camFocusX ?? 0.5)) * Math.min(1, dt * 5.5);
+  game.camFocusY = (game.camFocusY ?? 0.55) + (tgtFy - (game.camFocusY ?? 0.55)) * Math.min(1, dt * 5.5);
 
   // Вращение шпули катушки и лёгкий статус трещотки
   const activeDrag = DRAG_LEVELS[save.dragIndex] || DRAG_LEVELS[1];

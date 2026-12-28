@@ -5032,6 +5032,44 @@ body.in-vk #app {
   margin-top: 6px;
 }
 
+/* ===== ЗАПИСКА СТАРОГО РЫБАКА В ИЗБЕ ===== */
+.home-note-btn {
+  position: absolute;
+  right: 17%;
+  bottom: 204px;
+  z-index: 4;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(251, 191, 36, 0.58);
+  background: radial-gradient(circle at 35% 30%, rgba(120, 72, 24, 0.9), rgba(45, 24, 8, 0.88));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45);
+}
+
+.home-note-btn.unread {
+  animation: tutPulseRing 2s ease-in-out infinite;
+}
+
+.home-note-ico {
+  font-size: 20px;
+  line-height: 1;
+}
+
+.oldman-note-body {
+  padding: 11px 12px;
+  border-radius: 11px;
+  background: linear-gradient(180deg, #fffaf0, #f3e4c2);
+  border: 1.5px solid rgba(138, 102, 54, 0.42);
+  color: #3a230b;
+  font-size: 12.5px;
+  line-height: 1.45;
+  font-weight: 700;
+}
+
 .wheel-sub-note {
   margin-top: 7px;
   text-align: center;
