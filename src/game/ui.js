@@ -53,6 +53,8 @@ import {
   addVkToHomeScreen,
   allowVkNotifications,
   joinVkCommunity,
+  parseIncomingChallenge,
+  shareVkChallenge,
   shareVkStory,
   shareVkWallPost,
   showVkInviteBox,
@@ -412,18 +414,23 @@ export function createUIController(game, showErrorBanner) {
     const shareRow = el('catch-share-row');
     const shareBtn = el('btn-catch-share');
     const storyBtn = el('btn-catch-story');
+    const chalBtn = el('btn-catch-challenge');
     if (shareRow) {
       const canShare = !isGuide && !entry.isSpecial && (entry.isTrophy || entry.isNewRecord || isFromBag);
       shareRow.classList.toggle('hidden', !canShare);
+      if (chalBtn) chalBtn.classList.toggle('hidden', !canShare);
       if (canShare) {
         const d = new Date();
         const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
         const hasBonus = game.save.lastShareRewardDate !== today;
+        const hasChalBonus = game.save.lastChallengeShareDate !== today;
         const wallSvg = '<svg class="share-btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>';
         const storySvg = '<svg class="share-btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>';
         const bonusHtml = hasBonus ? `<span class="share-bonus-pill">+50 ${SILVER_ICO}</span>` : '';
+        const chalBonusHtml = hasChalBonus ? `<span class="share-bonus-pill">+50 ${SILVER_ICO}</span>` : '';
         if (shareBtn) shareBtn.innerHTML = `${wallSvg}<span>На стену</span>${bonusHtml}`;
         if (storyBtn) storyBtn.innerHTML = `${storySvg}<span>История</span>${bonusHtml}`;
+        if (chalBtn) chalBtn.innerHTML = `<span>⚔️ Вызвать друга побить рекорд</span>${chalBonusHtml}`;
       }
     }
 
@@ -3013,6 +3020,61 @@ export function createUIController(game, showErrorBanner) {
       }
       grantShareDailyBonus('Трофей опубликован в Истории ВК!');
     });
+
+    bindClick('btn-catch-challenge', async () => {
+      const entry = game.lastCaughtFish;
+      if (!entry || entry.isGuide || entry.isSpecial) return;
+      const fromName = (game.vkUser && game.vkUser.name) || 'Рыболов';
+      const res = await shareVkChallenge({
+        fishId: entry.id,
+        fishName: entry.name,
+        weight: entry.weight,
+        locName: entry.locName,
+        fromName,
+      });
+      if (!res.ok) {
+        showToast(game, res.reason || 'Не удалось создать ссылку вызова');
+        return;
+      }
+      const today = getTodayStr();
+      let bonusMsg = '';
+      if (game.save.lastChallengeShareDate !== today) {
+        game.save.lastChallengeShareDate = today;
+        game.save.coins += 50;
+        persistSave(game.save);
+        updateHud(game);
+        bonusMsg = ' (+50 сер.!)';
+      }
+      const cBtn = el('btn-catch-challenge');
+      if (cBtn) cBtn.innerHTML = '<span>⚔️ Вызвать друга побить рекорд</span>';
+      showToast(
+        game,
+        res.mode === 'clipboard'
+          ? `⚔️ Ссылка-вызов скопирована! Отправьте другу${bonusMsg}`
+          : `⚔️ Вызов отправлен другу в ВК!${bonusMsg}`
+      );
+    });
+
+    bindClick('btn-friend-challenge-close', () => {
+      game.save.friendChallenge = null;
+      persistSave(game.save);
+      updateHud(game);
+    });
+
+    // Обработка входящего вызова от друга по ссылке (#ch=...)
+    const incomingChallenge = parseIncomingChallenge();
+    if (incomingChallenge) {
+      const sp = FISH_SPECIES.find((f) => f.id === incomingChallenge.fishId);
+      const alreadyDone = (game.save.completedChallenges || []).includes(incomingChallenge.id);
+      if (sp && !alreadyDone) {
+        game.save.friendChallenge = incomingChallenge;
+        persistSave(game.save);
+        updateHud(game);
+        setTimeout(() => {
+          showToast(game, `⚔️ Вызов от ${incomingChallenge.fromName}: поймайте «${sp.name}» > ${incomingChallenge.targetWeight.toFixed(2)} кг за +100 сер.!`);
+        }, 700);
+      }
+    }
     bindClick('btn-confirm-leave-tourney', () => {
       closeModal(el('leave-tourney-modal'));
       game.tournament = null;

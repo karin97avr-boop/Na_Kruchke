@@ -1007,6 +1007,19 @@ export function onCatchSuccess(game, usedNet, openTrophyModal) {
     if (!save.tutorialDone && (save.tutorialStep || 0) <= 1) {
       save.tutorialStep = 2;
     }
+
+    // Проверка личного вызова от друга по ссылке
+    const fc = save.friendChallenge;
+    if (fc && fish.id === fc.fishId && fish.weight > fc.targetWeight) {
+      if (!Array.isArray(save.completedChallenges)) save.completedChallenges = [];
+      if (!save.completedChallenges.includes(fc.id)) save.completedChallenges.push(fc.id);
+      save.friendChallenge = null;
+      save.coins += 100;
+      save.seasonPassXp = (save.seasonPassXp || 0) + 25;
+      tapticNotification('success', save.hapticsOn);
+      addFloatingText(game, '⚔️ ВЫЗОВ ПОБИТ! +100 СЕР.', game.W * 0.5, game.H * 0.28, '#fbbf24');
+      showToast(game, `⚔️ Вы побили рекорд ${fc.fromName} (${fc.targetWeight.toFixed(2)} кг)! +100 сер. и +25 очков Пасса!`);
+    }
     save.totalWeight = Number(((save.totalWeight || 0) + fish.weight).toFixed(2));
     save.baitUsage[baitObj.id] = (save.baitUsage[baitObj.id] || 0) + 1;
 

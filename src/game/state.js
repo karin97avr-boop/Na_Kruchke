@@ -617,6 +617,17 @@ export function updateHud(game) {
   if (homeCatBubble) {
     homeCatBubble.textContent = catLuckOn ? '💛' : (catFedToday ? '✨' : '🐟');
   }
+
+  const fcPill = el('friend-challenge-pill');
+  const fcTxt = el('friend-challenge-text');
+  if (fcPill) {
+    const fc = save.friendChallenge;
+    fcPill.classList.toggle('hidden', !fc);
+    if (fc && fcTxt) {
+      const sp = FISH_SPECIES.find((f) => f.id === fc.fishId);
+      fcTxt.textContent = `⚔️ ${fc.fromName}: ${sp ? sp.name : fc.fishId} > ${Number(fc.targetWeight).toFixed(2)} кг (+100 сер.)`;
+    }
+  }
   if (ui.rodpodPill) {
     const showPod = !!save.hasRodPod && !isWinterSeason(game);
     ui.rodpodPill.classList.toggle('hidden', !showPod);

@@ -391,3 +391,65 @@ export async function joinVkCommunity(groupId = VK_COMMUNITY_GROUP_ID) {
     };
   }
 }
+
+export function buildChallengeLink({ fishId, weight, fromName }) {
+  const safeName = String(fromName || 'Друг').trim().slice(0, 18);
+  const wStr = Number(weight || 0).toFixed(2);
+  const payload = `ch=${encodeURIComponent(fishId)}:${wStr}:${encodeURIComponent(safeName)}`;
+  const inVk = typeof window !== 'undefined' && (window.location.search.includes('vk_app_id=') || Boolean(getBridge()));
+  if (inVk) {
+    return `https://vk.com/app54994712#${payload}`;
+  }
+  if (typeof window !== 'undefined') {
+    return `${window.location.origin}${window.location.pathname}#${payload}`;
+  }
+  return `https://vk.com/app54994712#${payload}`;
+}
+
+export async function shareVkChallenge({ fishId, fishName, weight, locName, fromName }) {
+  const link = buildChallengeLink({ fishId, weight, fromName });
+  const bridge = getBridge();
+  if (bridge) {
+    try {
+      const res = await bridge.send('VKWebAppShare', { link });
+      if (res) return { ok: true, mode: 'vk', link };
+    } catch {
+      // Fallback to clipboard below
+    }
+  }
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(link);
+      return { ok: true, mode: 'clipboard', link };
+    }
+  } catch {
+    // Ignore clipboard failure
+  }
+  return { ok: false, reason: 'Не удалось поделиться ссылкой вызова', link };
+}
+
+export function parseIncomingChallenge() {
+  if (typeof window === 'undefined') return null;
+  try {
+    const rawHash = (window.location.hash || '').replace(/^#/, '');
+    const rawSearch = (window.location.search || '').replace(/^\?/, '');
+    const combined = [rawHash, rawSearch].filter(Boolean).join('&');
+    const params = new URLSearchParams(combined);
+    const val = params.get('ch') || params.get('challenge');
+    if (!val) return null;
+    const parts = val.split(':');
+    if (parts.length < 2) return null;
+    const fishId = decodeURIComponent(parts[0] || '').trim();
+    const targetWeight = Number(parts[1]);
+    const fromName = decodeURIComponent(parts.slice(2).join(':') || 'Друг').trim().slice(0, 18) || 'Друг';
+    if (!fishId || !Number.isFinite(targetWeight) || targetWeight <= 0) return null;
+    return {
+      id: `${fishId}_${targetWeight.toFixed(2)}_${fromName}`,
+      fishId,
+      targetWeight: Number(targetWeight.toFixed(2)),
+      fromName,
+    };
+  } catch {
+    return null;
+  }
+}
