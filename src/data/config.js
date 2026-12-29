@@ -156,8 +156,8 @@ export const LOCATIONS = [
   { id: 'karelia', name: 'Карелия (Ладога)', cost: 1200, bonus: 'Лосось, Форель, Голец, Щука', mult: 2.35, bgImage: './locations/karelia.jpg', water: { top: 0.41, bot: 0.87, tl: 0.24, tr: 0.90, bl: 0.14, br: 0.88 } },
   { id: 'baikal', name: 'Озеро Байкал', cost: 1600, bonus: 'Омуль, Таймень, Голец, Налим', mult: 2.7, bgImage: './locations/baikal.jpg', water: { top: 0.44, bot: 0.86, tl: 0.28, tr: 0.92, bl: 0.18, br: 0.90 } },
   { id: 'amazon', name: 'Река Амазонка', cost: 2200, bonus: 'Арапайма, Павлиний окунь, Краснохвостый сом', mult: 3.1, bgImage: './locations/amazon.jpg', water: { top: 0.48, bot: 0.88, tl: 0.12, tr: 0.90, bl: 0.18, br: 0.90 } },
-  { id: 'volga', name: 'Дельта Волги', cost: 2900, bonus: 'Сазан, Толстолобик, Белуга, Сом', mult: 3.45, bgImage: './locations/volga.jpg', water: { top: 0.45, bot: 0.88, tl: 0.10, tr: 0.90, bl: 0.12, br: 0.88 } },
-  { id: 'fjord', name: 'Норвежский фьорд', cost: 3800, bonus: 'Треска, Палтус, Скумбрия, Лосось', mult: 3.9, bgImage: './locations/fjord.jpg', water: { top: 0.44, bot: 0.88, tl: 0.14, tr: 0.90, bl: 0.12, br: 0.90 } },
+  { id: 'volga', name: 'Дельта Волги', cost: 2900, bonus: 'Сазан, Толстолобик, Белуга, Сом', mult: 3.45, bgImage: './locations/volga.jpg', water: { top: 0.44, bot: 0.89, tl: 0.10, tr: 0.84, bl: 0.10, br: 0.86 } },
+  { id: 'fjord', name: 'Норвежский фьорд', cost: 3800, bonus: 'Треска, Палтус, Скумбрия, Лосось', mult: 3.9, bgImage: './locations/fjord.jpg', water: { top: 0.52, bot: 0.89, tl: 0.08, tr: 0.68, bl: 0.10, br: 0.90 } },
 ];
 
 export const RARITY = {
