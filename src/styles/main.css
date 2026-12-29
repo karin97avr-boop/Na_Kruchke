@@ -2118,6 +2118,7 @@ body.in-vk #app {
   padding: 6px 9px;
   margin: 0 2px 2px;
   max-height: min(205px, 30dvh);
+  overflow-x: hidden;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: thin;

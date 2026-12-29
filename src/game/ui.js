@@ -310,7 +310,7 @@ export function createUIController(game, showErrorBanner) {
           `<div class="guide-sec"><div class="guide-lbl">Любимые приманки</div><div class="guide-chips">${baitChips}</div></div>` +
           behaviorRows +
           `<div class="guide-tip">${getSpeciesTip(sp)}</div>` +
-          `<button type="button" id="btn-guide-equip" class="btn shop-buy-btn" style="width:100%;margin-top:4px;padding:7px 10px;font-size:11.5px;">🎯 Подобрать снасть под «${sp.name}»</button>`,
+          `<button type="button" id="btn-guide-equip" class="btn shop-buy-btn" style="width:100%;margin-top:4px;padding:7px 10px;font-size:11.5px;white-space:normal;line-height:1.2;">🎯 Подобрать снасть</button>`,
         guideSpecies: sp,
         locName: primaryLoc.name,
         tackleName: '',
