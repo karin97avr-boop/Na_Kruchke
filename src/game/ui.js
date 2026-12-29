@@ -104,6 +104,7 @@ import {
   throwChumToPoint,
   toggleRodPod,
   triggerNetScoop,
+  triggerSonarScan,
   updateTournamentPill,
 } from './fishing.js';
 import {
@@ -983,8 +984,32 @@ export function createUIController(game, showErrorBanner) {
     if (!tabsBox || !summaryBox || !slotsBox) return;
 
     if (durPill) {
-      durPill.textContent = `Прочность ${save.durability}%`;
-      durPill.style.color = save.durability < 35 ? '#991b1b' : '';
+      const durRound = Math.round(save.durability);
+      durPill.textContent = `Прочность ${durRound}%`;
+      durPill.style.color = durRound < 35 ? '#991b1b' : '';
+    }
+    const quickOilBtn = el('btn-quick-oil');
+    if (quickOilBtn) {
+      const needOil = save.durability < 99.5;
+      quickOilBtn.classList.toggle('hidden', !needOil);
+      if (needOil) {
+        const vipFree = isVipActive(save);
+        const oilCost = vipFree ? 0 : Math.max(8, Math.round((100 - save.durability) * 0.45));
+        quickOilBtn.textContent = vipFree ? '🛢️ Смазать (VIP)' : `🛢️ Смазать (${oilCost} сер.)`;
+        quickOilBtn.onclick = () => {
+          if (save.coins < oilCost) {
+            showToast(game, `Недостаточно серебра (нужно ${oilCost} сер.)`);
+            return;
+          }
+          save.coins -= oilCost;
+          save.durability = 100;
+          game.sound.playCatch();
+          persistSave(save);
+          updateHud(game);
+          renderGearModal();
+          showToast(game, '🛢️ Снасть смазана и почищена — прочность 100%!');
+        };
+      }
     }
 
     const activeTackle = TACKLES[save.tackleIndex] || TACKLES[0];
@@ -1542,6 +1567,47 @@ export function createUIController(game, showErrorBanner) {
       },
     ];
 
+    const baitRecipes = [
+      {
+        id: 'sandwich',
+        title: '🪱 Бутерброд (×6)',
+        need: [{ id: 'worm', qty: 3 }, { id: 'maggot', qty: 3 }],
+        outQty: 6,
+        bonus: 'Клюёт всё +20% клёв',
+      },
+      {
+        id: 'honey_dough',
+        title: '🍯 Медовая мастырка (×6)',
+        need: [{ id: 'bread', qty: 3 }, { id: 'corn', qty: 3 }],
+        outQty: 6,
+        bonus: '+25% к весу карповых',
+      },
+      {
+        id: 'worm_bundle',
+        title: '🐍 Пучок выползка (×5)',
+        need: [{ id: 'nightcrawler', qty: 2 }, { id: 'bloodworm', qty: 4 }],
+        outQty: 5,
+        bonus: '+25% к весу сома/белуги/трески',
+      },
+    ];
+
+    const craftHtml = baitRecipes
+      .map((br) => {
+        const canCraft = br.need.every((n) => (save.baitCounts?.[n.id] || 0) >= n.qty);
+        const needLbl = br.need
+          .map((n) => `${BAITS[n.id]?.name || n.id} ${save.baitCounts?.[n.id] || 0}/${n.qty}`)
+          .join(' + ');
+        const have = save.baitCounts?.[br.id] || 0;
+        return (
+          `<div class="list-item" style="flex-direction:column;align-items:stretch;gap:5px;">` +
+          `<div class="j-row"><span class="shop-item-title">${br.title}${have > 0 ? ` <small class="j-muted">(есть ${have})</small>` : ''}</span><span class="j-badge j-accent-teal">${br.bonus}</span></div>` +
+          `<div class="shop-item-desc">${needLbl}</div>` +
+          `<button type="button" class="btn shop-equip-btn" data-craft-bait="${br.id}" ${canCraft ? '' : 'disabled'} style="width:100%;padding:7px 10px;font-size:12px;">${canCraft ? `Смешать +${br.outQty} шт.` : 'Не хватает ингредиентов'}</button>` +
+          `</div>`
+        );
+      })
+      .join('');
+
     box.innerHTML =
       `<div class="j-muted" style="font-size:11px;text-align:center;">Варите уху из мелкой рыбы в садке (сначала берутся самые лёгкие экземпляры)</div>` +
       recipes
@@ -1553,7 +1619,28 @@ export function createUIController(game, showErrorBanner) {
             `<button type="button" class="btn shop-equip-btn" data-cook-soup="${r.id}" ${r.canCook ? '' : 'disabled'} style="width:100%;padding:7px 10px;font-size:12px;">${r.canCook ? 'Сварить в котелке' : 'Не хватает рыбы в садке'}</button>` +
             `</div>`
         )
-        .join('');
+        .join('') +
+      `<div class="shop-item-title j-accent-gold" style="margin-top:8px;text-align:center;">🪱 Крафт фирменных насадок</div>` +
+      craftHtml;
+
+    box.querySelectorAll('[data-craft-bait]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const bid = btn.getAttribute('data-craft-bait');
+        const br = baitRecipes.find((x) => x.id === bid);
+        if (!br) return;
+        if (!br.need.every((n) => (save.baitCounts?.[n.id] || 0) >= n.qty)) return;
+        for (const n of br.need) {
+          save.baitCounts[n.id] = Math.max(0, (save.baitCounts[n.id] || 0) - n.qty);
+        }
+        save.baitCounts[br.id] = (save.baitCounts[br.id] || 0) + br.outQty;
+        if (!save.unlockedBaits.includes(br.id)) save.unlockedBaits.push(br.id);
+        game.sound.playCatch();
+        persistSave(save);
+        updateHud(game);
+        renderSoupModal();
+        showToast(game, `Готово! ${BAITS[br.id]?.name || br.title} +${br.outQty} шт.`);
+      });
+    });
 
     box.querySelectorAll('[data-cook-soup]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -2122,11 +2209,25 @@ export function createUIController(game, showErrorBanner) {
     }
 
     ui.btnTempo.addEventListener('click', () => {
-      game.save.spinTempo = game.save.spinTempo === 'jerk' ? 'steady' : 'jerk';
+      const order = ['steady', 'step', 'jerk'];
+      const curIdx = Math.max(0, order.indexOf(game.save.spinTempo || 'steady'));
+      const nextMode = order[(curIdx + 1) % order.length];
+      game.save.spinTempo = nextMode;
       persistSave(game.save);
       updateHud(game);
-      showToast(game, game.save.spinTempo === 'jerk' ? 'Проводка: Рывки (хищник активнее)' : 'Проводка: Ровная');
+      const msgs = {
+        steady: 'Проводка: Ровная (щука, окунь, лосось, скумбрия)',
+        step: 'Проводка: Ступенька у дна (судак, сом, треска, палтус)',
+        jerk: 'Проводка: Твичинг (жерех, форель, таймень, павлиний окунь)',
+      };
+      showToast(game, msgs[nextMode]);
     });
+
+    if (ui.btnSonarScan) {
+      ui.btnSonarScan.addEventListener('click', () => {
+        triggerSonarScan(game);
+      });
+    }
 
     ui.btnSound.addEventListener('click', () => {
       game.save.soundOn = !game.save.soundOn;

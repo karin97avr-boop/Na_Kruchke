@@ -125,6 +125,54 @@ function isInHotspot(game, x, y) {
 
 const BOTTOM_SPECIES = ['carp', 'catfish', 'bream', 'eel', 'crucian', 'zander', 'arapaima', 'tench', 'grass_carp', 'burbot', 'redtail_catfish', 'sazan', 'beluga', 'cod', 'halibut'];
 
+const SPIN_MODE_TARGETS = {
+  steady: ['pike', 'perch', 'salmon', 'mackerel', 'piranha', 'char', 'omul'],
+  step: ['zander', 'catfish', 'burbot', 'cod', 'halibut', 'beluga', 'redtail_catfish'],
+  jerk: ['asp', 'trout', 'grayling', 'chub', 'peacock_bass', 'arapaima', 'taimen'],
+};
+
+export function triggerSonarScan(game) {
+  const { save } = game;
+  if (!save.hasBoat && !save.hasSonar) {
+    showToast(game, 'Купите Лодку или Эхолот в Лавке, чтобы сканировать ямы!');
+    return false;
+  }
+  if ((game.sonarCooldown || 0) > 0 || (game.sonarScanTimer || 0) > 0) return false;
+  const loc = LOCATIONS[save.selectedLocation] || LOCATIONS[0];
+  const spots = [];
+  const labels = ['Яма · Крупняк', 'Бровка · Стайка'];
+  for (let i = 0; i < 2; i++) {
+    const rx = (i === 0 ? 0.24 + Math.random() * 0.24 : 0.52 + Math.random() * 0.24) * game.W;
+    const ry = (i === 0 ? 0.49 + Math.random() * 0.12 : 0.58 + Math.random() * 0.14) * game.H;
+    const cl = clampToWater(game, rx, ry, 42, 22, 64);
+    const hY = getHorizonY(game);
+    const nY = getNearWaterY(game);
+    const dRatio = 1 - Math.max(0, Math.min(1, (cl.y - hY) / Math.max(1, nY - hY)));
+    const depthCm = computeSpotDepthCm(game, dRatio) + (i === 0 ? 35 : 0);
+    spots.push({
+      x: cl.x / Math.max(1, game.W),
+      y: cl.y / Math.max(1, game.H),
+      depthM: depthCm / 100,
+      label: labels[i],
+      locId: loc.id,
+      phase: i * 0.45,
+    });
+  }
+  game.sonarSpots = spots;
+  game.sonarScanTimer = 18;
+  game.sonarWave = 0;
+  game.sonarCooldown = 28;
+  game.sound.playCast();
+  showToast(game, '📡 Эхолот: найдены яма и бровка! Заброс туда даёт +35% к клёву и крупный вес!');
+  updateHud(game);
+  return true;
+}
+
+function isNearSonarSpot(game, x, y) {
+  if ((game.sonarScanTimer || 0) <= 0 || !Array.isArray(game.sonarSpots)) return false;
+  return game.sonarSpots.some((s) => Math.hypot(x - s.x * game.W, y - s.y * game.H) < 68);
+}
+
 export function isBaitMatchingTackle(baitId, tackleId, isWinter) {
   const b = BAITS[baitId];
   if (!b) return true;
@@ -297,7 +345,10 @@ function rollBiteFish(game) {
   const isNight = loc.id === 'nightpond' || game.timeCycle > 0.76 || game.timeCycle < 0.14;
   const isRain = game.rainIntensity > 0.2;
   const isJerkSpinning = !isWinterSeason(game) && tackle.id === 'spinning' && save.spinTempo === 'jerk';
+  const isStepSpinning = !isWinterSeason(game) && tackle.id === 'spinning' && save.spinTempo === 'step';
+  const spinMode = save.spinTempo || 'steady';
   const inHotspot = isInHotspot(game, game.bobberX, game.bobberY);
+  const inSonarSpot = isNearSonarSpot(game, game.bobberX, game.bobberY);
 
   const rollSpecial = Math.random();
   if (!inHotspot && rollSpecial < 0.04) {
@@ -448,11 +499,19 @@ function rollBiteFish(game) {
       if (!isWinterSeason(game) && tackle.id === 'spinning') {
         if (PREDATOR_IDS.includes(sp.id) || sp.id === 'chub') w *= 2.8;
         else w *= 0.2;
+        if ((SPIN_MODE_TARGETS[spinMode] || []).includes(sp.id)) w *= 1.48;
+      }
+      if (baitId === 'honey_dough' && ['carp', 'sazan', 'tench', 'bream', 'grass_carp', 'silver_carp', 'crucian'].includes(sp.id)) {
+        w *= 1.38;
+      }
+      if (baitId === 'worm_bundle' && ['catfish', 'eel', 'burbot', 'redtail_catfish', 'beluga', 'cod', 'halibut'].includes(sp.id)) {
+        w *= 1.45;
       }
       if (!isWinterSeason(game) && tackle.id === 'feeder' && BOTTOM_SPECIES.includes(sp.id)) {
         w *= 2.0;
       }
       if (inHotspot && sp.rarity !== 'common') w *= 1.85;
+      if (inSonarSpot && sp.rarity !== 'common') w *= 1.65;
       if (save.hasBoat && sp.rarity !== 'common') w *= 1.25;
       if (chasePredBonus && PREDATOR_IDS.includes(sp.id)) {
         w *= game.chaseSwirl?.predatorId === sp.id ? 2.8 : 1.75;
@@ -491,7 +550,11 @@ function rollBiteFish(game) {
       ? 1.05
       : (isJerkSpinning && PREDATOR_IDS.includes(chosen.id) ? 1.15 : 1.35));
   if (!isWinterSeason(game) && tackle.id === 'spinning' && PREDATOR_IDS.includes(chosen.id)) sizeExp *= 0.9;
+  if (!isWinterSeason(game) && tackle.id === 'spinning' && (SPIN_MODE_TARGETS[spinMode] || []).includes(chosen.id)) sizeExp *= 0.90;
+  if (baitId === 'honey_dough') sizeExp *= 0.82;
+  if (baitId === 'worm_bundle') sizeExp *= 0.80;
   if (inHotspot) sizeExp *= 0.74;
+  if (inSonarSpot) sizeExp *= 0.80;
   if (save.hasBoat) sizeExp *= 0.88;
   if (chasePredBonus) sizeExp *= 0.85;
   if (nearChumModel) sizeExp *= nearChumModel.sizeExpMult || 1.0;
@@ -874,6 +937,7 @@ export function hookFish(game) {
   game.perfectHookset = biteFrac >= 0.56;
 
   game.state = 'fighting';
+  game.fightRedZoneTouched = false;
   game.hooksetJerkTimer = 0.28;
   game.hooksetZoomTimer = 1.25;
   game.rodBendVel = 6.5; // Пружинный импульс бланка при подсечке
@@ -1019,6 +1083,14 @@ export function onCatchSuccess(game, usedNet, openTrophyModal) {
     if (game.perfectHookset) {
       baseXp = Math.max(baseXp + 1, Math.round(baseXp * 1.2));
       game.perfectHookset = false;
+    }
+    if (!game.fightRedZoneTouched) {
+      baseXp = Math.max(baseXp + 1, Math.round(baseXp * 1.25));
+      addFloatingText(game, '✨ ЧИСТОЕ ВЫВАЖИВАНИЕ +25% XP', game.W * 0.5, game.H * 0.44, '#34d399');
+      if (!isReusableLure(baitObj.id) && Math.random() < 0.25) {
+        save.baitCounts[baitObj.id] = (save.baitCounts[baitObj.id] || 0) + 1;
+        showToast(game, `✨ Чистое вываживание! Наживка «${baitObj.name}» сохранилась (+1)!`);
+      }
     }
     if (game.catchStreak === 3 || game.catchStreak === 5 || game.catchStreak === 10) {
       addFloatingText(game, `🔥 СЕРИЯ ×${game.catchStreak}! Трофей чаще`, game.W * 0.5, game.H * 0.38, '#fbbf24');
@@ -1187,7 +1259,7 @@ export function onCatchSuccess(game, usedNet, openTrophyModal) {
       }
     }
 
-    save.durability = Math.max(0, save.durability - (fish.isTrophy ? 6 : 2));
+    save.durability = Math.max(0, Number((save.durability - (fish.isTrophy ? 2.5 : 1)).toFixed(1)));
   }
 
   const entry = {
@@ -1583,6 +1655,23 @@ export function updateGame(game, dt, openTrophyModal) {
   if (game.chaseSwirl) {
     game.chaseSwirl.timer -= dt;
     if (game.chaseSwirl.timer <= 0) game.chaseSwirl = null;
+  }
+
+  // Таймеры эхолота
+  if ((game.sonarScanTimer || 0) > 0) {
+    game.sonarScanTimer = Math.max(0, game.sonarScanTimer - dt);
+    game.sonarWave = (game.sonarWave || 0) + dt;
+    if (game.sonarScanTimer <= 0) {
+      game.sonarSpots = [];
+      updateHud(game);
+    } else if (Math.floor(game.sonarScanTimer + dt) !== Math.floor(game.sonarScanTimer)) {
+      updateHud(game);
+    }
+  }
+  if ((game.sonarCooldown || 0) > 0) {
+    const prevCd = Math.ceil(game.sonarCooldown);
+    game.sonarCooldown = Math.max(0, game.sonarCooldown - dt);
+    if (Math.ceil(game.sonarCooldown) !== prevCd) updateHud(game);
   }
 
   // Редкое событие «Замечен гигант!» (легендарный монстр локации на 3 минуты)
@@ -1995,7 +2084,8 @@ export function updateGame(game, dt, openTrophyModal) {
       const nearChum = getChumNear(game, game.castTargetX, game.castTargetY);
       const inChum = Boolean(nearChum);
       const inChase = game.chaseSwirl && Math.hypot(game.castTargetX - game.chaseSwirl.x * game.W, game.castTargetY - game.chaseSwirl.y * game.H) < 58;
-      const cornSpeed = save.selectedBait === 'corn' ? 1.35 : 1.0;
+      const cornSpeed = save.selectedBait === 'corn' ? 1.35 : (save.selectedBait === 'sandwich' ? 1.22 : 1.0);
+      const sonarSpeed = isNearSonarSpot(game, game.bobberX, game.bobberY) ? 1.35 : 1.0;
       const chumMult = nearChum ? (getChumModel(nearChum.chumId).biteMult || 1.4) : 1.0;
       const baitMatchMult = isBaitMatchingTackle(save.selectedBait, tackle.id, false) ? 1.0 : 0.55;
       const feederCalm = tackle.id === 'feeder' ? 1.15 : 1.0;
@@ -2028,7 +2118,7 @@ export function updateGame(game, dt, openTrophyModal) {
       const catLuckMult = (save.catLuckUntil || 0) > Date.now() ? (1 + getCatFriendship(save).bonusPct / 100) : 1.0;
       const rawWait =
         ((9.5 + Math.random() * 6.0) * feederCalm) /
-        (tackle.biteBonus * feederGearMult * cornSpeed * baitMatchMult * favBaitMult * depthMatchMult * biteSkillMult * timeMult * weatherMult * lyingMult * fatigueMult * (inSchool ? 1.4 : 1) * (game.zhorTimer > 0 ? 1.65 : 1) * chumMult * chaseMult * catLuckMult);
+        (tackle.biteBonus * feederGearMult * cornSpeed * sonarSpeed * baitMatchMult * favBaitMult * depthMatchMult * biteSkillMult * timeMult * weatherMult * lyingMult * fatigueMult * (inSchool ? 1.4 : 1) * (game.zhorTimer > 0 ? 1.65 : 1) * chumMult * chaseMult * catLuckMult);
       game.waitTimer = Math.max(3.8, Math.min(32, rawWait));
       game.nibbleTimer = 0;
       game.nibblePausesLeft = 0;
@@ -2086,11 +2176,14 @@ export function updateGame(game, dt, openTrophyModal) {
         if (game.spinStepBonusTimer > 0) game.spinStepBonusTimer = Math.max(0, game.spinStepBonusTimer - dt);
 
         const isJerk = save.spinTempo === 'jerk';
-        const jerkPulse = isJerk ? (Math.sin(game.elapsed * 9) > -0.15 ? 1.45 : 0.2) : 1.0;
+        const isStep = save.spinTempo === 'step';
+        const jerkPulse = isJerk
+          ? (Math.sin(game.elapsed * 9) > -0.15 ? 1.45 : 0.2)
+          : (isStep ? (Math.sin(game.elapsed * 3.8) > -0.1 ? 1.25 : 0.15) : 1.0);
         const retrieveSpeed = 3.1 * jerkPulse;
         game.fishDist = Math.max(0, game.fishDist - retrieveSpeed * dt);
         const prog = 1 - game.fishDist / Math.max(0.1, game.maxDist);
-        const sway = isJerk ? Math.sin(game.elapsed * 16) * 5 : Math.sin(game.elapsed * 6) * 2;
+        const sway = isJerk ? Math.sin(game.elapsed * 16) * 5 : (isStep ? Math.sin(game.elapsed * 7) * 3 : Math.sin(game.elapsed * 6) * 2);
         const nearShoreY = Math.max(game.castTargetY + 24, getNearWaterY(game) - 28);
         const nearShoreX = game.W * 0.5 + (game.smoothTilt || 0) * 30;
         game.bobberX = game.castTargetX + (nearShoreX - game.castTargetX) * prog + sway;
@@ -2098,15 +2191,17 @@ export function updateGame(game, dt, openTrophyModal) {
         game.rodBend = Math.min(0.35, game.rodBend + dt * 2.5);
 
         if (Math.random() < dt * 4.5) addRipple(game, game.bobberX, game.bobberY, 2.5);
-        const stepTag = game.spinStepBonusTimer > 0 ? ' • Ступенька ×1.45!' : '';
-        ui.hintPill.textContent = `Проводка (${isJerk ? 'Рывки' : 'Ровная'}): ${game.fishDist.toFixed(1)} м${stepTag}`;
+        const modeLbl = isJerk ? 'Твичинг' : (isStep ? 'Ступенька' : 'Ровная');
+        const stepTag = game.spinStepBonusTimer > 0 ? ' • Пауза ×1.45!' : '';
+        ui.hintPill.textContent = `Проводка (${modeLbl}): ${game.fishDist.toFixed(1)} м${stepTag}`;
 
         const inSchool = Math.hypot(game.bobberX - game.school.x * game.W, game.bobberY - game.school.y * game.H) < 62;
+        const inSonarSpin = isNearSonarSpot(game, game.bobberX, game.bobberY);
         const nearChum = getChumNear(game, game.bobberX, game.bobberY);
         const inChum = Boolean(nearChum);
         const inChase = game.chaseSwirl && Math.hypot(game.bobberX - game.chaseSwirl.x * game.W, game.bobberY - game.chaseSwirl.y * game.H) < 62;
         const baitMatchMult = isBaitMatchingTackle(save.selectedBait, 'spinning', false) ? 1.0 : 0.48;
-        const stepMult = game.spinStepBonusTimer > 0 ? 1.45 : 1.0;
+        const stepMult = game.spinStepBonusTimer > 0 ? 1.45 : (isStep ? 1.18 : 1.0);
         const spinChumMult = nearChum ? (getChumModel(nearChum.chumId).biteMult || 1.3) : 1.0;
         const catLuckMult = (save.catLuckUntil || 0) > Date.now() ? (1 + getCatFriendship(save).bonusPct / 100) : 1.0;
         if (isJerk) game.spinPauseWindow = 1.45;
@@ -2117,6 +2212,7 @@ export function updateGame(game, dt, openTrophyModal) {
           catLuckMult *
           (isJerk ? 1.38 : 1.0) *
           (inSchool ? 1.45 : 1) *
+          (inSonarSpin ? 1.35 : 1) *
           (game.zhorTimer > 0 ? 1.65 : 1) *
           spinChumMult *
           (inChase ? 1.7 : 1);
@@ -2284,7 +2380,7 @@ export function updateGame(game, dt, openTrophyModal) {
 
     const dartBoost = game.dartActive ? (isCountering ? 0.62 : 1.38) : 1.0;
     const fishPull = game.currentFish.str * dartBoost * (0.7 + 0.5 * Math.sin(game.elapsed * 3.2));
-    const durMult = save.durability > 0 ? 1.0 : 0.72;
+    const durMult = save.durability >= 50 ? 1.0 : (save.durability > 0 ? 0.90 + (save.durability / 50) * 0.10 : 0.84);
     const leaderModel = getLeaderModel(save.selectedLeader);
     const hookModel = getHookModel(save.selectedHook);
     const gearMult = rodModel.power * reelModel.speed;
@@ -2337,6 +2433,7 @@ export function updateGame(game, dt, openTrophyModal) {
 
     game.tension = Math.max(0, Math.min(100, game.tension));
     if (game.tension >= 82 && game.tension < 100) {
+      game.fightRedZoneTouched = true;
       const nowMs = performance.now();
       if (!game._redTapticAt || nowMs - game._redTapticAt > 480) {
         game._redTapticAt = nowMs;

@@ -43,6 +43,7 @@ export function collectUI() {
     liveFeedPill: el('live-feed-pill'),
     tourneyPill: el('tourney-pill'),
     rodpodPill: el('rodpod-pill'),
+    btnSonarScan: el('btn-sonar-scan'),
     toast: el('toast'),
     tutorialBanner: el('tutorial-banner'),
     btnTutorialClose: el('btn-tutorial-close'),
@@ -402,6 +403,10 @@ export function getRodBaseAndTip(game) {
     if (game.save.spinTempo === 'jerk') {
       spinX = Math.sin(elapsed * 11) * 9;
       spinY = Math.cos(elapsed * 11) * 7;
+    } else if (game.save.spinTempo === 'step') {
+      const cyc = (elapsed * 1.4) % 1;
+      spinY = cyc < 0.5 ? -Math.sin((cyc / 0.5) * Math.PI) * 7 : 1.5;
+      spinX = Math.sin(elapsed * 5) * 2.5;
     } else {
       spinY = Math.sin(elapsed * 18) * 1.6;
     }
@@ -565,7 +570,28 @@ export function updateHud(game) {
   ui.tackleLabel.textContent = isWinter ? 'Зимняя' : tackle.name;
   if (ui.btnTempo) {
     ui.btnTempo.classList.toggle('hidden', isWinter || tackle.id !== 'spinning');
-    ui.btnTempo.textContent = save.spinTempo === 'jerk' ? 'Проводка: Рывки' : 'Проводка: Ровная';
+    const tempoLabels = {
+      steady: 'Проводка: Ровная',
+      step: 'Проводка: Ступенька',
+      jerk: 'Проводка: Твичинг',
+    };
+    ui.btnTempo.textContent = tempoLabels[save.spinTempo] || tempoLabels.steady;
+  }
+  if (ui.btnSonarScan) {
+    const canSonar = !isWinter && (save.hasBoat || save.hasSonar);
+    ui.btnSonarScan.classList.toggle('hidden', !canSonar);
+    if (canSonar) {
+      if ((game.sonarScanTimer || 0) > 0) {
+        ui.btnSonarScan.textContent = `📡 Скан · ${Math.ceil(game.sonarScanTimer)}с`;
+        ui.btnSonarScan.disabled = true;
+      } else if ((game.sonarCooldown || 0) > 0) {
+        ui.btnSonarScan.textContent = `📡 ${Math.ceil(game.sonarCooldown)}с`;
+        ui.btnSonarScan.disabled = true;
+      } else {
+        ui.btnSonarScan.textContent = '📡 Эхолот';
+        ui.btnSonarScan.disabled = false;
+      }
+    }
   }
   const btnDepth = el('btn-depth');
   if (btnDepth) {

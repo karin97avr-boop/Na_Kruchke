@@ -1228,6 +1228,52 @@ export function renderFrame(ctx, game) {
         ctx.fillText(lbl, hx, hy - 14.5);
         ctx.restore();
       }
+
+      // Активный сканер эхолота (лодка / эхолот): волна сонара + подсветка ям и крупняка
+      if ((game.sonarScanTimer || 0) > 0 && Array.isArray(game.sonarSpots) && game.sonarSpots.length) {
+        ctx.save();
+        if ((game.sonarWave || 0) < 2.2) {
+          const wp = (game.sonarWave || 0) / 2.2;
+          const wy = H * 0.92 - wp * H * 0.52;
+          ctx.strokeStyle = `rgba(56, 189, 248, ${(0.55 * (1 - wp)).toFixed(2)})`;
+          ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          ctx.ellipse(W * 0.5, wy, W * (0.28 + wp * 0.36), 14 + wp * 26, 0, Math.PI, Math.PI * 2);
+          ctx.stroke();
+        }
+        const fade = Math.min(1, (game.sonarScanTimer || 0) / 3);
+        for (const sp of game.sonarSpots) {
+          const sx = sp.x * W;
+          const sy = sp.y * H;
+          const p = (elapsed * 1.1 + sp.phase) % 1;
+          ctx.strokeStyle = `rgba(250, 204, 21, ${(0.65 * (1 - p) * fade).toFixed(2)})`;
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.ellipse(sx, sy, 14 + p * 32, 6 + p * 13, 0, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.fillStyle = `rgba(14, 165, 233, ${(0.18 * fade).toFixed(2)})`;
+          ctx.beginPath();
+          ctx.ellipse(sx, sy, 32, 13, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          const lbl = `🐟 ${sp.label} · ${sp.depthM.toFixed(1)} м`;
+          ctx.font = '700 9px -apple-system, sans-serif';
+          const tw = ctx.measureText(lbl).width + 12;
+          ctx.fillStyle = `rgba(8, 20, 32, ${(0.78 * fade).toFixed(2)})`;
+          ctx.strokeStyle = `rgba(250, 204, 21, ${(0.58 * fade).toFixed(2)})`;
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          if (ctx.roundRect) ctx.roundRect(sx - tw / 2, sy - 24, tw, 15, 7);
+          else ctx.rect(sx - tw / 2, sy - 24, tw, 15);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = `rgba(253, 224, 71, ${fade.toFixed(2)})`;
+          ctx.textAlign = 'center';
+          ctx.fillText(lbl, sx, sy - 13.5);
+        }
+        ctx.restore();
+      }
     }
 
     drawGuest(ctx, game);

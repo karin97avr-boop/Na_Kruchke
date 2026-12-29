@@ -34,6 +34,11 @@ export const BAITS = {
   dough: { id: 'dough', cat: 'plant', name: 'Мастырка', icon: baitImg('dough', 'Мастырка'), cost: 65, pack: 14, desc: 'Крупный лещ, карась и карп на донку' },
   boilie: { id: 'boilie', cat: 'plant', name: 'Бойл', icon: baitImg('boilie', 'Бойл'), cost: 120, pack: 12, desc: 'Трофейный карп и лещ, выше шанс редкого окраса' },
 
+  // Крафтовые фирменные насадки (делаются в Котелке в Избе)
+  sandwich: { id: 'sandwich', cat: 'live', crafted: true, name: 'Бутерброд', icon: baitImg('worm', 'Бутерброд'), cost: 0, pack: 6, desc: 'Червь + Опарыш: клюёт и мирная, и хищник (+20% скорость клёва)' },
+  honey_dough: { id: 'honey_dough', cat: 'plant', crafted: true, name: 'Медовая мастырка', icon: baitImg('dough', 'Медовая мастырка'), cost: 0, pack: 6, desc: 'Хлеб + Кукуруза: +25% к весу карпа, сазана, линя и леща' },
+  worm_bundle: { id: 'worm_bundle', cat: 'live', crafted: true, name: 'Пучок выползка', icon: baitImg('nightcrawler', 'Пучок выползка'), cost: 0, pack: 5, desc: 'Выползок + Мотыль: магнит для сома, белуги, трески и палтуса (+25% вес)' },
+
   // Блёсны (многоразовые — теряются только при обрыве лески!)
   lure: { id: 'lure', cat: 'spoons', name: 'Колебалка', icon: baitImg('lure', 'Колебалка'), cost: 700, pack: 1, reusable: true, desc: 'Классическая серебряная блесна (многоразовая, теряется при обрыве)' },
   spinner: { id: 'spinner', cat: 'spoons', name: 'Вертушка №3', icon: baitImg('spinner', 'Вертушка №3'), cost: 850, pack: 1, reusable: true, desc: 'Окунь, форель, хариус и голавль на течении (многоразовая)' },
@@ -58,8 +63,8 @@ export const SHOP_BAITS = [
   'wobbler', 'popper', 'twister', 'crank',
 ];
 export const BAIT_ORDER = [
-  'worm', 'maggot', 'bloodworm', 'nightcrawler', 'livebait',
-  'bread', 'corn', 'dough', 'boilie',
+  'worm', 'maggot', 'bloodworm', 'nightcrawler', 'livebait', 'sandwich', 'worm_bundle',
+  'bread', 'corn', 'dough', 'boilie', 'honey_dough',
   'lure', 'spinner', 'mormyshka',
   'wobbler', 'popper', 'twister', 'crank',
 ];
@@ -180,27 +185,27 @@ export const PREDATOR_IDS = ['pike', 'zander', 'perch', 'trout', 'grayling', 'sa
 export const DIET_RULES = {
   peaceful: {
     label: 'Мирная',
-    allowed: ['bread', 'corn', 'dough', 'boilie', 'worm', 'maggot', 'bloodworm', 'mormyshka'],
+    allowed: ['bread', 'corn', 'dough', 'boilie', 'honey_dough', 'worm', 'maggot', 'bloodworm', 'sandwich', 'mormyshka'],
   },
   carp: {
     label: 'Карповая',
-    allowed: ['bread', 'corn', 'dough', 'boilie', 'worm', 'nightcrawler', 'maggot'],
+    allowed: ['bread', 'corn', 'dough', 'boilie', 'honey_dough', 'worm', 'nightcrawler', 'maggot', 'sandwich', 'worm_bundle'],
   },
   omnivore: {
     label: 'Всеядная',
-    allowed: ['worm', 'maggot', 'bloodworm', 'nightcrawler', 'bread', 'corn', 'dough', 'lure', 'spinner', 'wobbler', 'crank', 'popper', 'mormyshka'],
+    allowed: ['worm', 'maggot', 'bloodworm', 'nightcrawler', 'sandwich', 'worm_bundle', 'bread', 'corn', 'dough', 'honey_dough', 'lure', 'spinner', 'wobbler', 'crank', 'popper', 'mormyshka'],
   },
   predator: {
     label: 'Хищник',
-    allowed: ['livebait', 'lure', 'spinner', 'twister', 'wobbler', 'crank', 'popper', 'worm', 'bloodworm', 'mormyshka'],
+    allowed: ['livebait', 'lure', 'spinner', 'twister', 'wobbler', 'crank', 'popper', 'worm', 'bloodworm', 'sandwich', 'worm_bundle', 'mormyshka'],
   },
   bottom_predator: {
     label: 'Донный хищник',
-    allowed: ['livebait', 'nightcrawler', 'worm', 'lure', 'twister', 'wobbler', 'crank'],
+    allowed: ['livebait', 'nightcrawler', 'worm', 'sandwich', 'worm_bundle', 'lure', 'twister', 'wobbler', 'crank'],
   },
   salmonid: {
     label: 'Лососёвая',
-    allowed: ['lure', 'spinner', 'twister', 'wobbler', 'crank', 'worm', 'maggot', 'bloodworm', 'mormyshka'],
+    allowed: ['lure', 'spinner', 'twister', 'wobbler', 'crank', 'worm', 'maggot', 'bloodworm', 'sandwich', 'mormyshka'],
   },
 };
 
