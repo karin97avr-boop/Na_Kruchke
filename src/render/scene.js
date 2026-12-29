@@ -2364,32 +2364,24 @@ export function renderFrame(ctx, game) {
         ctx.drawImage(baitImg, hookX - bw * 0.5, hookY - bh * 0.5, bw, bh);
       }
 
-      // Живая рыба подплывает к наживке, пробует и хватает!
-      let fishOffX = 46;
-      let fishOffY = 6;
+      // Живая рыба подплывает ГОЛОВОЙ вперёд к наживке, пробует и хватает!
+      let fishOffX = 48;
+      let fishOffY = 4;
       if (game.state === 'bite') {
-        fishOffX = 6 + Math.sin(elapsed * 24) * 3;
+        fishOffX = 18 + Math.sin(elapsed * 24) * 3;
         fishOffY = Math.cos(elapsed * 18) * 3;
       } else if ((game.nibbleTimer || 0) > 0) {
-        fishOffX = 16 + Math.sin(elapsed * 7.5) * 6;
-        fishOffY = Math.sin(elapsed * 4.5) * 3;
+        fishOffX = 26 + Math.sin(elapsed * 7.5) * 5;
+        fishOffY = Math.sin(elapsed * 4.5) * 2.5;
       } else {
         const apprFrac = Math.max(0, Math.min(1, 1 - (game.waitTimer || 0) / 4.5));
-        fishOffX = 58 - apprFrac * 34;
-        fishOffY = 8 - apprFrac * 5 + Math.sin(elapsed * 3) * 2;
+        fishOffX = 64 - apprFrac * 34;
+        fishOffY = 6 - apprFrac * 4 + Math.sin(elapsed * 3) * 2;
       }
       ctx.save();
       ctx.translate(hookX + fishOffX, hookY + fishOffY);
-      drawRealisticFish(ctx, cf.id, 0, 0, 0.42, true, Math.sin(elapsed * (game.state === 'bite' ? 18 : 6)) * 0.25, cf.morph || 'normal', false);
+      drawRealisticFish(ctx, cf.id, 0, 0, 0.42, false, Math.sin(elapsed * (game.state === 'bite' ? 18 : 6)) * 0.25, cf.morph || 'normal', false);
       ctx.restore();
-
-      // Подпись внизу линзы
-      ctx.fillStyle = 'rgba(4, 15, 24, 0.68)';
-      ctx.fillRect(cx - R, cy + R - 16, R * 2, 16);
-      ctx.fillStyle = game.state === 'bite' ? '#fde047' : '#bae6fd';
-      ctx.font = '800 8.5px system-ui, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText(game.state === 'bite' ? 'ПОКЛЁВКА!' : 'ПОД ВОДОЙ', cx, cy + R - 5);
       ctx.restore();
 
       // Латунный обод объектива камеры
@@ -2398,6 +2390,20 @@ export function renderFrame(ctx, game) {
       ctx.beginPath();
       ctx.arc(cx, cy, R, 0, Math.PI * 2);
       ctx.stroke();
+
+      // Аккуратная пилюля-подпись под линзой (никогда не обрезается кругом)
+      const camLbl = game.state === 'bite' ? 'ПОКЛЁВКА!' : 'ПОД ВОДОЙ';
+      ctx.fillStyle = game.state === 'bite' ? 'rgba(120, 53, 15, 0.92)' : 'rgba(4, 18, 28, 0.86)';
+      ctx.beginPath();
+      ctx.roundRect(cx - 38, cy + R - 7, 76, 15, 7.5);
+      ctx.fill();
+      ctx.strokeStyle = game.state === 'bite' ? '#fbbf24' : 'rgba(217, 166, 78, 0.72)';
+      ctx.lineWidth = 1.1;
+      ctx.stroke();
+      ctx.fillStyle = game.state === 'bite' ? '#fde047' : '#bae6fd';
+      ctx.font = '800 8px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(camLbl, cx, cy + R + 3.2);
       ctx.restore();
     }
   }
