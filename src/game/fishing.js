@@ -11,8 +11,10 @@ import {
   MORPHS,
   PREDATOR_IDS,
   QUEST_POOL,
+  RANK_EXAMS,
   RARITY,
   SEASONS,
+  SECRET_SPOTS_BY_LOC,
   TACKLES,
   TOURNAMENT_MODES,
   getFeederModel,
@@ -188,6 +190,39 @@ export function triggerSonarScan(game) {
 function isNearSonarSpot(game, x, y) {
   if ((game.sonarScanTimer || 0) <= 0 || !Array.isArray(game.sonarSpots)) return false;
   return game.sonarSpots.some((s) => Math.hypot(x - s.x * game.W, y - s.y * game.H) < 68);
+}
+
+export function getRankDiscountMult(save) {
+  const lvl = save?.rankExamLevel || 0;
+  if (lvl <= 0) return 1.0;
+  const exam = RANK_EXAMS[Math.min(RANK_EXAMS.length - 1, lvl - 1)];
+  return exam ? Math.max(0.75, 1 - (exam.discountPct || 0) / 100) : 1.0;
+}
+
+export function startNightHunt(game) {
+  const { save } = game;
+  const today = new Date().toISOString().slice(0, 10);
+  if (save.nightHuntDate === today) {
+    showToast(game, 'Сегодня вы уже ходили на Ночную вылазку — приходите завтра!');
+    return false;
+  }
+  save.nightHuntDate = today;
+  game.nightHunt = { timer: 180, caught: 0, target: 3 };
+  game.timeCycle = 0.90;
+  game.fogIntensity = Math.max(game.fogIntensity || 0, 0.35);
+  persistSave(save);
+  showToast(game, '🌙 Ночная вылазка началась (3 мин)! Поймайте 3 донных гигантов (×2 шанс) за 250 сер. + 2 🪙!');
+  updateHud(game);
+  return true;
+}
+
+function getSecretSpotNear(game, x, y) {
+  const loc = LOCATIONS[game.save.selectedLocation] || LOCATIONS[0];
+  const spots = SECRET_SPOTS_BY_LOC[loc.id] || [];
+  for (const s of spots) {
+    if (Math.hypot(x - s.x * game.W, y - s.y * game.H) < 58) return s;
+  }
+  return null;
 }
 
 export function isBaitMatchingTackle(baitId, tackleId, isWinter) {
@@ -368,6 +403,20 @@ function rollBiteFish(game) {
   const inSonarSpot = isNearSonarSpot(game, game.bobberX, game.bobberY);
 
   const rollSpecial = Math.random();
+  if (rollSpecial < 0.006) {
+    return {
+      id: 'crucian',
+      name: 'Золотая рыбка',
+      rarity: 'epic',
+      morph: 'golden',
+      weight: 0.35,
+      price: 150,
+      str: 0.55,
+      isSpecial: true,
+      isGoldfish: true,
+      isTrophy: true,
+    };
+  }
   if (!inHotspot && rollSpecial < 0.04) {
     return {
       id: 'boot',
@@ -539,6 +588,9 @@ function rollBiteFish(game) {
       if (game.rainIntensity >= 0.72 && ['catfish', 'burbot', 'eel', 'pike', 'zander', 'redtail_catfish'].includes(sp.id)) {
         w *= 1.45;
       }
+      if (game.nightHunt && ['catfish', 'burbot', 'eel', 'beluga', 'redtail_catfish', 'cod', 'halibut'].includes(sp.id)) {
+        w *= 2.4;
+      }
 
       for (let c = 0; c < Math.max(1, Math.round(w)); c++) pool.push(sp);
     }
@@ -572,6 +624,7 @@ function rollBiteFish(game) {
   if (baitId === 'worm_bundle') sizeExp *= 0.80;
   if (inHotspot) sizeExp *= 0.74;
   if (inSonarSpot) sizeExp *= 0.80;
+  if (getSecretSpotNear(game, game.bobberX, game.bobberY)) sizeExp *= 0.86;
   if (save.hasBoat) sizeExp *= 0.88;
   if (chasePredBonus) sizeExp *= 0.85;
   if (nearChumModel) sizeExp *= nearChumModel.sizeExpMult || 1.0;
@@ -925,6 +978,21 @@ export function executeCastToPoint(game, tx, ty) {
   game.castStartY = rod.tipY;
   game.castTargetX = cx;
   game.castTargetY = cy;
+  const curLoc = LOCATIONS[save.selectedLocation] || LOCATIONS[0];
+  game.lastCastSpot = { locId: curLoc.id, x: cx / Math.max(1, W), y: cy / Math.max(1, H) };
+  // Проверка открытия секретной точки водоёма
+  const secSpot = getSecretSpotNear(game, cx, cy);
+  if (secSpot) {
+    if (!save.discoveredSpots || typeof save.discoveredSpots !== 'object') save.discoveredSpots = {};
+    if (!Array.isArray(save.discoveredSpots[curLoc.id])) save.discoveredSpots[curLoc.id] = [];
+    if (!save.discoveredSpots[curLoc.id].includes(secSpot.id)) {
+      save.discoveredSpots[curLoc.id].push(secSpot.id);
+      save.coins += 25;
+      addFloatingText(game, `🗺️ ${secSpot.name}! +25 сер.`, cx, cy - 22, '#fbbf24');
+      showToast(game, `🗺️ Открыта секретная точка «${secSpot.name}»! +25 сер. и бонус к трофеям!`);
+      persistSave(save);
+    }
+  }
   game.castAnim = 0;
   game.castWhipTimer = 0.58;
   game.rodBendVel = 5.4; // Хлёсткий импульс пружины бланка при броске
@@ -1081,6 +1149,18 @@ export function onCatchSuccess(game, usedNet, openTrophyModal) {
   const { save } = game;
   const fish = game.currentFish;
   game.catCheerTimer = 2.4;
+
+  // Ультра-редкая «Золотая рыбка» — открывает окно выбора 1 из 3 желаний!
+  if (fish.isGoldfish) {
+    game.currentFish = null;
+    resetToIdle(game);
+    game.sound.playCatch();
+    addFloatingText(game, '✨ ЗОЛОТАЯ РЫБКА! 3 ЖЕЛАНИЯ!', game.W * 0.5, game.H * 0.34, '#fde047');
+    if (typeof game.onGoldfishCaught === 'function') {
+      game.onGoldfishCaught();
+    }
+    return;
+  }
   const loc = LOCATIONS[save.selectedLocation] || LOCATIONS[0];
   const season = SEASONS[save.seasonIndex] || SEASONS[1];
   const tackleObj = TACKLES[save.tackleIndex] || TACKLES[0];
@@ -1287,6 +1367,35 @@ export function onCatchSuccess(game, usedNet, openTrophyModal) {
     }
 
     save.durability = Math.max(0, Number((save.durability - (fish.isTrophy ? 2.5 : 1)).toFixed(1)));
+
+    // Прогресс Экзамена на разряд
+    const examIdx = save.rankExamLevel || 0;
+    const curExam = RANK_EXAMS[examIdx];
+    if (curExam && curExam.check(fish, { tackleId: tackleObj.id })) {
+      if (!save.rankExamProgress || typeof save.rankExamProgress !== 'object') save.rankExamProgress = {};
+      const nextP = (save.rankExamProgress[curExam.level] || 0) + 1;
+      save.rankExamProgress[curExam.level] = nextP;
+      if (nextP >= curExam.target) {
+        save.rankExamLevel = examIdx + 1;
+        save.gold = (save.gold || 0) + curExam.rewardGold;
+        addFloatingText(game, `🎖️ ${curExam.title}! +${curExam.rewardGold} 🪙`, game.W * 0.5, game.H * 0.28, '#fbbf24');
+        showToast(game, `🎖️ Экзамен сдан: ${curExam.title}! +${curExam.rewardGold} 🪙 и вечная скидка −${curExam.discountPct}% в Лавке!`);
+      }
+    }
+
+    // Прогресс Ночной вылазки на сома
+    if (game.nightHunt && ['catfish', 'burbot', 'eel', 'beluga', 'redtail_catfish', 'cod', 'halibut'].includes(fish.id)) {
+      game.nightHunt.caught += 1;
+      if (game.nightHunt.caught >= game.nightHunt.target) {
+        game.nightHunt = null;
+        save.coins += 250;
+        save.gold = (save.gold || 0) + 2;
+        addFloatingText(game, '🌙 ВЫЛАЗКА ВЫПОЛНЕНА! +250 СЕР. +2 🪙', game.W * 0.5, game.H * 0.26, '#fde047');
+        showToast(game, '🌙 Ночная вылазка завершена! Сундук: +250 сер. и +2 🪙!');
+      } else {
+        showToast(game, `🌙 Ночная вылазка: ${game.nightHunt.caught}/${game.nightHunt.target} донных гигантов!`);
+      }
+    }
   }
 
   const entry = {
@@ -1449,7 +1558,22 @@ export function updateGame(game, dt, openTrophyModal) {
   const isNight = loc.id === 'nightpond' || game.timeCycle > 0.76 || game.timeCycle < 0.14;
 
   game.elapsed += dt;
-  game.timeCycle = (game.timeCycle + dt / 480) % 1;
+  if (game.nightHunt) {
+    game.nightHunt.timer -= dt;
+    game.timeCycle = 0.90;
+    if (game.nightHunt.timer <= 0) {
+      const done = game.nightHunt.caught;
+      game.nightHunt = null;
+      showToast(game, `🌙 Ночная вылазка окончена (поймано ${done}/3 гигантов).`);
+    }
+  } else if (save.realTimeSync) {
+    const nowD = new Date();
+    const hr = nowD.getHours() + nowD.getMinutes() / 60;
+    // 6:00 -> 0.18 (рассвет), 12:00 -> 0.45 (день), 19:00 -> 0.74 (закат), 0:00 -> 0.95 (ночь)
+    game.timeCycle = ((hr - 1.5 + 24) % 24) / 24;
+  } else {
+    game.timeCycle = (game.timeCycle + dt / 480) % 1;
+  }
   if (game.castWhipTimer > 0) game.castWhipTimer = Math.max(0, game.castWhipTimer - dt);
   if (game.hooksetJerkTimer > 0) game.hooksetJerkTimer = Math.max(0, game.hooksetJerkTimer - dt);
   if (game.hooksetZoomTimer > 0) game.hooksetZoomTimer = Math.max(0, game.hooksetZoomTimer - dt);

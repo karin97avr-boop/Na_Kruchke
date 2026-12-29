@@ -16,6 +16,7 @@ import {
   PROFILE_SKILLS,
   PROFILE_TITLES,
   QUEST_POOL,
+  RANK_EXAMS,
   RARITY,
   REEL_MODELS,
   ROD_MODELS,
@@ -87,11 +88,13 @@ import {
   addRipple,
   addSplash,
   awardSeasonPassPoints,
+  computeSpotDepthCm,
   ensurePassDailyCounters,
   executeCastToPoint,
   findSmallestKeepnetIndex,
   getBiteForecast,
   getLocationMastery,
+  getRankDiscountMult,
   getTournamentStandings,
   releaseFromKeepnet,
   hasAnyBait,
@@ -100,6 +103,7 @@ import {
   pickBestBaitForTackle,
   resolvePendingCatch,
   startDuel,
+  startNightHunt,
   startTournament,
   throwChumToPoint,
   toggleRodPod,
@@ -839,7 +843,10 @@ export function createUIController(game, showErrorBanner) {
   function handleShopAction(item, currency) {
     const { save } = game;
     const isGold = currency === 'gold';
-    const price = isGold ? Math.max(1, Math.ceil(item.goldCost || 1)) : (item.cost || 0);
+    const discMult = getRankDiscountMult(save);
+    const price = isGold
+      ? Math.max(1, Math.ceil(item.goldCost || 1))
+      : (item.cost > 0 ? Math.max(1, Math.round(item.cost * discMult)) : 0);
 
     if (item.itemType === 'bait') {
       if (isGold) {
@@ -1042,6 +1049,63 @@ export function createUIController(game, showErrorBanner) {
 
     const activeTackle = TACKLES[save.tackleIndex] || TACKLES[0];
     const rodShopCat = activeTackle.id === 'spinning' ? 'spin_rods' : (activeTackle.id === 'feeder' ? 'feeder_rods' : 'float_rods');
+
+    // 3 быстрых пресета снастей (сохранить / переключить в 1 клик)
+    const presetsRow = el('gear-presets-row');
+    if (presetsRow) {
+      if (!Array.isArray(save.gearPresets) || save.gearPresets.length < 3) save.gearPresets = [null, null, null];
+      const presetNames = ['Мирная', 'Спиннинг', 'Гигант'];
+      presetsRow.innerHTML = save.gearPresets
+        .map((pr, idx) => {
+          const has = !!pr;
+          const lbl = has ? `⚡ ${pr.label || presetNames[idx]}` : `💾 Слот ${idx + 1}`;
+          return (
+            `<div style="display:flex;gap:2px;">` +
+            `<button type="button" class="btn ${has ? 'shop-equip-btn' : 'catch-btn-keep'}" data-preset-use="${idx}" style="flex:1;padding:5px 3px;font-size:10px;margin-top:0;">${lbl}</button>` +
+            (has ? `<button type="button" class="btn catch-btn-keep" data-preset-save="${idx}" title="Перезаписать слот" style="padding:5px 5px;font-size:10px;margin-top:0;">💾</button>` : '') +
+            `</div>`
+          );
+        })
+        .join('');
+      const savePresetSlot = (idx) => {
+        const t = TACKLES[save.tackleIndex] || TACKLES[0];
+        save.gearPresets[idx] = {
+          label: t.name.slice(0, 8),
+          tackleIndex: save.tackleIndex,
+          selectedRod: save.selectedRod,
+          selectedReel: save.selectedReel,
+          selectedLine: save.selectedLine,
+          selectedBait: save.selectedBait,
+          floatDepthCm: save.floatDepthCm || 150,
+        };
+        persistSave(save);
+        renderGearModal();
+        showToast(game, `💾 Сборка сохранена в слот ${idx + 1}!`);
+      };
+      presetsRow.querySelectorAll('[data-preset-use]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const idx = Number(btn.getAttribute('data-preset-use'));
+          const pr = save.gearPresets[idx];
+          if (!pr) {
+            savePresetSlot(idx);
+            return;
+          }
+          save.tackleIndex = pr.tackleIndex ?? 0;
+          if (pr.selectedRod) save.selectedRod = pr.selectedRod;
+          if (pr.selectedReel) save.selectedReel = pr.selectedReel;
+          if (pr.selectedLine) save.selectedLine = pr.selectedLine;
+          if (pr.selectedBait && (save.baitCounts?.[pr.selectedBait] || 0) > 0) save.selectedBait = pr.selectedBait;
+          if (pr.floatDepthCm) save.floatDepthCm = pr.floatDepthCm;
+          persistSave(save);
+          updateHud(game);
+          renderGearModal();
+          showToast(game, `⚡ Пресет ${idx + 1} («${pr.label}») активирован!`);
+        });
+      });
+      presetsRow.querySelectorAll('[data-preset-save]').forEach((btn) => {
+        btn.addEventListener('click', () => savePresetSlot(Number(btn.getAttribute('data-preset-save'))));
+      });
+    }
 
     tabsBox.innerHTML = TACKLES.map((t, idx) => {
       const unlocked = isTackleUnlocked(save, t);
@@ -1636,6 +1700,33 @@ export function createUIController(game, showErrorBanner) {
       })
       .join('');
 
+    // Секция «🔥 Коптильня» (3 слота, 15 минут оффлайн -> продажа ×1.8)
+    if (!Array.isArray(save.smokerSlots)) save.smokerSlots = [];
+    const smokerDurMs = 15 * 60 * 1000;
+    const smokerHtml = [0, 1, 2]
+      .map((slotIdx) => {
+        const sl = save.smokerSlots[slotIdx];
+        if (!sl) {
+          const canPut = keepnet.length > 0;
+          return (
+            `<div class="list-item" style="padding:7px 9px;">` +
+            `<div class="shop-item-info"><div class="shop-item-title">🔥 Слот ${slotIdx + 1} · Свободен</div><div class="shop-item-desc">Положите самую крупную рыбу (15 мин → цена ×1.8)</div></div>` +
+            `<button type="button" class="btn shop-equip-btn" data-smoker-put="${slotIdx}" ${canPut ? '' : 'disabled'} style="padding:6px 9px;font-size:11px;">Закоптить</button>` +
+            `</div>`
+          );
+        }
+        const leftMs = Math.max(0, (sl.readyAt || 0) - now);
+        const ready = leftMs <= 0;
+        const leftMin = Math.ceil(leftMs / 60000);
+        return (
+          `<div class="list-item" style="padding:7px 9px;${ready ? 'border-color:#d97706;' : ''}">` +
+          `<div class="shop-item-info"><div class="shop-item-title">${sl.name} (${sl.weight.toFixed(2)} кг)</div><div class="shop-item-desc">${ready ? 'Готово! Продайте за ×1.8' : `Коптится · осталось ~${leftMin} мин`}</div></div>` +
+          `<button type="button" class="btn ${ready ? 'daily-claim-btn' : 'catch-btn-keep'}" data-smoker-claim="${slotIdx}" ${ready ? '' : 'disabled'} style="padding:6px 9px;font-size:11px;margin-top:0;">${ready ? `+${sl.rewardCoins} сер.` : `${leftMin}м`}</button>` +
+          `</div>`
+        );
+      })
+      .join('');
+
     box.innerHTML =
       `<div class="j-muted" style="font-size:11px;text-align:center;">Варите уху из мелкой рыбы в садке (сначала берутся самые лёгкие экземпляры)</div>` +
       recipes
@@ -1648,8 +1739,50 @@ export function createUIController(game, showErrorBanner) {
             `</div>`
         )
         .join('') +
+      `<div class="shop-item-title j-accent-gold" style="margin-top:8px;text-align:center;">🔥 Коптильня (×1.8 цены за 15 мин оффлайн)</div>` +
+      smokerHtml +
       `<div class="shop-item-title j-accent-gold" style="margin-top:8px;text-align:center;">🪱 Крафт фирменных насадок</div>` +
       craftHtml;
+
+    box.querySelectorAll('[data-smoker-put]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const idx = Number(btn.getAttribute('data-smoker-put'));
+        if (!keepnet.length) return;
+        let bestI = 0;
+        for (let i = 1; i < keepnet.length; i++) {
+          if ((keepnet[i].price || 0) > (keepnet[bestI].price || 0)) bestI = i;
+        }
+        const [fish] = save.keepnet.splice(bestI, 1);
+        const rewardCoins = Math.max(15, Math.round((fish.price || 20) * 1.8));
+        save.smokerSlots[idx] = {
+          id: fish.id,
+          name: fish.name,
+          weight: fish.weight || 1,
+          rewardCoins,
+          readyAt: Date.now() + smokerDurMs,
+        };
+        game.sound.playCatch();
+        persistSave(save);
+        updateHud(game);
+        renderSoupModal();
+        showToast(game, `🔥 ${fish.name} в коптильне! Через 15 мин заберите +${rewardCoins} сер.`);
+      });
+    });
+
+    box.querySelectorAll('[data-smoker-claim]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const idx = Number(btn.getAttribute('data-smoker-claim'));
+        const sl = save.smokerSlots[idx];
+        if (!sl || Date.now() < (sl.readyAt || 0)) return;
+        save.coins += sl.rewardCoins;
+        save.smokerSlots[idx] = null;
+        game.sound.playCatch();
+        persistSave(save);
+        updateHud(game);
+        renderSoupModal();
+        showToast(game, `🔥 Копчёный трофей продан за +${sl.rewardCoins} сер.!`);
+      });
+    });
 
     box.querySelectorAll('[data-craft-bait]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -2083,11 +2216,29 @@ export function createUIController(game, showErrorBanner) {
     });
 
     ui.canvas.addEventListener('pointermove', (e) => {
+      if (game.state === 'idle' && (game.save.hasSonar || game.save.hasBoat) && !isWinterSeason(game)) {
+        const rect = ui.canvas.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        const hY = getHorizonY(game);
+        const nY = getNearWaterY(game);
+        if (y >= hY && y <= nY) {
+          const dRatio = 1 - Math.max(0, Math.min(1, (y - hY) / Math.max(1, nY - hY)));
+          const depthCm = computeSpotDepthCm(game, dRatio);
+          const zone = dRatio > 0.7 ? 'Яма' : (dRatio > 0.35 ? 'Бровка' : 'Мель');
+          game.aimProbe = { x, y, depthCm, zone };
+        } else {
+          game.aimProbe = null;
+        }
+      } else {
+        game.aimProbe = null;
+      }
       if (game.state !== 'fighting' || swipeStartX === null) return;
       const dx = e.clientX - swipeStartX;
       if (dx < -18) game.playerTilt = -1;
       else if (dx > 18) game.playerTilt = 1;
     });
+    ui.canvas.addEventListener('pointerleave', () => { game.aimProbe = null; });
 
     const releaseTilt = () => {
       swipeStartX = null;
@@ -2512,7 +2663,15 @@ export function createUIController(game, showErrorBanner) {
         .map((r) => `<div class="j-row" style="margin-top:3px;"><span>${r.sp.name} <span class="j-muted">(${r.bestBait})</span></span><span class="j-accent-green" style="font-weight:800;">${r.pct}%</span></div>`)
         .join('');
 
+      const examIdx = save.rankExamLevel || 0;
+      const curExam = RANK_EXAMS[examIdx];
+      const examProg = curExam ? (save.rankExamProgress?.[curExam.level] || 0) : 0;
+      const examHtml = curExam
+        ? `<div class="list-item" style="border-color:rgba(217,119,6,0.55);"><div class="shop-item-info"><div class="shop-item-title j-accent-gold">🎖️ Экзамен: ${curExam.title}</div><div class="shop-item-desc">${curExam.desc} (${examProg}/${curExam.target}) → скидка −${curExam.discountPct}% в Лавке</div></div><span class="j-badge j-accent-gold">+${curExam.rewardGold} 🪙</span></div>`
+        : `<div class="list-item" style="border-color:#15803d;"><div class="shop-item-info"><div class="shop-item-title j-accent-green">🎖️ Все разряды сданы (КМС)</div><div class="shop-item-desc">Ваша вечная скидка в Лавке: −15%</div></div><span class="j-badge">MAX</span></div>`;
+
       ui.questsContent.innerHTML =
+        examHtml +
         `<div class="list-item" style="flex-direction:column;align-items:stretch;gap:4px;"><div class="j-row"><span class="shop-item-title j-accent-teal">Прогноз клёва • ${fc.locName}</span><span class="j-badge">${fc.timeLabel}, ${fc.weatherLabel}</span></div>${forecastRows}</div>` +
         `<div class="list-item"><div class="shop-item-info"><div class="shop-item-title">${q.title}</div><div class="shop-item-desc">Прогресс: ${save.questProgress}/${q.target}</div></div><span class="j-badge j-accent-gold">+${q.reward} ${SILVER_ICO}</span></div>` +
         `<div class="list-item"><div class="shop-item-info"><div class="shop-item-title j-accent-teal">Челлендж соседа: ${ch.title}</div><div class="shop-item-desc">Прогресс: ${save.challengeProgress}/${ch.target} • Реп: ${save.npcRep}</div></div><span class="j-badge j-accent-gold">+${ch.reward} ${SILVER_ICO}</span></div>` +
@@ -2549,12 +2708,31 @@ export function createUIController(game, showErrorBanner) {
           `<button type="button" class="btn daily-claim-btn" data-start-duel="500" style="padding:6px 4px;font-size:11px;">500 ${SILVER_ICO}</button>` +
           `</div></div>`;
 
+      const todayStr = new Date().toISOString().slice(0, 10);
+      const nhDoneToday = game.save.nightHuntDate === todayStr;
+      const nightHuntHtml = game.nightHunt
+        ? `<div class="list-item" style="border-color:#38bdf8;"><div class="shop-item-info"><div class="shop-item-title j-accent-teal">🌙 Ночная вылазка идёт!</div><div class="shop-item-desc">Поймано донных гигантов: ${game.nightHunt.caught}/${game.nightHunt.target}</div></div><span class="j-badge">${Math.ceil(game.nightHunt.timer)}с</span></div>`
+        : `<div class="list-item" style="border-color:rgba(56,189,248,0.5);"><div class="shop-item-info"><div class="shop-item-title j-accent-teal">🌙 Ночная вылазка на сома</div><div class="shop-item-desc">3 мин тумана, ×2 шанс на сома/угря/налима/белугу → +250 сер. +2 🪙</div></div><button type="button" class="btn shop-equip-btn" id="btn-start-nighthunt" ${nhDoneToday ? 'disabled' : ''} style="padding:6px 10px;font-size:11px;">${nhDoneToday ? 'Завтра' : 'Старт'}</button></div>`;
+
       ui.tourneyContent.innerHTML =
         duelCardHtml +
+        nightHuntHtml +
         `<div class="j-muted" style="font-size:11px;text-align:center;margin-top:4px;">Побед в турнирах: <strong class="j-accent-gold">${game.save.tournamentsWon || 0}</strong> • Заезд длится 3 минуты</div>` +
         TOURNAMENT_MODES.map(
           (m, i) => `<div class="list-item"><div class="shop-item-info"><div class="shop-item-title">${m.title}</div><div class="shop-item-desc">${m.desc}</div></div><button type="button" class="btn shop-buy-btn" data-start-tourney="${i}">Старт</button></div>`
         ).join('');
+
+      const nhBtn = el('btn-start-nighthunt');
+      if (nhBtn) {
+        nhBtn.addEventListener('click', () => {
+          if (startNightHunt(game)) {
+            closeModal(ui.questsModal);
+            if (ui.homeScreen && !ui.homeScreen.classList.contains('hidden')) {
+              enterWaterFromHome();
+            }
+          }
+        });
+      }
 
       ui.tourneyContent.querySelectorAll('[data-start-duel]').forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -4497,38 +4675,116 @@ export function createUIController(game, showErrorBanner) {
     });
 
     bindClick('btn-home-settings', () => { ui.btnSettings.click(); });
+
+    // Реальное время суток (переключатель в Настройках)
+    const rtBtn = el('btn-realtime-sync');
+    const syncRtBtn = () => {
+      if (!rtBtn) return;
+      const on = !!game.save.realTimeSync;
+      rtBtn.textContent = on ? 'Вкл ✓' : 'Выкл';
+      rtBtn.className = on ? 'btn shop-equip-btn' : 'btn catch-btn-keep';
+    };
+    syncRtBtn();
+    if (rtBtn) {
+      rtBtn.addEventListener('click', () => {
+        game.save.realTimeSync = !game.save.realTimeSync;
+        persistSave(game.save);
+        syncRtBtn();
+        showToast(game, game.save.realTimeSync ? '🕒 Время суток синхронизировано с вашими часами!' : '🕒 Включён игровой цикл дня и ночи');
+      });
+    }
+
+    // Золотая рыбка (3 желания)
+    game.onGoldfishCaught = () => openModal(el('goldfish-modal'));
+    bindClick('btn-wish-silver', () => {
+      game.save.coins += 400;
+      persistSave(game.save);
+      updateHud(game);
+      closeModal(el('goldfish-modal'));
+      showToast(game, '✨ Золотая рыбка исполнила желание: +400 серебра!');
+    });
+    bindClick('btn-wish-gold', () => {
+      game.save.gold = (game.save.gold || 0) + 3;
+      persistSave(game.save);
+      updateHud(game);
+      closeModal(el('goldfish-modal'));
+      showToast(game, '✨ Золотая рыбка исполнила желание: +3 золота 🪙!');
+    });
+    bindClick('btn-wish-zhor', () => {
+      game.zhorTimer = Math.max(game.zhorTimer || 0, 900);
+      updateHud(game);
+      closeModal(el('goldfish-modal'));
+      showToast(game, '✨ Золотая рыбка исполнила желание: ЖОР ×2 на 15 минут!');
+    });
+
+    // Стена трофеев (до 6 рамок в Избе)
+    function renderTrophyWallModal() {
+      const box = el('trophy-wall-content');
+      const pill = el('trophy-wall-pill');
+      if (!box) return;
+      if (!Array.isArray(game.save.trophyWall)) game.save.trophyWall = [];
+      const wall = game.save.trophyWall;
+      if (pill) pill.textContent = `${wall.length}/6 рамок`;
+
+      const wallGrid = wall.length
+        ? `<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px;">` +
+          wall
+            .map(
+              (w, i) =>
+                `<div class="list-item" style="flex-direction:column;align-items:center;text-align:center;gap:3px;padding:7px;">` +
+                `<img src="./fish/${w.id}.png" alt="${w.name}" style="width:74px;height:38px;object-fit:contain;" />` +
+                `<div class="shop-item-title" style="font-size:11.5px;">${w.name}</div>` +
+                `<div class="j-accent-gold" style="font-size:11px;font-weight:800;">${Number(w.weight).toFixed(2)} кг</div>` +
+                `<div class="j-muted" style="font-size:9.5px;">${w.locName || ''}</div>` +
+                `<button type="button" class="btn catch-btn-keep" data-wall-rm="${i}" style="padding:3px 7px;font-size:9.5px;margin-top:2px;">Снять</button>` +
+                `</div>`
+            )
+            .join('') +
+          `</div>`
+        : `<div class="j-muted" style="font-size:11.5px;text-align:center;padding:8px;">Стена пока пуста — повесьте сюда свои лучшие трофеи из Зала славы!</div>`;
+
+      const hof = (game.save.hallOfFame || []).slice(0, 10);
+      const addList = hof.length
+        ? hof
+            .map((e, i) => {
+              const already = wall.some((w) => w.id === e.id && Math.abs(w.weight - e.weight) < 0.01);
+              return (
+                `<div class="list-item" style="padding:6px 8px;">` +
+                `<div class="shop-item-info"><div class="shop-item-title" style="font-size:11.5px;">${e.name} • ${Number(e.weight).toFixed(2)} кг</div><div class="shop-item-desc">${e.locName || ''}</div></div>` +
+                `<button type="button" class="btn shop-equip-btn" data-wall-add="${i}" ${already || wall.length >= 6 ? 'disabled' : ''} style="padding:5px 8px;font-size:10.5px;">${already ? 'Висит' : 'Повесить'}</button>` +
+                `</div>`
+              );
+            })
+            .join('')
+        : `<div class="j-muted" style="font-size:11px;text-align:center;">Поймайте пару рыб, чтобы повесить их на стену.</div>`;
+
+      box.innerHTML =
+        wallGrid +
+        `<div class="shop-item-title j-accent-gold" style="margin-top:6px;">Добавить из Дневника рекордов</div>` +
+        addList;
+
+      box.querySelectorAll('[data-wall-rm]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          wall.splice(Number(btn.getAttribute('data-wall-rm')), 1);
+          persistSave(game.save);
+          renderTrophyWallModal();
+        });
+      });
+      box.querySelectorAll('[data-wall-add]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const item = hof[Number(btn.getAttribute('data-wall-add'))];
+          if (!item || wall.length >= 6) return;
+          wall.push({ id: item.id, name: item.name, weight: item.weight, locName: item.locName || '' });
+          persistSave(game.save);
+          renderTrophyWallModal();
+          showToast(game, `🖼️ «${item.name}» повешен на Стену трофеев!`);
+        });
+      });
+    }
+
     bindClick('home-wall-trophy', () => {
-      const rec = game.save.record;
-      if (!rec || !rec.id) {
-        renderBagModal();
-        setBagTab('album');
-        openModal(ui.bagModal);
-        return;
-      }
-      const sp = FISH_SPECIES.find((f) => f.id === rec.id) || FISH_SPECIES[0];
-      const enc = game.save.encyclopedia[rec.id] || {};
-      const primaryLoc = LOCATIONS.find((l) => l.id === sp.locs[0]) || LOCATIONS[0];
-      openTrophyModal(
-        {
-          id: rec.id,
-          name: rec.name,
-          rarity: sp.rarity,
-          morph: enc.morph || 'normal',
-          weight: rec.weight,
-          price: Math.round(sp.basePrice * (0.7 + rec.weight * 0.55)),
-          xp: RARITY[sp.rarity]?.xp || 20,
-          tackleId: 'float',
-          tackleName: 'Личный рекорд',
-          baitId: 'worm',
-          baitName: 'Стена избы',
-          locName: primaryLoc.name,
-          seasonName: 'Трофей',
-          compareText: enc.count ? `Поймано всего: ${enc.count} шт.` : 'Ваш главный трофей!',
-          isTrophy: true,
-          isNewRecord: true,
-        },
-        true
-      );
+      renderTrophyWallModal();
+      openModal(el('trophy-wall-modal'));
     });
 
     updateDailyNotifDot();

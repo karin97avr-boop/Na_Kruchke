@@ -366,3 +366,97 @@ export const LOCATION_BOSSES = {
   volga: { id: 'beluga', bossName: 'Царь-Белуга', weight: 118.0, morph: 'albino', goldReward: 4, str: 2.35 },
   fjord: { id: 'halibut', bossName: 'Повелитель Фьорда', weight: 88.0, morph: 'golden', goldReward: 4, str: 2.4 },
 };
+
+// 3 секретные точки на каждом из 10 водоёмов (открываются первым забросом туда -> +25 сер. и бонус к трофеям!)
+export const SECRET_SPOTS_BY_LOC = {
+  bay: [
+    { id: 'bay_lily', name: 'Окно в кувшинках', x: 0.28, y: 0.62 },
+    { id: 'bay_snag', name: 'Затопленная коряга', x: 0.72, y: 0.56 },
+    { id: 'bay_pit', name: 'Тихая ямка', x: 0.50, y: 0.50 },
+  ],
+  river: [
+    { id: 'riv_eddy', name: 'Обратное течение', x: 0.36, y: 0.58 },
+    { id: 'riv_edge', name: 'Бровка у ивы', x: 0.64, y: 0.54 },
+    { id: 'riv_deep', name: 'Омут за поворотом', x: 0.50, y: 0.50 },
+  ],
+  lake: [
+    { id: 'lak_drop', name: 'Дальний свал', x: 0.30, y: 0.52 },
+    { id: 'lak_reed', name: 'Кромка тростника', x: 0.75, y: 0.64 },
+    { id: 'lak_pit', name: 'Карповая яма', x: 0.52, y: 0.58 },
+  ],
+  mountain: [
+    { id: 'mnt_rock', name: 'За валуном', x: 0.42, y: 0.56 },
+    { id: 'mnt_riff', name: 'Перекат форели', x: 0.58, y: 0.52 },
+    { id: 'mnt_pool', name: 'Чистый плёс', x: 0.48, y: 0.68 },
+  ],
+  nightpond: [
+    { id: 'np_lotus', name: 'Ночной коряжник', x: 0.28, y: 0.58 },
+    { id: 'np_deep', name: 'Сомовья яма', x: 0.52, y: 0.52 },
+    { id: 'np_shore', name: 'Тихий заливчик', x: 0.74, y: 0.66 },
+  ],
+  karelia: [
+    { id: 'kar_shelf', name: 'Гранитный уступ', x: 0.34, y: 0.54 },
+    { id: 'kar_deep', name: 'Лососёвый фарватер', x: 0.62, y: 0.49 },
+    { id: 'kar_bay', name: 'Ладожская банка', x: 0.50, y: 0.66 },
+  ],
+  baikal: [
+    { id: 'bai_cliff', name: 'Подводная скала', x: 0.36, y: 0.55 },
+    { id: 'bai_abyss', name: 'Холодный свал', x: 0.66, y: 0.50 },
+    { id: 'bai_shoal', name: 'Омулёвая коса', x: 0.52, y: 0.66 },
+  ],
+  amazon: [
+    { id: 'ama_root', name: 'Корни мангров', x: 0.26, y: 0.60 },
+    { id: 'ama_chan', name: 'Русло арапаймы', x: 0.54, y: 0.53 },
+    { id: 'ama_back', name: 'Тёплая заводь', x: 0.76, y: 0.64 },
+  ],
+  volga: [
+    { id: 'vol_lotus', name: 'Лотосовое окно', x: 0.68, y: 0.60 },
+    { id: 'vol_pit', name: 'Белужья яма', x: 0.44, y: 0.50 },
+    { id: 'vol_reed', name: 'Сазанья протока', x: 0.26, y: 0.58 },
+  ],
+  fjord: [
+    { id: 'fjo_wall', name: 'Под скалой фьорда', x: 0.24, y: 0.58 },
+    { id: 'fjo_deep', name: 'Впадина палтуса', x: 0.50, y: 0.56 },
+    { id: 'fjo_cape', name: 'У северного мыса', x: 0.70, y: 0.66 },
+  ],
+};
+
+// Экзамены на разряд (вечная скидка в Лавке + медаль у ника)
+export const RANK_EXAMS = [
+  {
+    level: 1,
+    title: 'III Разряд · Любитель',
+    discountPct: 5,
+    rewardGold: 1,
+    desc: 'Поймайте 5 рыб на поплавок',
+    target: 5,
+    check: (f, ctx) => !f.isSpecial && ctx.tackleId === 'float',
+  },
+  {
+    level: 2,
+    title: 'II Разряд · Рыболов',
+    discountPct: 8,
+    rewardGold: 2,
+    desc: 'Поймайте 3 хищников на спиннинг',
+    target: 3,
+    check: (f, ctx) => !f.isSpecial && ctx.tackleId === 'spinning' && PREDATOR_IDS.includes(f.id),
+  },
+  {
+    level: 3,
+    title: 'I Разряд · Мастер',
+    discountPct: 12,
+    rewardGold: 3,
+    desc: 'Поймайте 3 трофейные рыбы',
+    target: 3,
+    check: (f) => !f.isSpecial && !!f.isTrophy,
+  },
+  {
+    level: 4,
+    title: 'КМС · Профи Затона',
+    discountPct: 15,
+    rewardGold: 5,
+    desc: 'Поймайте 2 гигантов от 10 кг',
+    target: 2,
+    check: (f) => !f.isSpecial && (f.weight || 0) >= 10,
+  },
+];

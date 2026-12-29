@@ -374,6 +374,13 @@
                 <button type="button" class="btn catch-btn-keep" data-cabin-amb="night" style="padding:6px 4px;font-size:10.5px;margin-top:0;">🌙 Ночь</button>
               </div>
             </div>
+            <div class="j-row" style="margin-top:4px;">
+              <div>
+                <div class="shop-item-title">Реальное время суток</div>
+                <div class="shop-item-desc">Синхронизация солнца/луны с вашими часами</div>
+              </div>
+              <button id="btn-realtime-sync" type="button" class="btn catch-btn-keep" style="padding:5px 10px;font-size:11px;margin-top:0;">Выкл</button>
+            </div>
           </div>
           <div id="settings-reset-row" class="list-item">
             <div class="shop-item-info">
@@ -676,6 +683,7 @@
           <button type="button" class="journal-close" data-close="gear-modal" aria-label="Закрыть">✕</button>
         </div>
         <div id="gear-kit-tabs" class="gear-kit-tabs"></div>
+        <div id="gear-presets-row" style="display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin:4px 0 2px;"></div>
         <div id="gear-summary" class="gear-summary"></div>
         <div id="gear-slots" class="journal-scroll gear-slots"></div>
       </div>
@@ -805,6 +813,39 @@
         </div>
         <div id="oldman-note-body" class="oldman-note-body"></div>
         <div id="oldman-note-actions" style="display:flex;flex-direction:column;gap:7px;margin-top:8px;"></div>
+      </div>
+    </div>
+
+    <!-- МОДАЛКА ЗОЛОТОЙ РЫБКИ (3 ЖЕЛАНИЯ) -->
+    <div id="goldfish-modal" class="modal-backdrop hidden">
+      <div class="modal-card journal-modal cat-modal">
+        <div class="journal-head">
+          <div class="journal-title-wrap">
+            <h2 class="journal-title">✨ Золотая рыбка!</h2>
+            <span class="journal-coins-pill">Чудо (0.6%)</span>
+          </div>
+          <button type="button" class="journal-close" data-close="goldfish-modal" aria-label="Закрыть">✕</button>
+        </div>
+        <div class="cat-modal-desc" style="margin-top:2px;">«Отпусти меня, рыболов, и я исполню одно из трёх желаний!»</div>
+        <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px;">
+          <button id="btn-wish-silver" type="button" class="btn shop-equip-btn" style="width:100%;padding:9px 12px;font-size:12.5px;">💰 Мешок серебра (+400 сер.)</button>
+          <button id="btn-wish-gold" type="button" class="btn shop-equip-btn" style="width:100%;padding:9px 12px;font-size:12.5px;">🪙 3 золотых монеты (+3 🪙)</button>
+          <button id="btn-wish-zhor" type="button" class="btn shop-equip-btn" style="width:100%;padding:9px 12px;font-size:12.5px;">🔥 Бешеный ЖОР ×2 на 15 минут</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- МОДАЛКА СТЕНЫ ТРОФЕЕВ (ДО 6 РАМОК В ИЗБЕ) -->
+    <div id="trophy-wall-modal" class="modal-backdrop hidden">
+      <div class="modal-card journal-modal">
+        <div class="journal-head">
+          <div class="journal-title-wrap">
+            <h2 class="journal-title">🖼️ Стена трофеев</h2>
+            <span id="trophy-wall-pill" class="journal-coins-pill">0/6 рамок</span>
+          </div>
+          <button type="button" class="journal-close" data-close="trophy-wall-modal" aria-label="Закрыть">✕</button>
+        </div>
+        <div id="trophy-wall-content" class="journal-scroll" style="display:flex;flex-direction:column;gap:8px;"></div>
       </div>
     </div>
 

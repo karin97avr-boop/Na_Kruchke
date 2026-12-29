@@ -1,4 +1,4 @@
-import { LOCATIONS, SEASONS, TACKLES, WINTER_ROD_IMAGE } from '../data/config.js';
+import { LOCATIONS, SEASONS, SECRET_SPOTS_BY_LOC, TACKLES, WINTER_ROD_IMAGE } from '../data/config.js';
 import { getFloatModel } from '../data/shopCatalog.js';
 import { getHorizonY, getRodBaseAndTip, isWinterSeason } from '../game/state.js';
 import { drawRealisticFish } from './fish.js';
@@ -1064,6 +1064,70 @@ export function renderFrame(ctx, game) {
           ctx.ellipse(gx, gy, Math.max(2, gw), gh, 0, 0, Math.PI * 2);
           ctx.fill();
         }
+        ctx.restore();
+      }
+
+      // Открытые секретные точки водоёма + призрачный маркер прошлого заброса + глубина под пальцем
+      const discIds = save.discoveredSpots?.[loc.id] || [];
+      if (discIds.length > 0) {
+        const locSpots = SECRET_SPOTS_BY_LOC[loc.id] || [];
+        ctx.save();
+        for (const sp of locSpots) {
+          if (!discIds.includes(sp.id)) continue;
+          const sx = sp.x * W;
+          const sy = sp.y * H;
+          ctx.strokeStyle = 'rgba(253, 224, 71, 0.36)';
+          ctx.setLineDash([3, 3]);
+          ctx.lineWidth = 1.1;
+          ctx.beginPath();
+          ctx.ellipse(sx, sy, 22, 9, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.font = '700 8.5px -apple-system, sans-serif';
+          ctx.fillStyle = 'rgba(254, 240, 138, 0.78)';
+          ctx.textAlign = 'center';
+          ctx.fillText(`✦ ${sp.name}`, sx, sy - 11);
+        }
+        ctx.restore();
+      }
+
+      if (game.state === 'idle' && game.lastCastSpot && game.lastCastSpot.locId === loc.id) {
+        const lx = game.lastCastSpot.x * W;
+        const ly = game.lastCastSpot.y * H;
+        ctx.save();
+        ctx.strokeStyle = 'rgba(226, 232, 240, 0.42)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.ellipse(lx, ly, 11, 4.5, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(lx - 4, ly);
+        ctx.lineTo(lx + 4, ly);
+        ctx.moveTo(lx, ly - 2.5);
+        ctx.lineTo(lx, ly + 2.5);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      if (game.aimProbe && (save.hasSonar || save.hasBoat) && game.state === 'idle') {
+        const ap = game.aimProbe;
+        ctx.save();
+        ctx.fillStyle = 'rgba(8, 22, 36, 0.82)';
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.6)';
+        ctx.lineWidth = 1;
+        const lbl = `📏 ${(ap.depthCm / 100).toFixed(1)} м · ${ap.zone}`;
+        ctx.font = '700 10px -apple-system, sans-serif';
+        const tw = ctx.measureText(lbl).width + 14;
+        const bx0 = Math.max(8, Math.min(W - tw - 8, ap.x - tw / 2));
+        const by0 = Math.max(60, ap.y - 34);
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(bx0, by0, tw, 19, 8);
+        else ctx.rect(bx0, by0, tw, 19);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#bae6fd';
+        ctx.textAlign = 'center';
+        ctx.fillText(lbl, bx0 + tw / 2, by0 + 13);
         ctx.restore();
       }
 
