@@ -52,6 +52,7 @@
       <div class="hud-group">
         <button id="btn-home" type="button" class="icon-toggle glass-panel" title="В избу"><img class="hud-brass-img" src="./ui/icons/home.png" alt="В избу" /></button>
         <button id="btn-time" type="button" class="icon-toggle glass-panel" title="Время суток"><img class="time-img" src="./ui/icons/time-day.png" alt="Время суток" /></button>
+        <button id="btn-zen" type="button" class="icon-toggle glass-panel" title="Режим Дзен (скрыть интерфейс)" style="font-size:15px;">👁️</button>
         <button id="btn-settings" type="button" class="icon-toggle glass-panel" title="Настройки"></button>
       </div>
     </div>
@@ -268,6 +269,7 @@
           <div class="journal-title-wrap">
             <h2 class="journal-title">Лавка рыболова</h2>
             <span id="shop-coins-badge" class="journal-coins-pill">0 сер. • 0 🪙</span>
+            <button id="btn-shop-open-soup" type="button" class="btn shop-equip-btn" style="padding:3px 8px;font-size:10.5px;min-height:24px;">🍲 Коптильня / Крафт</button>
           </div>
           <button type="button" class="journal-close" data-close="shop-modal" aria-label="Закрыть">✕</button>
         </div>
@@ -399,6 +401,8 @@
       <div class="home-vignette" aria-hidden="true"></div>
       <div class="home-lantern-glow" aria-hidden="true"></div>
 
+      <div id="home-weekend-pill" class="home-weekend-pill hidden">🎉 Выходные на Затоне · +25% XP и +20% клёв</div>
+
       <button id="home-wall-trophy" type="button" class="home-wall-trophy" title="Главный трофей">
         <img id="home-trophy-img" class="wall-trophy-fish hidden" src="" alt="Рекордная рыба" />
         <div id="home-trophy-empty" class="wall-trophy-empty">Место для<br />трофея</div>
@@ -508,6 +512,7 @@
             <span>Лавка</span>
           </button>
           <button id="btn-home-market" type="button" class="home-quick-btn glass-panel">
+            <span id="home-market-dot" class="home-notif-dot hidden">!</span>
             <img src="./ui/icons/bag.png" alt="Рынок" />
             <span id="home-keep-lbl">Садок 0/15</span>
           </button>

@@ -40,6 +40,7 @@ import {
   getHorizonY,
   getNearWaterY,
   getRodBaseAndTip,
+  isWeekendEvent,
   isWinterSeason,
   npcSay,
   resetToIdle,
@@ -1214,6 +1215,18 @@ export function onCatchSuccess(game, usedNet, openTrophyModal) {
   if ((save.soupXpUntil || 0) > Date.now()) {
     baseXp = Math.max(baseXp + 1, Math.round(baseXp * 1.25));
   }
+  if (isWeekendEvent()) {
+    baseXp = Math.max(baseXp + 1, Math.round(baseXp * 1.25));
+  }
+  if (!fish.isSpecial) {
+    if (!game.sessionStats) game.sessionStats = { count: 0, totalKg: 0, bestName: '', bestKg: 0 };
+    game.sessionStats.count += 1;
+    game.sessionStats.totalKg += fish.weight || 0;
+    if ((fish.weight || 0) > game.sessionStats.bestKg) {
+      game.sessionStats.bestKg = fish.weight || 0;
+      game.sessionStats.bestName = fish.name;
+    }
+  }
   if (fish.isBoss) {
     const gRew = fish.bossGold || 3;
     save.gold = (save.gold || 0) + gRew;
@@ -2275,9 +2288,10 @@ export function updateGame(game, dt, openTrophyModal) {
 
       const chaseMult = inChase ? (tackle.id === 'spinning' || save.selectedBait === 'livebait' ? 2.15 : 1.55) : 1.0;
       const catLuckMult = (save.catLuckUntil || 0) > Date.now() ? (1 + getCatFriendship(save).bonusPct / 100) : 1.0;
+      const weekendMult = isWeekendEvent() ? 1.20 : 1.0;
       const rawWait =
         ((9.5 + Math.random() * 6.0) * feederCalm) /
-        (tackle.biteBonus * feederGearMult * cornSpeed * sonarSpeed * baitMatchMult * favBaitMult * depthMatchMult * biteSkillMult * timeMult * weatherMult * lyingMult * fatigueMult * (inSchool ? 1.4 : 1) * (game.zhorTimer > 0 ? 1.65 : 1) * chumMult * chaseMult * catLuckMult);
+        (tackle.biteBonus * feederGearMult * cornSpeed * sonarSpeed * weekendMult * baitMatchMult * favBaitMult * depthMatchMult * biteSkillMult * timeMult * weatherMult * lyingMult * fatigueMult * (inSchool ? 1.4 : 1) * (game.zhorTimer > 0 ? 1.65 : 1) * chumMult * chaseMult * catLuckMult);
       game.waitTimer = Math.max(3.8, Math.min(32, rawWait));
       game.nibbleTimer = 0;
       game.nibblePausesLeft = 0;

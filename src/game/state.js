@@ -17,6 +17,11 @@ export function el(id) {
   return document.getElementById(id);
 }
 
+export function isWeekendEvent() {
+  const d = new Date().getDay();
+  return d === 0 || d === 6;
+}
+
 export function collectUI() {
   return {
     canvas: el('game-canvas'),
@@ -832,6 +837,16 @@ export function updateHud(game) {
     const claimed = save.claimedAchievements || [];
     const hasReadyAch = ACHIEVEMENTS.some((a) => a.getVal(save) >= a.target && !claimed.includes(a.id));
     qDot.classList.toggle('hidden', !hasReadyAch);
+  }
+  const mktDot = el('home-market-dot');
+  if (mktDot) {
+    const nowTs = Date.now();
+    const hasSmokedReady = Array.isArray(save.smokerSlots) && save.smokerSlots.some((s) => s && (s.readyAt || 0) <= nowTs);
+    mktDot.classList.toggle('hidden', !hasSmokedReady);
+  }
+  const wkPill = el('home-weekend-pill');
+  if (wkPill) {
+    wkPill.classList.toggle('hidden', !isWeekendEvent());
   }
 
   // Трофейная табличка на стене избы (главный рекорд игрока)

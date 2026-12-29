@@ -3009,6 +3009,7 @@ export function createUIController(game, showErrorBanner) {
 
     function actuallyEnterCabin() {
       if (!ui.homeScreen) return;
+      document.body.classList.remove('zen-mode');
       resetToIdle(game);
       game.rodPod = null;
       game.netScoop = null;
@@ -3017,6 +3018,14 @@ export function createUIController(game, showErrorBanner) {
       ui.homeScreen.classList.remove('hidden', 'closing');
       updateHud(game);
       updateDailyNotifDot();
+      if (game.sessionStats && game.sessionStats.count >= 2) {
+        const st = game.sessionStats;
+        showToast(
+          game,
+          `🎣 Итоги вылазки: ${st.count} рыб · ${st.totalKg.toFixed(1)} кг • Лучшая: ${st.bestName} (${st.bestKg.toFixed(2)} кг)`
+        );
+      }
+      game.sessionStats = null;
       maybeShowInterstitialAd(game.save);
       if (isDailyAvailable() && !isAnyModalOpen()) {
         setTimeout(() => {
@@ -4675,6 +4684,15 @@ export function createUIController(game, showErrorBanner) {
     });
 
     bindClick('btn-home-settings', () => { ui.btnSettings.click(); });
+    bindClick('btn-shop-open-soup', () => {
+      closeModal(ui.shopModal);
+      renderSoupModal();
+      openModal(el('soup-modal'));
+    });
+    bindClick('btn-zen', () => {
+      const on = document.body.classList.toggle('zen-mode');
+      if (on) showToast(game, '👁️ Режим Дзен — нажмите на глазок снова, чтобы вернуть кнопки');
+    });
 
     // Реальное время суток (переключатель в Настройках)
     const rtBtn = el('btn-realtime-sync');
