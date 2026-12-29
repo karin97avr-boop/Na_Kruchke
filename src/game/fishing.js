@@ -34,6 +34,7 @@ import {
   addFloatingText,
   addXp,
   clampToWater,
+  getCatFriendship,
   getHorizonY,
   getNearWaterY,
   getRodBaseAndTip,
@@ -122,7 +123,7 @@ function isInHotspot(game, x, y) {
   return Math.hypot(x - game.hotspot.x * game.W, y - game.hotspot.y * game.H) < 54;
 }
 
-const BOTTOM_SPECIES = ['carp', 'catfish', 'bream', 'eel', 'crucian', 'zander', 'arapaima', 'tench', 'grass_carp', 'burbot', 'redtail_catfish'];
+const BOTTOM_SPECIES = ['carp', 'catfish', 'bream', 'eel', 'crucian', 'zander', 'arapaima', 'tench', 'grass_carp', 'burbot', 'redtail_catfish', 'sazan', 'beluga', 'cod', 'halibut'];
 
 export function isBaitMatchingTackle(baitId, tackleId, isWinter) {
   const b = BAITS[baitId];
@@ -159,6 +160,7 @@ export function computeSpotDepthCm(game, depthRatio) {
     volga: 410,
     baikal: 450,
     amazon: 440,
+    fjord: 490,
   };
   const maxCm = locMaxMap[loc.id] || 340;
   const minCm = 85;
@@ -178,6 +180,7 @@ export function computeWaterTempC(game) {
     volga: 2,
     baikal: -6,
     amazon: 8,
+    fjord: -7,
   };
   const base = (baseBySeason[season.id] ?? 14) + (locOffset[loc.id] ?? 0);
   const nightDrop = (game.timeCycle > 0.76 || game.timeCycle < 0.14) ? -2 : 0;
@@ -1327,6 +1330,15 @@ export function resolvePendingCatch(game, action) {
 
   save.bagHistory.unshift(entry);
   if (save.bagHistory.length > 24) save.bagHistory.pop();
+  // Зал славы («Дневник рекордов» — топ-20 самых тяжёлых рыб за всё время)
+  if (!entry.isSpecial && typeof entry.weight === 'number' && entry.weight > 0) {
+    if (!Array.isArray(save.hallOfFame)) save.hallOfFame = [];
+    const nowD = new Date();
+    const dateStr = `${String(nowD.getDate()).padStart(2, '0')}.${String(nowD.getMonth() + 1).padStart(2, '0')}.${nowD.getFullYear()}`;
+    save.hallOfFame.push({ ...entry, caughtDate: dateStr });
+    save.hallOfFame.sort((a, b) => (b.weight || 0) - (a.weight || 0));
+    if (save.hallOfFame.length > 20) save.hallOfFame.length = 20;
+  }
   persistSave(save);
   updateHud(game);
 }
@@ -1612,6 +1624,8 @@ export function updateGame(game, dt, openTrophyModal) {
     karelia: ['swan', 'beaver'],
     baikal: ['nerpa'],
     amazon: ['caiman'],
+    volga: ['swan'],
+    fjord: ['nerpa'],
   };
   if (game.guest) {
     if (isWinter || game.guest.locId !== loc.id) {
@@ -1650,6 +1664,8 @@ export function updateGame(game, dt, openTrophyModal) {
     karelia: ['salmon', 'trout'],
     baikal: ['taimen', 'omul'],
     amazon: ['peacock_bass', 'arapaima'],
+    volga: ['asp', 'pike'],
+    fjord: ['mackerel', 'salmon'],
   };
   if (game.jumpFish) {
     game.jumpFish.t += dt;
@@ -2009,7 +2025,7 @@ export function updateGame(game, dt, openTrophyModal) {
       }
 
       const chaseMult = inChase ? (tackle.id === 'spinning' || save.selectedBait === 'livebait' ? 2.15 : 1.55) : 1.0;
-      const catLuckMult = (save.catLuckUntil || 0) > Date.now() ? 1.15 : 1.0;
+      const catLuckMult = (save.catLuckUntil || 0) > Date.now() ? (1 + getCatFriendship(save).bonusPct / 100) : 1.0;
       const rawWait =
         ((9.5 + Math.random() * 6.0) * feederCalm) /
         (tackle.biteBonus * feederGearMult * cornSpeed * baitMatchMult * favBaitMult * depthMatchMult * biteSkillMult * timeMult * weatherMult * lyingMult * fatigueMult * (inSchool ? 1.4 : 1) * (game.zhorTimer > 0 ? 1.65 : 1) * chumMult * chaseMult * catLuckMult);
@@ -2092,7 +2108,7 @@ export function updateGame(game, dt, openTrophyModal) {
         const baitMatchMult = isBaitMatchingTackle(save.selectedBait, 'spinning', false) ? 1.0 : 0.48;
         const stepMult = game.spinStepBonusTimer > 0 ? 1.45 : 1.0;
         const spinChumMult = nearChum ? (getChumModel(nearChum.chumId).biteMult || 1.3) : 1.0;
-        const catLuckMult = (save.catLuckUntil || 0) > Date.now() ? 1.15 : 1.0;
+        const catLuckMult = (save.catLuckUntil || 0) > Date.now() ? (1 + getCatFriendship(save).bonusPct / 100) : 1.0;
         if (isJerk) game.spinPauseWindow = 1.45;
         const strikeRate =
           0.24 *

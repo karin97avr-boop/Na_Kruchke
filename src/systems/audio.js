@@ -222,11 +222,14 @@ export function createSoundSystem(isSoundOn, getVolumes) {
       }
     },
 
-    updateCabinAmbient(dt, { rainIntensity = 0 } = {}) {
+    updateCabinAmbient(dt, { rainIntensity = 0, scene = 'fire' } = {}) {
       if (!isSoundOn() || !this.ctx || this.ctx.state !== 'running') return;
       try {
         const amb = vols().ambient;
-        // 1) Тёплый фон камина (низкочастотный мягкий шум пламени)
+        const isFire = scene === 'fire';
+        const isForest = scene === 'forest';
+        const isNightScene = scene === 'night';
+        // 1) Тёплый фон камина (только в сцене «Костёр и дождь»)
         if (!this.fireGain) {
           const bufSize = this.ctx.sampleRate * 2;
           const buf = this.ctx.createBuffer(1, bufSize, this.ctx.sampleRate);
@@ -250,10 +253,20 @@ export function createSoundSystem(isSoundOn, getVolumes) {
           this.fireGain.connect(this.ctx.destination);
           src.start();
         }
-        this.fireGain.gain.setTargetAtTime(amb <= 0.01 ? 0 : 0.068 * amb, this.ctx.currentTime, 0.45);
+        this.fireGain.gain.setTargetAtTime((amb <= 0.01 || !isFire) ? 0 : 0.068 * amb, this.ctx.currentTime, 0.45);
 
-        // 2) Приглушённый дождь за стеклом окна избы (только если на озере шёл дождь)
-        if (rainIntensity > 0.04 && amb > 0.01) {
+        // 2) Сцены «Утренний лес» (птицы) и «Тихая ночь» (сверчки)
+        if ((isForest || isNightScene) && amb > 0.01) {
+          this.ambientTimer -= dt;
+          if (this.ambientTimer <= 0) {
+            this.ambientTimer = isForest ? (2.6 + Math.random() * 3.8) : (2.2 + Math.random() * 3.4);
+            if (isForest && typeof this.playBirdChirp === 'function') this.playBirdChirp();
+            else if (isNightScene && typeof this.playCricket === 'function') this.playCricket();
+          }
+        }
+
+        // 3) Приглушённый дождь за стеклом окна избы (в сцене «Костёр» или при дожде)
+        if ((isFire ? (rainIntensity > 0.04 || true) : false) && amb > 0.01) {
           if (!this.cabinRainGain) {
             const bufSize = this.ctx.sampleRate * 2;
             const buf = this.ctx.createBuffer(1, bufSize, this.ctx.sampleRate);

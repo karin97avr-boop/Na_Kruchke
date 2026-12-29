@@ -122,7 +122,7 @@ function init() {
           if (game.toastTimer <= 0 && ui.toast) ui.toast.classList.add('hidden');
         }
         game.sound.stopLakeAmbient?.();
-        game.sound.updateCabinAmbient?.(dt, { rainIntensity: game.rainIntensity || 0 });
+        game.sound.updateCabinAmbient?.(dt, { rainIntensity: game.rainIntensity || 0, scene: game.save.cabinAmbience || 'fire' });
       } else {
         game.sound.stopCabinAmbient?.();
         updateGame(game, dt, controller.openTrophyModal);

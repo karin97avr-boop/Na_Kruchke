@@ -11,6 +11,7 @@ export const SHOP_CATS = [
   { id: 'hooks', name: 'Крючки' },
   { id: 'leaders', name: 'Поводки' },
   { id: 'feeders', name: 'Кормушки' },
+  { id: 'floats', name: 'Поплавки' },
   { id: 'baits', name: 'Наживки' },
   { id: 'lures', name: 'Приманки' },
   { id: 'chum', name: 'Прикормки' },
@@ -134,7 +135,7 @@ export const CATALOG_CHUMS = [
     duration: 90,
     biteMult: 1.5,
     sizeExpMult: 0.88,
-    targetSpecies: ['carp', 'grass_carp', 'tench', 'bream', 'crucian'],
+    targetSpecies: ['carp', 'grass_carp', 'tench', 'bream', 'crucian', 'sazan', 'silver_carp'],
     targetWeightMult: 2.3,
     color: [250, 204, 21],
     icon: './tackle/chum_carp.png',
@@ -150,7 +151,7 @@ export const CATALOG_CHUMS = [
     duration: 90,
     biteMult: 1.52,
     sizeExpMult: 0.88,
-    targetSpecies: ['catfish', 'burbot', 'eel', 'redtail_catfish', 'bream'],
+    targetSpecies: ['catfish', 'burbot', 'eel', 'redtail_catfish', 'bream', 'beluga', 'cod', 'halibut'],
     targetWeightMult: 2.3,
     color: [217, 119, 6],
     icon: './tackle/chum_feeder.png',
@@ -166,7 +167,7 @@ export const CATALOG_CHUMS = [
     duration: 75,
     biteMult: 1.55,
     sizeExpMult: 0.86,
-    targetSpecies: ['pike', 'zander', 'perch', 'asp', 'trout', 'grayling', 'char', 'salmon', 'taimen', 'piranha', 'peacock_bass', 'arapaima'],
+    targetSpecies: ['pike', 'zander', 'perch', 'asp', 'trout', 'grayling', 'char', 'salmon', 'taimen', 'piranha', 'peacock_bass', 'arapaima', 'beluga', 'mackerel', 'cod', 'halibut'],
     targetWeightMult: 2.25,
     color: [248, 113, 113],
     icon: './tackle/chum_predator.png',
@@ -193,4 +194,16 @@ export const CATALOG_CHUMS = [
 
 export function getChumModel(id) {
   return CATALOG_CHUMS.find((c) => c.id === id) || CATALOG_CHUMS[0];
+}
+
+export const CATALOG_FLOATS = [
+  { id: 'float_classic', cat: 'floats', name: 'Классический', minLevel: 1, cost: 0, goldCost: 0, body: '#dc2626', tip: '#facc15', bottom: '#1e293b', glow: null, desc: 'Надёжный красно-чёрный поплавок' },
+  { id: 'float_quill', cat: 'floats', name: 'Гусиное перо', minLevel: 2, cost: 180, goldCost: 1, body: '#fef3c7', tip: '#ef4444', bottom: '#78350f', glow: null, desc: 'Лёгкое перо для осторожного карася и линя' },
+  { id: 'float_sport', cat: 'floats', name: 'Спортивный «Матч»', minLevel: 5, cost: 420, goldCost: 2, body: '#0284c7', tip: '#fb923c', bottom: '#0f172a', glow: null, desc: 'Яркая оранжевая антенна, видна на дальней дистанции' },
+  { id: 'float_neon', cat: 'floats', name: 'Ночной Неон', minLevel: 8, cost: 760, goldCost: 4, body: '#064e3b', tip: '#4ade80', bottom: '#022c22', glow: '#4ade80', desc: 'Светится мягким неоном даже в сумерках и тумане' },
+  { id: 'float_gold', cat: 'floats', name: 'Золотой трофей', minLevel: 12, cost: 1600, goldCost: 8, body: '#d97706', tip: '#fef08a', bottom: '#78350f', glow: '#fde047', desc: 'Элитный золотой поплавок для охотников за гигантами' },
+];
+
+export function getFloatModel(id) {
+  return CATALOG_FLOATS.find((f) => f.id === id) || CATALOG_FLOATS[0];
 }

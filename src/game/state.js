@@ -313,6 +313,20 @@ export function createGameState(save, ui, sound) {
   };
 }
 
+export function getCatFriendship(save) {
+  const xp = Math.max(0, Math.floor(save?.catFriendXp || 0));
+  const thresholds = [0, 2, 5, 9, 14];
+  const bonuses = [15, 17, 20, 22, 25];
+  let level = 1;
+  for (let i = 0; i < thresholds.length; i++) {
+    if (xp >= thresholds[i]) level = i + 1;
+  }
+  const nextNeed = level < 5 ? thresholds[level] : thresholds[4];
+  const prevNeed = thresholds[level - 1];
+  const bonusPct = bonuses[level - 1] || 15;
+  return { level, maxLevel: 5, xp, prevNeed, nextNeed, bonusPct };
+}
+
 export function isWinterSeason(game) {
   return (SEASONS[game.save.seasonIndex] || SEASONS[1]).id === 'winter';
 }
@@ -614,7 +628,8 @@ export function updateHud(game) {
       const s = Math.ceil(catLuckLeftMs / 1000);
       const mins = Math.floor(s / 60);
       const secs = s % 60;
-      ui.catLuckPill.textContent = `🐱 Удача кота · +15% · ${mins}:${secs < 10 ? '0' : ''}${secs}`;
+      const cf = getCatFriendship(save);
+      ui.catLuckPill.textContent = `🐱 Удача кота (Ур.${cf.level}) · +${cf.bonusPct}% · ${mins}:${secs < 10 ? '0' : ''}${secs}`;
     }
   }
   const homeCatImg = el('home-cat-img');

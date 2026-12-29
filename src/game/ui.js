@@ -36,6 +36,7 @@ import {
   CATALOG_ACCESSORIES,
   CATALOG_CHUMS,
   CATALOG_FEEDERS,
+  CATALOG_FLOATS,
   CATALOG_HOOKS,
   CATALOG_LEADERS,
   CATALOG_LINES,
@@ -107,6 +108,7 @@ import {
 } from './fishing.js';
 import {
   el,
+  getCatFriendship,
   getHorizonY,
   getNearWaterY,
   isWinterSeason,
@@ -234,6 +236,8 @@ export function createUIController(game, showErrorBanner) {
       karelia: 330,
       baikal: 380,
       amazon: 350,
+      volga: 360,
+      fjord: 420,
     }[targetLoc.id] || 240;
     const midFrac = Math.min(0.94, Math.max(0.15, (dMin + dMax) * 0.5));
     const optDepth = Math.max(30, Math.min(450, Math.round((locTypicalDepth * midFrac) / 10) * 10));
@@ -719,6 +723,19 @@ export function createUIController(game, showErrorBanner) {
         };
       });
     }
+    if (cat === 'floats') {
+      const ownedArr = save.ownedFloats || ['float_classic'];
+      return CATALOG_FLOATS.map((f) => ({
+        ...f,
+        itemType: 'float',
+        owned: ownedArr.includes(f.id),
+        equipped: (save.selectedFloat || 'float_classic') === f.id,
+        locked: save.level < f.minLevel && !ownedArr.includes(f.id),
+        statLine: f.glow ? 'Светящийся скин' : 'Скин поплавка',
+        fullStat: f.desc,
+        placeholder: '🎈',
+      }));
+    }
     if (cat === 'chum') {
       return CATALOG_CHUMS.map((c) => {
         const count = (save.chumCounts && save.chumCounts[c.id]) || 0;
@@ -873,6 +890,7 @@ export function createUIController(game, showErrorBanner) {
       hook: ['ownedHooks', 'selectedHook'],
       leader: ['ownedLeaders', 'selectedLeader'],
       feeder: ['ownedFeeders', 'selectedFeeder'],
+      float: ['ownedFloats', 'selectedFloat'],
     };
     const pair = map[item.itemType];
     if (!pair) return;
@@ -1491,8 +1509,8 @@ export function createUIController(game, showErrorBanner) {
     if (!box) return;
     if (pill) pill.textContent = `В садке: ${keepnet.length} шт.`;
 
-    const predIds = ['perch', 'pike', 'zander', 'trout', 'salmon', 'asp', 'grayling', 'char', 'taimen', 'peacock_bass', 'piranha', 'arapaima'];
-    const peaceIds = ['crucian', 'roach', 'rudd', 'bream', 'tench', 'carp', 'grass_carp', 'chub', 'omul'];
+    const predIds = ['perch', 'pike', 'zander', 'trout', 'salmon', 'asp', 'grayling', 'char', 'taimen', 'peacock_bass', 'piranha', 'arapaima', 'beluga', 'mackerel', 'cod', 'halibut'];
+    const peaceIds = ['crucian', 'roach', 'rudd', 'bream', 'tench', 'carp', 'grass_carp', 'chub', 'omul', 'sazan', 'silver_carp'];
 
     const predCount = keepnet.filter((it) => predIds.includes(it.id)).length;
     const peaceCount = keepnet.filter((it) => peaceIds.includes(it.id)).length;
@@ -1735,6 +1753,19 @@ export function createUIController(game, showErrorBanner) {
       }).join('');
       const masteredNames = LOCATIONS.filter((l) => getLocationMastery(save, l.id).completed).map((l) => l.name);
 
+      const hofList = (save.hallOfFame || []).slice(0, 20);
+      const hofHtml = hofList.length
+        ? hofList
+            .map(
+              (it, idx) =>
+                `<div class="j-row j-divider clickable" data-hof-idx="${idx}" style="padding:4px 0;">` +
+                `<span><strong>#${idx + 1}</strong> ${it.name} <span class="j-muted" style="font-size:10px;">(${it.locName}${it.caughtDate ? ` • ${it.caughtDate}` : ''})</span></span>` +
+                `<span class="j-accent-gold" style="font-weight:900;">${Number(it.weight || 0).toFixed(2)} кг</span>` +
+                `</div>`
+            )
+            .join('')
+        : '<div class="j-muted" style="font-size:11px;text-align:center;padding:4px 0;">Поймайте первую рыбу, чтобы открыть Зал славы!</div>';
+
       ui.bagProfileStats.innerHTML =
         `<div class="tr-card highlight" style="margin-bottom:2px;">` +
         `<img class="tr-icon" src="./ui/icons/tourney.png" alt="" />` +
@@ -1752,7 +1783,17 @@ export function createUIController(game, showErrorBanner) {
         `</div>` +
         `<div class="list-item" style="flex-direction:column;align-items:stretch;gap:3px;">` +
         `<div class="shop-item-title j-accent-teal" style="margin-bottom:2px;">Доска почёта (рекорды водоёмов)</div>` +
-        `${locRows}</div>`;
+        `${locRows}</div>` +
+        `<div class="list-item" style="flex-direction:column;align-items:stretch;gap:3px;">` +
+        `<div class="shop-item-title j-accent-gold" style="margin-bottom:2px;">🏆 Дневник рекордов (Зал славы • Топ-${hofList.length})</div>` +
+        `${hofHtml}</div>`;
+
+      ui.bagProfileStats.querySelectorAll('[data-hof-idx]').forEach((row) => {
+        row.addEventListener('click', () => {
+          const entry = hofList[Number(row.getAttribute('data-hof-idx'))];
+          if (entry) openTrophyModal(entry, true);
+        });
+      });
 
       const lbStatsBtn = el('btn-vk-leaderboard-stats');
       if (lbStatsBtn) {
@@ -4035,13 +4076,14 @@ export function createUIController(game, showErrorBanner) {
       openModal(el('wheel-modal'));
     }
 
-    // ===== КОТ-ТАЛИСМАН РЫЖИК =====
+    // ===== КОТ-ТАЛИСМАН РЫЖИК (с уровнями дружбы 1–5) =====
     function renderCatModal() {
       const { save } = game;
       const today = getTodayStr();
       const fedToday = save.catFedDate === today;
       const luckLeftMs = Math.max(0, (save.catLuckUntil || 0) - Date.now());
       const luckOn = luckLeftMs > 0;
+      const cf = getCatFriendship(save);
       const img = el('cat-modal-img');
       const pill = el('cat-status-pill');
       const desc = el('cat-modal-desc');
@@ -4052,18 +4094,22 @@ export function createUIController(game, showErrorBanner) {
       if (pill) {
         if (luckOn) {
           const s = Math.ceil(luckLeftMs / 1000);
-          pill.textContent = `Удача +15% · ${Math.floor(s / 60)}:${(s % 60) < 10 ? '0' : ''}${s % 60}`;
+          pill.textContent = `Ур.${cf.level} · +${cf.bonusPct}% · ${Math.floor(s / 60)}:${(s % 60) < 10 ? '0' : ''}${s % 60}`;
         } else {
-          pill.textContent = fedToday ? 'Сыт на сегодня' : 'Ждёт рыбку';
+          pill.textContent = `Дружба Ур.${cf.level}/5 • +${cf.bonusPct}%`;
         }
       }
+
+      const frNote = cf.level < 5
+        ? `Дружба: Ур.${cf.level}/5 (${cf.xp}/${cf.nextNeed} кормлений → на Ур.5 до +25% клёва!)`
+        : `Максимальная дружба Ур.5/5! Бонус клёва: +${cf.bonusPct}%`;
 
       if (!fedToday) {
         const keepnet = save.keepnet || [];
         const smallIdx = findSmallestKeepnetIndex(keepnet);
         const smallFish = smallIdx >= 0 ? keepnet[smallIdx] : null;
         if (desc) {
-          desc.textContent = 'Угостите Рыжика мелкой рыбкой из садка (1 раз в день), и он подарит «Кошачью удачу»: +15% к скорости клёва на 15 минут!';
+          desc.innerHTML = `Угостите Рыжика мелкой рыбкой из садка (1 раз в день) → <strong>«Кошачья удача» +${cf.bonusPct}% к клёву на 15 мин</strong>.<div style="margin-top:4px;font-size:10.5px;color:#78350f;">${frNote}</div>`;
         }
         if (smallFish) {
           actions.innerHTML =
@@ -4076,6 +4122,8 @@ export function createUIController(game, showErrorBanner) {
               if (idx < 0) return;
               const fish = save.keepnet.splice(idx, 1)[0];
               save.catFedDate = today;
+              save.catFriendXp = (save.catFriendXp || 0) + 1;
+              const newCf = getCatFriendship(save);
               save.catLuckUntil = Date.now() + 15 * 60 * 1000;
               save.npcRep = (save.npcRep || 0) + 1;
               persistSave(save);
@@ -4083,7 +4131,7 @@ export function createUIController(game, showErrorBanner) {
               tapticImpact('light', save.hapticsOn);
               updateHud(game);
               renderCatModal();
-              showToast(game, `🐱 Рыжик съел «${fish.name}» и мурлычет! Клёв +15% на 15 мин!`);
+              showToast(game, `🐱 Рыжик съел «${fish.name}»! Дружба Ур.${newCf.level} → Клёв +${newCf.bonusPct}% на 15 мин!`);
             });
           }
         } else {
@@ -4093,9 +4141,10 @@ export function createUIController(game, showErrorBanner) {
         }
       } else {
         if (desc) {
-          desc.textContent = luckOn
-            ? 'Рыжик доволен и приносит вам «Кошачью удачу» (+15% к скорости клёва)!'
-            : 'Рыжик сегодня уже сыт и греется в Избе. Приходите угостить его завтра!';
+          desc.innerHTML = (luckOn
+            ? `Рыжик доволен и приносит вам <strong>«Кошачью удачу» (+${cf.bonusPct}% к клёву)</strong>!`
+            : 'Рыжик сегодня уже сыт и греется в Избе. Приходите угостить его завтра!') +
+            `<div style="margin-top:4px;font-size:10.5px;color:#78350f;">${frNote}</div>`;
         }
         actions.innerHTML = `<button type="button" id="btn-cat-pet" class="btn daily-claim-btn" style="width:100%;">💛 Погладить Рыжика</button>`;
       }
@@ -4166,6 +4215,26 @@ export function createUIController(game, showErrorBanner) {
       }
       openModal(el('oldman-note-modal'));
     }
+
+    function syncCabinAmbienceBtns() {
+      const cur = game.save.cabinAmbience || 'fire';
+      document.querySelectorAll('[data-cabin-amb]').forEach((b) => {
+        const active = b.getAttribute('data-cabin-amb') === cur;
+        b.classList.toggle('shop-equip-btn', active);
+        b.classList.toggle('catch-btn-keep', !active);
+      });
+    }
+    syncCabinAmbienceBtns();
+    document.querySelectorAll('[data-cabin-amb]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const val = b.getAttribute('data-cabin-amb') || 'fire';
+        game.save.cabinAmbience = val;
+        persistSave(game.save);
+        syncCabinAmbienceBtns();
+        const names = { fire: 'Костёр и дождь', forest: 'Утренний лес', night: 'Тихая ночь у озера' };
+        showToast(game, `Атмосфера в Избе: ${names[val] || val}`);
+      });
+    });
 
     bindClick('btn-home-note', openOldManNoteModal);
     bindClick('btn-home-cat', openCatModal);

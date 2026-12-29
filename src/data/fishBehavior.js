@@ -123,6 +123,32 @@ export const FISH_BEHAVIOR = {
     freq: 4, bite: 'pull', shy: 0.25, depth: [0.82, 1.0], temp: [21, 30],
     times: ['sunset', 'night'], weather: 'rain', pressure: 'low', cautious: false, dist: 'far',
   },
+
+  // 7. Дельта Волги и Норвежский фьорд
+  sazan: {
+    freq: 14, bite: 'pull', shy: 0.5, depth: [0.76, 1.0], temp: [16, 28],
+    times: ['dawn', 'sunset', 'night'], weather: 'calm', pressure: 'stable', cautious: true, dist: 'far',
+  },
+  silver_carp: {
+    freq: 12, bite: 'lift', shy: 0.45, depth: [0.18, 0.58], temp: [18, 29],
+    times: ['day', 'dawn', 'sunset'], weather: 'calm', pressure: 'high', cautious: true, dist: 'mid',
+  },
+  beluga: {
+    freq: 4, bite: 'pull', shy: 0.3, depth: [0.85, 1.0], temp: [10, 24],
+    times: ['dawn', 'sunset', 'night'], weather: 'rain', pressure: 'low', cautious: false, dist: 'far',
+  },
+  mackerel: {
+    freq: 28, bite: 'plunge', shy: 0.08, depth: [0.12, 0.52], temp: [4, 16],
+    times: ['dawn', 'day', 'sunset'], weather: 'any', pressure: 'any', cautious: false, dist: 'mid',
+  },
+  cod: {
+    freq: 15, bite: 'pull', shy: 0.2, depth: [0.74, 1.0], temp: [2, 14],
+    times: ['dawn', 'day', 'sunset', 'night'], weather: 'any', pressure: 'low', cautious: false, dist: 'far',
+  },
+  halibut: {
+    freq: 4, bite: 'pull', shy: 0.25, depth: [0.86, 1.0], temp: [2, 12],
+    times: ['dawn', 'sunset', 'night'], weather: 'rain', pressure: 'low', cautious: false, dist: 'far',
+  },
 };
 
 export function getFishBehavior(id) {

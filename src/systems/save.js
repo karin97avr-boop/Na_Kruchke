@@ -67,6 +67,11 @@ export function createDefaultSave() {
     soupXpUntil: 0,
     soupTrophyUntil: 0,
     oldManNoteDate: '',
+    ownedFloats: ['float_classic'],
+    selectedFloat: 'float_classic',
+    catFriendXp: 0,
+    hallOfFame: [],
+    cabinAmbience: 'fire',
     starterBaitsMigrated: true,
     tackleIndex: 0,
     dragIndex: 1,
@@ -198,6 +203,11 @@ export function normalizeSave(rawObj) {
   if (typeof save.soupXpUntil !== 'number') save.soupXpUntil = 0;
   if (typeof save.soupTrophyUntil !== 'number') save.soupTrophyUntil = 0;
   if (typeof save.oldManNoteDate !== 'string') save.oldManNoteDate = '';
+  if (!Array.isArray(save.ownedFloats) || !save.ownedFloats.length) save.ownedFloats = ['float_classic'];
+  if (!save.ownedFloats.includes(save.selectedFloat)) save.selectedFloat = save.ownedFloats[0];
+  if (typeof save.catFriendXp !== 'number') save.catFriendXp = 0;
+  if (!Array.isArray(save.hallOfFame)) save.hallOfFame = [];
+  if (!['fire', 'forest', 'night'].includes(save.cabinAmbience)) save.cabinAmbience = 'fire';
   if (!Array.isArray(save.bagHistory)) save.bagHistory = [];
   if (!Array.isArray(save.keepnet)) save.keepnet = [];
   if (!Array.isArray(save.marketDemand)) save.marketDemand = [];

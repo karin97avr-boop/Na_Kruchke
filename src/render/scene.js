@@ -1,4 +1,5 @@
 import { LOCATIONS, SEASONS, TACKLES, WINTER_ROD_IMAGE } from '../data/config.js';
+import { getFloatModel } from '../data/shopCatalog.js';
 import { getHorizonY, getRodBaseAndTip, isWinterSeason } from '../game/state.js';
 import { drawRealisticFish } from './fish.js';
 
@@ -1734,7 +1735,58 @@ export function renderFrame(ctx, game) {
         ctx.stroke();
       }
 
+      const floatSkin = getFloatModel(save.selectedFloat);
+      const useCustomSkin = floatSkin && floatSkin.id !== 'float_classic';
       const bobberWaterImg = getCachedImage('./tackle/bobber.png');
+      const drawStyledBobber = (ctx2, lying) => {
+        ctx2.save();
+        if (lying) {
+          ctx2.rotate(physAngle);
+        } else {
+          ctx2.rotate(physAngle);
+        }
+        // Киль / тело / антенна
+        ctx2.strokeStyle = floatSkin.bottom || '#1e293b';
+        ctx2.lineWidth = 1.6;
+        ctx2.beginPath();
+        ctx2.moveTo(0, 6);
+        ctx2.lineTo(0, 14);
+        ctx2.stroke();
+
+        // Тело поплавка
+        const bodyRx = floatSkin.id === 'float_quill' ? 2.4 : 4.2;
+        const bodyRy = floatSkin.id === 'float_quill' ? 11 : 7.5;
+        ctx2.fillStyle = floatSkin.body;
+        ctx2.beginPath();
+        ctx2.ellipse(0, -1, bodyRx, bodyRy, 0, 0, Math.PI * 2);
+        ctx2.fill();
+        ctx2.strokeStyle = 'rgba(15, 23, 42, 0.55)';
+        ctx2.lineWidth = 0.9;
+        ctx2.stroke();
+
+        // Антенна
+        ctx2.strokeStyle = floatSkin.tip;
+        ctx2.lineWidth = 2.1;
+        ctx2.lineCap = 'round';
+        ctx2.beginPath();
+        ctx2.moveTo(0, -bodyRy);
+        ctx2.lineTo(0, -21);
+        ctx2.stroke();
+
+        // Свечение для Неона и Золотого поплавка
+        if (floatSkin.glow) {
+          ctx2.globalCompositeOperation = 'screen';
+          const sg = ctx2.createRadialGradient(0, -18, 1, 0, -18, 12);
+          sg.addColorStop(0, floatSkin.glow);
+          sg.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx2.fillStyle = sg;
+          ctx2.beginPath();
+          ctx2.arc(0, -18, 12, 0, Math.PI * 2);
+          ctx2.fill();
+        }
+        ctx2.restore();
+      };
+
       if (isSubmerged) {
         // Поплавок полностью ушёл под воду — видна только точка входа лески и круги
         ctx.fillStyle = 'rgba(224, 242, 254, 0.72)';
@@ -1742,19 +1794,28 @@ export function renderFrame(ctx, game) {
         ctx.arc(bx, by + 1, 2.2, 0, Math.PI * 2);
         ctx.fill();
       } else if (isLying) {
-        // Плавная укладка / лежачий поплавок (постановка после заброса, лишняя глубина или подъёмная поклёвка)
+        // Плавная укладка / лежачий поплавок
         ctx.save();
         ctx.translate(bx, by + 1);
-        ctx.rotate(physAngle);
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.24)';
-        ctx.beginPath();
-        ctx.ellipse(3, 0, 3.4, 14, 0, 0, Math.PI * 2);
-        ctx.fill();
-        if (bobberWaterImg && bobberWaterImg.naturalWidth > 0) {
-          const bh = 36;
-          const bw = bh * (bobberWaterImg.naturalWidth / bobberWaterImg.naturalHeight);
-          ctx.drawImage(bobberWaterImg, -bw / 2, -bh / 2, bw, bh);
+        if (useCustomSkin) {
+          drawStyledBobber(ctx, true);
+        } else {
+          ctx.rotate(physAngle);
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.24)';
+          ctx.beginPath();
+          ctx.ellipse(3, 0, 3.4, 14, 0, 0, Math.PI * 2);
+          ctx.fill();
+          if (bobberWaterImg && bobberWaterImg.naturalWidth > 0) {
+            const bh = 36;
+            const bw = bh * (bobberWaterImg.naturalWidth / bobberWaterImg.naturalHeight);
+            ctx.drawImage(bobberWaterImg, -bw / 2, -bh / 2, bw, bh);
+          }
         }
+        ctx.restore();
+      } else if (useCustomSkin) {
+        ctx.save();
+        ctx.translate(bx, by + 1);
+        drawStyledBobber(ctx, false);
         ctx.restore();
       } else if (bobberWaterImg && bobberWaterImg.naturalWidth > 0) {
         // Стоячий фотореалистичный поплавок с плавным пружинным наклоном и отражением
