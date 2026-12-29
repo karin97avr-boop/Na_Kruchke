@@ -1080,6 +1080,7 @@ export function onCatchSuccess(game, usedNet, openTrophyModal) {
 
   const { save } = game;
   const fish = game.currentFish;
+  game.catCheerTimer = 2.4;
   const loc = LOCATIONS[save.selectedLocation] || LOCATIONS[0];
   const season = SEASONS[save.seasonIndex] || SEASONS[1];
   const tackleObj = TACKLES[save.tackleIndex] || TACKLES[0];
@@ -1452,6 +1453,7 @@ export function updateGame(game, dt, openTrophyModal) {
   if (game.castWhipTimer > 0) game.castWhipTimer = Math.max(0, game.castWhipTimer - dt);
   if (game.hooksetJerkTimer > 0) game.hooksetJerkTimer = Math.max(0, game.hooksetJerkTimer - dt);
   if (game.hooksetZoomTimer > 0) game.hooksetZoomTimer = Math.max(0, game.hooksetZoomTimer - dt);
+  if ((game.catCheerTimer || 0) > 0) game.catCheerTimer = Math.max(0, game.catCheerTimer - dt);
 
   // Плавный кинематографичный микро-зум камеры на точку поклёвки и подсечки
   const targetZoom = game.state === 'bite' ? 1.075 : (game.hooksetZoomTimer > 0 ? 1.05 : 1.0);
@@ -2082,6 +2084,13 @@ export function updateGame(game, dt, openTrophyModal) {
 
   if (game.state === 'scooping' && game.netScoop) {
     game.netScoop.t += dt;
+    const scT = game.netScoop.t / Math.max(0.1, game.netScoop.duration);
+    if (scT >= 0.44 && !game.netScoop._scoopedSplash) {
+      game.netScoop._scoopedSplash = true;
+      addSplash(game, game.netScoop.x, game.netScoop.y, 18, '#e0f2fe');
+      addRipple(game, game.netScoop.x, game.netScoop.y, 14);
+      addRipple(game, game.netScoop.x, game.netScoop.y, 7);
+    }
     if (game.netScoop.t >= game.netScoop.duration) {
       game.netScoop = null;
       onCatchSuccess(game, true, openTrophyModal);
@@ -2150,12 +2159,12 @@ export function updateGame(game, dt, openTrophyModal) {
       game.nibblePausesLeft = 0;
       game.didNibble = false;
       game.spinPauseWindow = 0;
-      // Реалистичная постановка поплавка после заброса: 1–2 сек лежит, пока грузило тонет
+      // Реалистичная постановка поплавка после заброса: глубокий нырок, всплеск и затухающее качание
       game.bobberSettleTimer = Math.max(0.95, Math.min(2.1, (save.floatDepthCm || 150) / 145));
       game.bobberAngle = Math.PI * 0.5;
-      game.bobberAngleVel = 0;
-      game.bobberDip = 0;
-      game.bobberDipVel = 22; // Лёгкий импульс от падения в воду
+      game.bobberAngleVel = -2.2;
+      game.bobberDip = 6;
+      game.bobberDipVel = 48; // Сочный нырок и выныривание при падении в воду
       game.bobberDriftX = 0;
       game.bobberDriftVel = 0;
       game.nibblePulseCd = 0;
@@ -2676,11 +2685,12 @@ export function updateGame(game, dt, openTrophyModal) {
     game.bobberAngle = (game.bobberAngle || 0) + game.bobberAngleVel * safeDt;
 
     // 2) Вертикальная пружина плавучести + дискретные импульсы тычков
-    let targetDip = Math.sin(game.elapsed * 2.3) * 1.1;
+    let targetDip = Math.sin(game.elapsed * 2.3) * 1.4;
     if (isPlungeBite) {
-      targetDip = 20;
+      targetDip = 23;
+      if (Math.random() < safeDt * 6) addRipple(game, game.bobberX + (game.bobberDriftX || 0), game.bobberY, 4);
     } else if (isLiftBite) {
-      targetDip = -4;
+      targetDip = -6.5;
     } else if (isPullBite) {
       targetDip = 8 + Math.sin(game.elapsed * 10) * 3;
     } else if (game.state === 'bite') {

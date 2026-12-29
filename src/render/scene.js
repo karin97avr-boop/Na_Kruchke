@@ -2156,22 +2156,27 @@ export function renderFrame(ctx, game) {
     game.rodPodBounds = null;
   }
 
-  // Анимация подхвата рыбы настоящим подсаком прямо в воде
+  // 3-фазная анимация подхвата рыбы настоящим подсаком прямо в воде
   if (game.netScoop) {
     const ns = game.netScoop;
     const t = Math.min(1, ns.t / ns.duration);
-    const ease = 1 - Math.pow(1 - t, 3);
-    const startX = W + 70;
-    const startY = H * 0.88;
-    const nx = startX + (ns.x - startX) * Math.min(1, ease * 1.25);
-    const liftY = t > 0.58 ? (t - 0.58) / 0.42 * 52 : 0;
-    const ny = startY + (ns.y - startY) * Math.min(1, ease * 1.25) - liftY;
+    const startX = W + 75;
+    const startY = H * 0.90;
+    // Фаза 1 (0..0.44): подвод под рыбу; Фаза 2 (0.44..0.62): подхват с брызгами; Фаза 3 (0.62..1): подъём вверх
+    const approach = Math.min(1, t / 0.46);
+    const easeApp = 1 - Math.pow(1 - approach, 3);
+    const scoopDip = t > 0.38 && t < 0.62 ? Math.sin(((t - 0.38) / 0.24) * Math.PI) * 14 : 0;
+    const liftFrac = t > 0.56 ? (t - 0.56) / 0.44 : 0;
+    const liftEase = liftFrac * liftFrac * (3 - 2 * liftFrac);
+    const liftY = liftEase * 78;
+    const nx = startX + (ns.x - startX) * easeApp;
+    const ny = startY + (ns.y - startY) * easeApp + scoopDip - liftY;
     const netImg = getCachedImage('./ui/net-overlay.png');
     ctx.save();
     ctx.translate(nx, ny);
-    ctx.rotate(-0.22 + (t > 0.58 ? (t - 0.58) * 0.25 : 0));
+    ctx.rotate(-0.28 + easeApp * 0.12 + liftEase * 0.34);
     if (netImg) {
-      const nw = 172;
+      const nw = 176;
       const nh = nw * (netImg.naturalHeight / Math.max(1, netImg.naturalWidth));
       ctx.drawImage(netImg, -nw * 0.48, -nh * 0.5, nw, nh);
     } else {
@@ -2187,9 +2192,9 @@ export function renderFrame(ctx, game) {
         ns.fish.id,
         0,
         -2,
-        Math.min(0.62, 0.36 + ns.fish.weight * 0.04),
+        Math.min(0.64, 0.38 + ns.fish.weight * 0.04),
         false,
-        Math.sin(t * 24) * 1.1,
+        Math.sin(t * 28) * 1.45,
         ns.fish.morph || 'normal',
         false
       );
@@ -2367,7 +2372,8 @@ export function renderFrame(ctx, game) {
 
   // Уголок деревянного причала в левом нижнем углу + Кот-талисман Рыжик на нём
   {
-    const catHappy = (save.catLuckUntil || 0) > Date.now();
+    const catCheering = (game.catCheerTimer || 0) > 0;
+    const catHappy = catCheering || (save.catLuckUntil || 0) > Date.now();
     const catImg = getCachedImage(catHappy ? './wildlife/cat_happy.png' : './wildlife/cat_idle.png');
     if (catImg) {
       const pierW = Math.max(108, W * 0.28);
@@ -2464,21 +2470,36 @@ export function renderFrame(ctx, game) {
       ctx.stroke();
       ctx.restore();
 
-      // Сам Рыжик сидит уверенно на досках причала
+      // Сам Рыжик сидит уверенно на досках причала (живое дыхание, взгляд на поплавок и радостный прыжок!)
       const cw = 64;
       const ch = cw * (catImg.naturalHeight / Math.max(1, catImg.naturalWidth));
       const cx = pierW * 0.48;
       const cy = H - 22;
-      const breath = 1 + Math.sin(elapsed * 2.1) * 0.022;
+      const breath = 1 + Math.sin(elapsed * 2.1) * 0.024;
+      const cheerHop = catCheering ? Math.abs(Math.sin(elapsed * 12)) * 11 : 0;
+      const watchLean = (game.state === 'fighting' || game.state === 'bite')
+        ? Math.max(-0.08, Math.min(0.11, ((game.bobberX || W * 0.5) - cx) / W * 0.16))
+        : Math.sin(elapsed * 0.7) * 0.015;
       ctx.save();
       ctx.fillStyle = 'rgba(18, 10, 4, 0.48)';
       ctx.beginPath();
-      ctx.ellipse(cx, cy - 2, cw * 0.31, 5.2, 0, 0, Math.PI * 2);
+      ctx.ellipse(cx, cy - 2, cw * (0.31 - cheerHop * 0.008), 5.2, 0, 0, Math.PI * 2);
       ctx.fill();
-      ctx.translate(cx, cy);
+      ctx.translate(cx, cy - cheerHop);
+      ctx.rotate(watchLean);
       ctx.scale(1, breath);
       ctx.drawImage(catImg, -cw * 0.5, -ch, cw, ch);
       ctx.restore();
+
+      if (catCheering) {
+        const hp = 1 - ((game.catCheerTimer || 0) / 2.4);
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, 1 - hp * 0.9);
+        ctx.font = '15px -apple-system, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('❤️', cx + Math.sin(elapsed * 7) * 6, cy - ch - 6 - hp * 24);
+        ctx.restore();
+      }
       game.shoreCatBounds = { x: cx - cw * 0.45, y: cy - ch, w: cw * 0.9, h: ch };
     }
   }

@@ -350,10 +350,38 @@ export function createUIController(game, showErrorBanner) {
     }
 
     if (ui.catchFishName) ui.catchFishName.textContent = entry.name;
+    const catchCard = ui.catchModal ? ui.catchModal.querySelector('.catch-card') : null;
+    if (catchCard) {
+      catchCard.classList.remove('catch-pop-in', 'catch-trophy-glow');
+      void catchCard.offsetWidth;
+      catchCard.classList.add('catch-pop-in');
+      if (!isGuide && (entry.isTrophy || entry.isNewRecord || entry.isBoss)) {
+        catchCard.classList.add('catch-trophy-glow');
+      }
+    }
     if (ui.catchFishWeight) {
-      ui.catchFishWeight.textContent = isGuide
-        ? entry.guideWeightText
-        : (entry.isSpecial ? 'Находка' : `${entry.weight.toFixed(2)} кг`);
+      if (isGuide) {
+        ui.catchFishWeight.textContent = entry.guideWeightText;
+      } else if (entry.isSpecial) {
+        ui.catchFishWeight.textContent = 'Находка';
+      } else if (!isFromBag) {
+        // Живой счётчик веса 0.00 -> X.XX кг
+        const targetW = Number(entry.weight) || 0;
+        const startAt = performance.now();
+        const durMs = 460;
+        const animId = (game._weightAnimId = (game._weightAnimId || 0) + 1);
+        const tickWeight = (now) => {
+          if (game._weightAnimId !== animId) return;
+          const p = Math.min(1, (now - startAt) / durMs);
+          const ease = 1 - Math.pow(1 - p, 3);
+          ui.catchFishWeight.textContent = `${(targetW * ease).toFixed(2)} кг`;
+          if (p < 1) requestAnimationFrame(tickWeight);
+          else ui.catchFishWeight.textContent = `${targetW.toFixed(2)} кг`;
+        };
+        requestAnimationFrame(tickWeight);
+      } else {
+        ui.catchFishWeight.textContent = `${entry.weight.toFixed(2)} кг`;
+      }
     }
     if (ui.catchGearText) {
       ui.catchGearText.textContent = isGuide

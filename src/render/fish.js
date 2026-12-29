@@ -125,7 +125,30 @@ export function drawRealisticFish(c, id, x, y, scale, flip, wobble, morphId, sil
     } else if (morphId === 'golden') {
       c.filter = 'sepia(0.65) saturate(1.9) hue-rotate(-8deg) brightness(1.08)';
     }
-    c.drawImage(photo, -dw * 0.5, -dh * 0.5, dw, dh);
+    const wob = wobble || 0;
+    if (!silhouette && Math.abs(wob) > 0.04) {
+      // Живой S-образный изгиб тела рыбы (голова стабильна, хвост извивается волной)
+      const slices = 10;
+      const srcSliceW = photo.naturalWidth / slices;
+      const dstSliceW = dw / slices;
+      for (let i = 0; i < slices; i++) {
+        const u = i / (slices - 1); // 0 = голова слева, 1 = хвост справа
+        const bend = u * u * Math.sin(u * 2.8 + wob * 1.15) * Math.min(7.5, Math.abs(wob) * 4.4);
+        c.drawImage(
+          photo,
+          i * srcSliceW,
+          0,
+          srcSliceW + 0.5,
+          photo.naturalHeight,
+          -dw * 0.5 + i * dstSliceW,
+          -dh * 0.5 + bend,
+          dstSliceW + 0.6,
+          dh
+        );
+      }
+    } else {
+      c.drawImage(photo, -dw * 0.5, -dh * 0.5, dw, dh);
+    }
     c.filter = 'none';
     if (!silhouette && morphId === 'scar') {
       c.strokeStyle = 'rgba(220, 38, 38, 0.85)';

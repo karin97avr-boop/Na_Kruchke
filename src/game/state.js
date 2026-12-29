@@ -373,17 +373,25 @@ export function getRodBaseAndTip(game) {
   const breathX = Math.sin(elapsed * 1.15) * 1.8;
   const breathY = Math.cos(elapsed * 1.55) * 2.1;
 
-  // Замах при зарядке заброса (charging)
+  // Замах при зарядке заброса (charging) с лёгким дрожанием от напряжения
   const chargePull = game.state === 'charging' ? (game.chargePower || 0) : 0;
+  const chargeShakeX = chargePull > 0.4 ? Math.sin(elapsed * 34) * (chargePull - 0.4) * 3.5 : 0;
 
-  // Хлёсткий заброс вперёд с пружинистой отдачей кончика
-  let whipX = 0;
+  // Хлёсткий заброс вперёд с выраженной затухающей пружинистой вибрацией кончика
+  let whipX = chargeShakeX;
   let whipY = 0;
   if ((game.castWhipTimer || 0) > 0) {
-    const wt = game.castWhipTimer / 0.48;
-    const spring = Math.sin((1 - wt) * Math.PI * 3.2) * wt;
-    whipX = spring * 18;
-    whipY = -spring * 24;
+    const wt = game.castWhipTimer / 0.55;
+    const spring = Math.sin((1 - wt) * Math.PI * 4.2) * wt * wt;
+    whipX += spring * 24;
+    whipY += -spring * 32;
+  }
+
+  // Живая упругая отдача в руку при сильном натяжении/рывке рыбы
+  if (game.state === 'fighting' && (game.tension || 0) > 45) {
+    const throb = ((game.tension || 0) - 45) / 55;
+    whipX += Math.sin(elapsed * 22) * throb * 3.6;
+    whipY += Math.cos(elapsed * 19) * throb * 2.8;
   }
 
   // Сочный рывок вверх при подсечке
