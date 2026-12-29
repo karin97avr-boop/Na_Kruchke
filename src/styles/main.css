@@ -5070,6 +5070,41 @@ body.in-vk #app {
   font-weight: 700;
 }
 
+/* ===== ЖИВАЯ ЛЕНТА УЛОВОВ НА ВОДОЁМЕ ===== */
+.live-feed-pill {
+  position: absolute;
+  top: calc(max(8px, env(safe-area-inset-top)) + 52px);
+  left: 50%;
+  transform: translateX(-50%) translateY(0);
+  max-width: min(332px, 86vw);
+  z-index: 19;
+  padding: 4px 11px;
+  border-radius: 99px;
+  background: rgba(11, 19, 32, 0.72);
+  border: 1px solid rgba(251, 191, 36, 0.34);
+  color: #e2e8f0;
+  font-size: 10.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+  backdrop-filter: blur(5px);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.28);
+  transition: opacity 0.35s ease, transform 0.35s ease;
+}
+
+.live-feed-pill.own {
+  border-color: rgba(251, 191, 36, 0.8);
+  background: rgba(66, 32, 6, 0.84);
+  color: #fef3c7;
+}
+
+.live-feed-pill.fading {
+  opacity: 0;
+  transform: translateX(-50%) translateY(-6px);
+}
+
 .wheel-sub-note {
   margin-top: 7px;
   text-align: center;

@@ -261,6 +261,21 @@ export function awardSeasonPassPoints(save, source, isWin = false) {
   return { gained, note };
 }
 
+const LIVE_FEED_ANGLERS = [
+  'Игорь М.', 'Алексей К.', 'Дмитрий В.', 'Сергей П.', 'Ольга Н.',
+  'Максим Т.', 'Андрей С.', 'Елена Р.', 'Виктор Г.', 'Роман Б.',
+  'Артём Л.', 'Павел Д.', 'Николай Ф.', 'Светлана К.', 'Денис Ш.',
+];
+
+function pushLiveFeed(game, text, isOwn = false) {
+  const pill = game.ui?.liveFeedPill;
+  if (!pill) return;
+  pill.textContent = text;
+  pill.classList.toggle('own', !!isOwn);
+  pill.classList.remove('hidden', 'fading');
+  game.liveFeedTimer = isOwn ? 5.2 : 4.6;
+}
+
 export function getLocationMastery(save, locId) {
   const species = FISH_SPECIES.filter((sp) => sp.locs.includes(locId));
   const total = species.length;
@@ -1138,6 +1153,12 @@ export function onCatchSuccess(game, usedNet, openTrophyModal) {
       updateTournamentPill(game);
     }
 
+    if (fish.isTrophy || isNewRecord || fish.isBoss) {
+      const playerName = (game.vkUser && game.vkUser.name) || 'Вы';
+      const prefix = fish.isBoss ? '🐉' : '🏆';
+      pushLiveFeed(game, `${prefix} ${playerName}: ${fish.name} ${fish.weight.toFixed(2)} кг (${loc.name})!`, true);
+    }
+
     const q = QUEST_POOL[save.questIndex % QUEST_POOL.length];
     if (q.check(fish)) {
       save.questProgress += 1;
@@ -1473,6 +1494,36 @@ export function updateGame(game, dt, openTrophyModal) {
   if (game.toastTimer > 0) {
     game.toastTimer -= dt;
     if (game.toastTimer <= 0) ui.toast.classList.add('hidden');
+  }
+  // Живая лента уловов на водоёме (эффект живого озера; не отвлекает во время поклёвки/вываживания)
+  if (ui.liveFeedPill) {
+    if ((game.liveFeedTimer || 0) > 0) {
+      game.liveFeedTimer -= dt;
+      if (game.liveFeedTimer <= 0.45) ui.liveFeedPill.classList.add('fading');
+      if (game.liveFeedTimer <= 0) {
+        ui.liveFeedPill.classList.add('hidden');
+        ui.liveFeedPill.classList.remove('fading');
+      }
+    } else if (game.state === 'idle' || game.state === 'waiting') {
+      game.nextLiveFeedIn = (game.nextLiveFeedIn ?? 18) - dt;
+      if (game.nextLiveFeedIn <= 0) {
+        game.nextLiveFeedIn = 32 + Math.random() * 24;
+        const angler = LIVE_FEED_ANGLERS[Math.floor(Math.random() * LIVE_FEED_ANGLERS.length)];
+        // 45% шанс показать улов с текущей или следующей локации
+        const maxUnlocked = Math.max(0, ...(save.unlockedLocations || [0]));
+        const pickLocIdx = Math.random() < 0.45
+          ? Math.min(LOCATIONS.length - 1, Math.random() < 0.6 ? save.selectedLocation : maxUnlocked + 1)
+          : Math.floor(Math.random() * LOCATIONS.length);
+        const feedLoc = LOCATIONS[pickLocIdx] || LOCATIONS[0];
+        const locFish = FISH_SPECIES.filter((s) => s.locs.includes(feedLoc.id));
+        const sp = (locFish.length ? locFish : FISH_SPECIES)[Math.floor(Math.random() * (locFish.length || FISH_SPECIES.length))];
+        const wFrac = 0.62 + Math.random() * 0.36;
+        const wKg = (sp.minW + (sp.maxW - sp.minW) * wFrac).toFixed(2);
+        const isTr = wFrac >= 0.8;
+        const tag = isTr ? 'Трофей! ' : '';
+        pushLiveFeed(game, `🎣 ${angler}: ${tag}${sp.name} ${wKg} кг (${feedLoc.name})`, false);
+      }
+    }
   }
   if (game.npcBubbleTimer > 0) game.npcBubbleTimer -= dt;
 
