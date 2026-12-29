@@ -131,6 +131,23 @@ const SPIN_MODE_TARGETS = {
   jerk: ['asp', 'trout', 'grayling', 'chub', 'peacock_bass', 'arapaima', 'taimen'],
 };
 
+// Связка «Приманка ↔ Проводка» («Идеальная игра!»)
+const LURE_IDEAL_TEMPO = {
+  popper: 'jerk',
+  wobbler: 'jerk',
+  twister: 'step',
+  spinner: 'steady',
+  lure: 'steady',
+  crank: 'steady',
+};
+
+function getFishFightStyle(fishId) {
+  if (['pike', 'trout', 'salmon', 'asp', 'grayling', 'taimen', 'arapaima', 'peacock_bass', 'mackerel'].includes(fishId)) return 'sprinter';
+  if (['catfish', 'beluga', 'halibut', 'cod', 'burbot', 'eel', 'redtail_catfish'].includes(fishId)) return 'heavy';
+  if (['carp', 'sazan', 'grass_carp', 'silver_carp', 'tench', 'bream'].includes(fishId)) return 'circler';
+  return 'light';
+}
+
 export function triggerSonarScan(game) {
   const { save } = game;
   if (!save.hasBoat && !save.hasSonar) {
@@ -938,6 +955,15 @@ export function hookFish(game) {
 
   game.state = 'fighting';
   game.fightRedZoneTouched = false;
+  game.fishStamina = 100;
+  game.fishLeapTimer = 0;
+  game.fishLeapDur = 0.85;
+  game.fishLeapCd = 3.2 + Math.random() * 2.2;
+  game.fishDugInTimer = 0;
+  game.fishDugInCd = 4.2 + Math.random() * 2.5;
+  game.pumpCd = 0;
+  game.pumpWindow = 0;
+  game.lastTiltDir = 0;
   game.hooksetJerkTimer = 0.28;
   game.hooksetZoomTimer = 1.25;
   game.rodBendVel = 6.5; // Пружинный импульс бланка при подсечке
@@ -2191,9 +2217,15 @@ export function updateGame(game, dt, openTrophyModal) {
         game.rodBend = Math.min(0.35, game.rodBend + dt * 2.5);
 
         if (Math.random() < dt * 4.5) addRipple(game, game.bobberX, game.bobberY, 2.5);
+        if (save.selectedBait === 'popper' && isJerk && Math.random() < dt * 3.8) {
+          addSplash(game, game.bobberX, game.bobberY, 3, '#e0f2fe');
+        }
+        const idealTempo = LURE_IDEAL_TEMPO[save.selectedBait];
+        const isIdealLurePlay = idealTempo && idealTempo === (save.spinTempo || 'steady');
         const modeLbl = isJerk ? 'Твичинг' : (isStep ? 'Ступенька' : 'Ровная');
+        const idealTag = isIdealLurePlay ? ' • ✨ Идеальная игра!' : '';
         const stepTag = game.spinStepBonusTimer > 0 ? ' • Пауза ×1.45!' : '';
-        ui.hintPill.textContent = `Проводка (${modeLbl}): ${game.fishDist.toFixed(1)} м${stepTag}`;
+        ui.hintPill.textContent = `Проводка (${modeLbl}): ${game.fishDist.toFixed(1)} м${idealTag}${stepTag}`;
 
         const inSchool = Math.hypot(game.bobberX - game.school.x * game.W, game.bobberY - game.school.y * game.H) < 62;
         const inSonarSpin = isNearSonarSpot(game, game.bobberX, game.bobberY);
@@ -2201,6 +2233,7 @@ export function updateGame(game, dt, openTrophyModal) {
         const inChum = Boolean(nearChum);
         const inChase = game.chaseSwirl && Math.hypot(game.bobberX - game.chaseSwirl.x * game.W, game.bobberY - game.chaseSwirl.y * game.H) < 62;
         const baitMatchMult = isBaitMatchingTackle(save.selectedBait, 'spinning', false) ? 1.0 : 0.48;
+        const idealPlayMult = isIdealLurePlay ? 1.25 : 1.0;
         const stepMult = game.spinStepBonusTimer > 0 ? 1.45 : (isStep ? 1.18 : 1.0);
         const spinChumMult = nearChum ? (getChumModel(nearChum.chumId).biteMult || 1.3) : 1.0;
         const catLuckMult = (save.catLuckUntil || 0) > Date.now() ? (1 + getCatFriendship(save).bonusPct / 100) : 1.0;
@@ -2208,6 +2241,7 @@ export function updateGame(game, dt, openTrophyModal) {
         const strikeRate =
           0.24 *
           baitMatchMult *
+          idealPlayMult *
           stepMult *
           catLuckMult *
           (isJerk ? 1.38 : 1.0) *
@@ -2340,6 +2374,74 @@ export function updateGame(game, dt, openTrophyModal) {
 
     const counterDir = -game.dartDir;
     const isCountering = game.dartActive && game.playerTilt === counterDir;
+    const fightStyle = getFishFightStyle(game.currentFish.id);
+
+    // Выносливость рыбы и выкачивание удилищем (Pump & Reel)
+    if (typeof game.fishStamina !== 'number') game.fishStamina = 100;
+    if ((game.pumpCd || 0) > 0) game.pumpCd = Math.max(0, game.pumpCd - dt);
+    if ((game.pumpWindow || 0) > 0) game.pumpWindow = Math.max(0, game.pumpWindow - dt);
+
+    const stamDrainRate = fightStyle === 'sprinter' ? 14 : (fightStyle === 'heavy' ? 6.5 : 9.5);
+    if (game.isReeling || isCountering) {
+      game.fishStamina = Math.max(0, game.fishStamina - stamDrainRate * (isCountering ? 1.45 : 1.0) * dt);
+    }
+
+    // Выкачивание: новый наклон удилища вбок срывает тяжеловоза со дна или даёт рывок к берегу!
+    if (game.playerTilt !== 0 && game.playerTilt !== game.lastTiltDir) {
+      if ((game.fishDugInTimer || 0) > 0) {
+        game.fishDugInTimer = 0;
+        game.fishStamina = Math.max(0, game.fishStamina - 16);
+        game.fishDist = Math.max(0.8, game.fishDist - 1.4);
+        game.pumpWindow = 0.9;
+        game.pumpCd = 2.4;
+        addFloatingText(game, '💪 ОТОРВАЛИ ОТ ДНА!', game.bobberX, game.bobberY - 26, '#34d399');
+      } else if ((game.pumpCd || 0) <= 0 && (game.currentFish.weight >= 2.0 || game.currentFish.isBoss)) {
+        game.pumpCd = 2.6;
+        game.pumpWindow = 0.85;
+        game.fishDist = Math.max(0.8, game.fishDist - 1.25);
+        game.fishStamina = Math.max(0, game.fishStamina - 12);
+        game.rodBendVel = (game.rodBendVel || 0) + 3.2;
+        addFloatingText(game, '🎣 ВЫКАЧИВАНИЕ!', game.bobberX, game.bobberY - 22, '#7dd3fc');
+      }
+    }
+    game.lastTiltDir = game.playerTilt;
+
+    // Архетип «Спринтер»: свечка из воды у хищников (щука, форель, лосось, таймень, арапайма)
+    if (fightStyle === 'sprinter' && !game.currentFish.isBoss && game.currentFish.weight >= 1.4) {
+      if ((game.fishLeapTimer || 0) > 0) {
+        game.fishLeapTimer = Math.max(0, game.fishLeapTimer - dt);
+        if (Math.random() < dt * 8) addSplash(game, game.bobberX, game.bobberY, 3, '#e0f2fe');
+      } else if (game.fishStamina > 25) {
+        game.fishLeapCd = (game.fishLeapCd ?? 3.5) - dt;
+        if (game.fishLeapCd <= 0) {
+          game.fishLeapCd = 4.2 + Math.random() * 2.8;
+          game.fishLeapTimer = 0.85;
+          game.fishLeapDur = 0.85;
+          addSplash(game, game.bobberX, game.bobberY, 12, '#e0f2fe');
+          addRipple(game, game.bobberX, game.bobberY, 10);
+          addFloatingText(game, '💨 СВЕЧКА!', game.bobberX, game.bobberY - 30, '#fde047');
+        }
+      }
+    }
+
+    // Архетип «Тяжеловоз»: залегание на дно (сом, белуга, палтус, треска)
+    if (fightStyle === 'heavy' && game.currentFish.weight >= 3.5) {
+      if ((game.fishDugInTimer || 0) > 0) {
+        game.fishDugInTimer = Math.max(0, game.fishDugInTimer - dt);
+      } else if (game.fishStamina > 30) {
+        game.fishDugInCd = (game.fishDugInCd ?? 4.8) - dt;
+        if (game.fishDugInCd <= 0) {
+          game.fishDugInCd = 5.5 + Math.random() * 3.0;
+          game.fishDugInTimer = 2.4;
+          addFloatingText(game, '⚓ ЗАЛЁГ НА ДНО! (← / →)', game.bobberX, game.bobberY - 26, '#fbbf24');
+        }
+      }
+    }
+
+    // Архетип «Кружила»: карп/сазан/амур ходят широкой дугой вдоль берега
+    if (fightStyle === 'circler') {
+      game.bobberX = Math.max(game.W * 0.14, Math.min(game.W * 0.86, game.bobberX + Math.sin(game.elapsed * 1.9) * 34 * dt));
+    }
 
     // Фаза «Свечка!» у легендарного босса: прыжок из воды — нужно отпустить подмотку на секунду!
     if (game.currentFish.isBoss) {
@@ -2379,7 +2481,12 @@ export function updateGame(game, dt, openTrophyModal) {
     }
 
     const dartBoost = game.dartActive ? (isCountering ? 0.62 : 1.38) : 1.0;
-    const fishPull = game.currentFish.str * dartBoost * (0.7 + 0.5 * Math.sin(game.elapsed * 3.2));
+    const staminaFactor = game.fishStamina > 30 ? 1.0 : (0.62 + (game.fishStamina / 30) * 0.38);
+    const stylePullMult = fightStyle === 'sprinter'
+      ? (game.fishStamina > 35 ? 1.16 : 0.78)
+      : (fightStyle === 'heavy' ? ((game.fishDugInTimer || 0) > 0 ? 1.32 : 1.05) : 1.0);
+    const pumpRelief = (game.pumpWindow || 0) > 0 ? 0.55 : 1.0;
+    const fishPull = game.currentFish.str * dartBoost * staminaFactor * stylePullMult * (0.7 + 0.5 * Math.sin(game.elapsed * (fightStyle === 'light' ? 5.2 : 3.2)));
     const durMult = save.durability >= 50 ? 1.0 : (save.durability > 0 ? 0.90 + (save.durability / 50) * 0.10 : 0.84);
     const leaderModel = getLeaderModel(save.selectedLeader);
     const hookModel = getHookModel(save.selectedHook);
@@ -2392,12 +2499,17 @@ export function updateGame(game, dt, openTrophyModal) {
 
     if (game.isReeling) {
       const parrySpeed = isCountering ? 1.35 : 1.0;
+      const dugSlow = (game.fishDugInTimer || 0) > 0 ? 0.25 : 1.0;
       const powerSkillMult = 1 + Math.min(20, save.skills?.power || 0) * 0.02;
-      const reelSpeed = 3.1 * drag.pullMult * tackle.speedMult * gearMult * durMult * parrySpeed * powerSkillMult;
+      const reelSpeed = 3.1 * drag.pullMult * tackle.speedMult * gearMult * durMult * parrySpeed * dugSlow * powerSkillMult;
       game.fishDist = Math.max(0, game.fishDist - reelSpeed * dt);
-      game.tension += 28 * drag.tensionRate * lineResist * fishPull * dt;
+      game.tension += 28 * drag.tensionRate * lineResist * fishPull * pumpRelief * dt;
       game.rodBend = Math.min(1, game.rodBend + dt * 5);
-      if (game.dartActive && !isCountering) {
+      if ((game.fishDugInTimer || 0) > 0) {
+        ui.hintPill.textContent = '⚓ ЗАЛЁГ НА ДНО! Качните ← или →!';
+        ui.hintPill.style.color = '#fbbf24';
+        ui.hintPill.classList.add('blink-slip');
+      } else if (game.dartActive && !isCountering) {
         ui.hintPill.textContent = counterDir < 0 ? '◀ УВЕДИТЕ ВЛЕВО!' : 'УВЕДИТЕ ВПРАВО! ▶';
         ui.hintPill.style.color = '#fbbf24';
         ui.hintPill.classList.add('blink-slip');
@@ -2406,13 +2518,15 @@ export function updateGame(game, dt, openTrophyModal) {
         ui.hintPill.style.color = '#34d399';
         ui.hintPill.classList.remove('blink-slip');
       } else if (game.tension >= drag.slipAt) {
-        game.sound.playDragClick();
+        game.sound.playDragClick(game.tension);
         game.fishDist = Math.min(game.maxDist, game.fishDist + fishPull * 0.9 * dt);
         ui.hintPill.textContent = '● ТРЕЩОТКА / ФРИКЦИОН ТРАВИТ';
         ui.hintPill.style.color = '#fbbf24';
         ui.hintPill.classList.add('blink-slip');
       } else {
-        ui.hintPill.textContent = '● Тяните!';
+        ui.hintPill.textContent = (game.pumpWindow || 0) > 0
+          ? '● Выкачивание! Мотайте быстрее!'
+          : (game.fishStamina <= 25 ? '● Рыба устала — дотягивайте!' : '● Тяните!');
         ui.hintPill.style.color = '#34d399';
         ui.hintPill.classList.remove('blink-slip');
       }

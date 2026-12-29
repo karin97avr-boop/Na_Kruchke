@@ -1040,6 +1040,33 @@ export function renderFrame(ctx, game) {
         ctx.fill();
       }
     } else {
+      // Живая вода: мягкая солнечная/лунная дорожка и перспективные блики
+      if ((game.rainIntensity || 0) < 0.65) {
+        ctx.save();
+        const isWarm = (game.timeCycle >= 0.14 && game.timeCycle <= 0.28) || (game.timeCycle >= 0.65 && game.timeCycle <= 0.79);
+        const glintColor = isNight ? '186, 230, 253' : (isWarm ? '254, 215, 130' : '255, 255, 240');
+        const pathX = W * (isNight ? 0.54 : (isWarm ? 0.44 : 0.50));
+        const waterTop = hY + 4;
+        const waterSpan = Math.max(40, H * 0.90 - waterTop);
+        const rainFade = Math.max(0.25, 1 - (game.rainIntensity || 0) * 1.1);
+        for (let gi = 0; gi < 22; gi++) {
+          const frac = (gi + 0.5) / 22;
+          const persp = frac * frac;
+          const gy = waterTop + persp * waterSpan;
+          const spread = (16 + persp * 95) * (1 + Math.sin(elapsed * 0.7 + gi) * 0.08);
+          const gx = pathX + Math.sin(elapsed * (1.1 + (gi % 4) * 0.28) + gi * 2.1) * spread;
+          const gw = 5 + persp * 26 + Math.sin(elapsed * 3.1 + gi * 1.7) * (2 + persp * 6);
+          const gh = 0.8 + persp * 1.8;
+          const shimmer = 0.5 + 0.5 * Math.sin(elapsed * (2.6 + (gi % 5) * 0.45) + gi * 1.9);
+          const ga = (isNight ? 0.14 : (isWarm ? 0.19 : 0.13)) * shimmer * rainFade * (0.45 + 0.55 * frac);
+          ctx.fillStyle = `rgba(${glintColor}, ${ga.toFixed(3)})`;
+          ctx.beginPath();
+          ctx.ellipse(gx, gy, Math.max(2, gw), gh, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
       // Живые элементы поверх фотореалистичной воды
       for (const cs of game.chumSpots) {
         const alpha = Math.max(0.12, cs.timer / Math.max(1, cs.maxTimer));
@@ -1556,17 +1583,26 @@ export function renderFrame(ctx, game) {
     const bx = game.bobberX + driftX;
     const by = game.bobberY + dip;
 
-    // Живая леска: колышется ветром на паузе и натягивается в звенящую струну с каплями при бое/подсечке
+    // Живая леска: колышется ветром на паузе и натягивается в звенящую струну (меняет цвет от натяжения!)
     const slack = game.lineSlack ?? (game.state === 'fighting' ? 0 : 14);
     const windSway = slack > 2 ? Math.sin(elapsed * 2.7) * (3 + (game.windStrength || 0.2) * 6) : 0;
-    const midX = (rod.tipX + bx) * 0.5 + windSway;
+    const isFighting = game.state === 'fighting';
+    const tens = isFighting ? (game.tension || 0) : 0;
+    const vib = isFighting && tens > 65 ? Math.sin(elapsed * 58) * ((tens - 65) / 35) * 2.2 : 0;
+    const midX = (rod.tipX + bx) * 0.5 + windSway + vib;
     const midY = (rod.tipY + by) * 0.5 + slack;
     const taut = slack < 1.5;
 
-    ctx.strokeStyle = taut
+    let lineColor = taut
       ? (isNight ? 'rgba(224, 242, 254, 0.82)' : 'rgba(255, 255, 255, 0.82)')
       : (isNight ? 'rgba(186, 230, 253, 0.52)' : 'rgba(241, 245, 249, 0.62)');
-    ctx.lineWidth = taut ? 1.25 : 1.05;
+    if (isFighting && tens >= 80) {
+      lineColor = 'rgba(248, 113, 113, 0.95)';
+    } else if (isFighting && tens >= 58) {
+      lineColor = 'rgba(253, 224, 71, 0.90)';
+    }
+    ctx.strokeStyle = lineColor;
+    ctx.lineWidth = isFighting && tens >= 75 ? 1.55 : (taut ? 1.25 : 1.05);
     ctx.beginPath();
     ctx.moveTo(rod.tipX, rod.tipY);
     ctx.quadraticCurveTo(midX, midY, bx, by);
@@ -1593,25 +1629,53 @@ export function renderFrame(ctx, game) {
     }
 
     if (game.state === 'fighting' && game.currentFish) {
-      // Реалистичный подводный силуэт, выход на поверхность в финальные 2.5м и буруны пены
+      // Реалистичное проявление рыбы в воде у берега, «Свечка» хищника и полоска выносливости
       const thrash = Math.sin(elapsed * 14);
       const fishAngle = thrash * 0.22;
-      const bodyLen = Math.min(34, 16 + game.currentFish.weight * 2.4);
-      const nearSurface = game.fishDist <= 3.0 || (game.maxDist > 0 && game.fishDist / game.maxDist <= 0.24);
+      const bodyLen = Math.min(36, 16 + game.currentFish.weight * 2.4);
+      const distFrac = game.maxDist > 0 ? game.fishDist / game.maxDist : 1;
+      const nearSurface = game.fishDist <= 5.5 || distFrac <= 0.36;
+      const leapDur = game.fishLeapDur || 0.85;
+      const isLeaping = (game.fishLeapTimer || 0) > 0 || (game.bossCandleTimer || 0) > 0;
 
-      if (nearSurface) {
-        // Рыба показывается у самой поверхности и бьёт хвостом с брызгами
+      if (isLeaping) {
+        const lt = (game.fishLeapTimer || 0) > 0
+          ? 1 - (game.fishLeapTimer / Math.max(0.1, leapDur))
+          : 1 - ((game.bossCandleTimer || 0) / 1.35);
+        const arc = Math.sin(Math.max(0, Math.min(1, lt)) * Math.PI);
+        const jumpY = by - arc * 44;
+        ctx.save();
+        ctx.translate(bx, jumpY);
+        ctx.rotate((lt < 0.5 ? -0.45 : 0.45) + thrash * 0.12);
+        drawRealisticFish(
+          ctx,
+          game.currentFish.id,
+          0,
+          0,
+          Math.min(0.74, 0.40 + game.currentFish.weight * 0.045),
+          thrash < 0,
+          thrash * 1.8,
+          game.currentFish.morph || 'normal',
+          false
+        );
+        ctx.restore();
+      } else if (nearSurface) {
+        // Реальный спрайт рыбы плавно проявляется сквозь воду и бьёт хвостом
+        const visAlpha = Math.max(0.45, Math.min(0.96, 1.08 - (game.fishDist / 6.2) * 0.58));
+        ctx.save();
+        ctx.globalAlpha = visAlpha;
         drawRealisticFish(
           ctx,
           game.currentFish.id,
           bx,
           by + 4,
-          Math.min(0.68, 0.36 + game.currentFish.weight * 0.045),
+          Math.min(0.72, 0.38 + game.currentFish.weight * 0.045),
           thrash < 0,
           thrash * 1.4,
           game.currentFish.morph || 'normal',
           false
         );
+        ctx.restore();
       } else {
         ctx.save();
         ctx.translate(bx, by + 10);
@@ -1638,8 +1702,23 @@ export function renderFrame(ctx, game) {
         ctx.restore();
       }
 
-      // Белая пена и бурун на поверхности воды (сильнее у самого берега)
-      const foamBoost = nearSurface ? 1.45 : 1.0;
+      // Полоска выносливости у крупной рыбы (от 4 кг или босса)
+      if ((game.currentFish.weight >= 4.0 || game.currentFish.isBoss) && typeof game.fishStamina === 'number') {
+        const stamFrac = Math.max(0, Math.min(1, game.fishStamina / 100));
+        const bw = 46;
+        const bh = 5;
+        const sx = bx - bw / 2;
+        const sy = by - (isLeaping ? 56 : 24);
+        ctx.save();
+        ctx.fillStyle = 'rgba(8, 15, 28, 0.72)';
+        ctx.fillRect(sx - 1, sy - 1, bw + 2, bh + 2);
+        ctx.fillStyle = stamFrac > 0.45 ? '#38bdf8' : (stamFrac > 0.18 ? '#fbbf24' : '#34d399');
+        ctx.fillRect(sx, sy, bw * stamFrac, bh);
+        ctx.restore();
+      }
+
+      // Белая пена и бурун на поверхности воды (сильнее у самого берега или при свечке)
+      const foamBoost = isLeaping ? 1.75 : (nearSurface ? 1.45 : 1.0);
       ctx.strokeStyle = `rgba(241, 248, 255, ${nearSurface ? '0.78' : '0.58'})`;
       ctx.lineWidth = nearSurface ? 2.2 : 1.8;
       ctx.beginPath();
@@ -1668,16 +1747,26 @@ export function renderFrame(ctx, game) {
         ctx.ellipse(bx, by, 5, 2.2, Math.sin(elapsed * 24) * 0.5, 0, Math.PI * 2);
         ctx.fill();
       } else {
-        // Реальная блесна/воблер на воде с лёгким пенистым следом
+        // Реальная блесна/воблер на воде с пенистыми «усами» (сильнее для поппера и твичинга!)
         const lureImg = getCachedImage(`./baits/${save.selectedBait || 'spinner'}.png`);
         if (game.isRetrieving) {
-          ctx.strokeStyle = 'rgba(224, 242, 254, 0.45)';
-          ctx.lineWidth = 1.2;
+          const isPopper = save.selectedBait === 'popper' || save.selectedBait === 'wobbler';
+          const wakeLen = isPopper || save.spinTempo === 'jerk' ? 22 : 12;
+          const wakeSpread = isPopper ? 9 : 4.5;
+          ctx.strokeStyle = isPopper ? 'rgba(241, 248, 255, 0.72)' : 'rgba(224, 242, 254, 0.48)';
+          ctx.lineWidth = isPopper ? 1.8 : 1.2;
           ctx.beginPath();
-          ctx.moveTo(bx - 10, by - 4);
+          ctx.moveTo(bx - wakeLen, by - wakeSpread);
           ctx.lineTo(bx, by);
-          ctx.lineTo(bx - 10, by + 4);
+          ctx.lineTo(bx - wakeLen, by + wakeSpread);
           ctx.stroke();
+          if (isPopper) {
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.42)';
+            ctx.lineWidth = 1.1;
+            ctx.beginPath();
+            ctx.ellipse(bx - 5, by, 7 + Math.abs(Math.sin(elapsed * 14)) * 5, 3, 0, 0, Math.PI * 2);
+            ctx.stroke();
+          }
         }
         if (lureImg && lureImg.naturalWidth > 0) {
           const sc = Math.min(16 / lureImg.naturalWidth, 14 / lureImg.naturalHeight);
@@ -2538,6 +2627,34 @@ export function renderFrame(ctx, game) {
     ctx.fillRect(px, py, pw, ph);
     ctx.fillStyle = '#fbbf24';
     ctx.fillRect(px + 2, py + 2, (pw - 4) * game.chargePower, ph - 4);
+  }
+
+  // Передний план: мягкие покачивающиеся веточки камыша в нижних углах для глубины кадра
+  if (!isWinter) {
+    ctx.save();
+    const wAmp = 4 + (game.windStrength || 0.25) * 14;
+    const reedCol = isNight ? 'rgba(8, 18, 24, 0.55)' : 'rgba(24, 48, 22, 0.42)';
+    ctx.strokeStyle = reedCol;
+    ctx.lineCap = 'round';
+    const corners = [
+      { bx: -4, dir: 1 },
+      { bx: W + 4, dir: -1 },
+    ];
+    for (const c of corners) {
+      for (let i = 0; i < 3; i++) {
+        const sway = Math.sin(elapsed * (1.35 + i * 0.22) + i * 1.4) * wAmp;
+        const baseX = c.bx + c.dir * (i * 10);
+        const h = 58 + i * 24;
+        const tipX = baseX + c.dir * (18 + i * 8) + sway;
+        const tipY = H - h;
+        ctx.lineWidth = 3.2 - i * 0.5;
+        ctx.beginPath();
+        ctx.moveTo(baseX, H + 6);
+        ctx.quadraticCurveTo(baseX + c.dir * 8 + sway * 0.4, H - h * 0.52, tipX, tipY);
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
   }
 
   ctx.restore();

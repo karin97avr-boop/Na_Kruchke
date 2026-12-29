@@ -461,11 +461,14 @@ export function createSoundSystem(isSoundOn, getVolumes) {
       ringOnce(0.24);
     },
 
-    playDragClick() {
+    playDragClick(tension = 65) {
       const now = Date.now();
-      if (now - this.lastDragAt < 85) return;
+      const norm = Math.max(0, Math.min(1, (tension - 40) / 58));
+      const minGap = Math.round(92 - norm * 48); // От 92мс до 44мс (визг на пике!)
+      if (now - this.lastDragAt < minGap) return;
       this.lastDragAt = now;
-      this.beep(1320, 0.025, 'sawtooth', 0.03);
+      const freq = Math.round(1120 + norm * 1050); // От 1120 Гц до 2170 Гц
+      this.beep(freq, 0.022, 'sawtooth', 0.028 + norm * 0.022);
     },
 
     playCatch() {
